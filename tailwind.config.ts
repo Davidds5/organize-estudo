@@ -9,41 +9,33 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#F7F3EE",
+        canvas: "#F6F4F0", // Fundo papel/linho calmo
         card: "#FFFFFF",
         terracotta: {
-          DEFAULT: "#C85A17",
-          dark: "#8E3608",
-          light: "#FAF6F0",
-          soft: "#F2DFD3",
+          DEFAULT: "#A25E35", // Terracota aveludado fosco (baixo estímulo)
+          dark: "#7A4220",
+          light: "#FAF8F5",
+          soft: "#F0E9E2",
         },
         mauve: {
-          DEFAULT: "#A25265",
-          dark: "#7D3D4E",
-          light: "#F5E9EC",
+          DEFAULT: "#8C5866",
+          dark: "#6B3E4B",
+          light: "#F7F0F2",
         },
         coffee: {
-          DEFAULT: "#1F140E",
-          muted: "#5C453B",
-          faint: "#8D7B70",
+          DEFAULT: "#24211E", // Grafite escuro suave
+          muted: "#6B655F",   // Textos secundários tranquilos
+          faint: "#96908A",   // Bordas e labels discretos
         },
         surface: {
-          muted: "#FAF6F0",
-          hover: "#EDE4D8",
-          border: "#E2D7CB",
+          muted: "#FAF8F5",
+          hover: "#EFEBE4",
+          border: "#E6E2DC",
         },
       },
       fontFamily: {
         sans: ["var(--font-inter)", "sans-serif"],
         mono: ["var(--font-jetbrains)", "monospace"],
-      },
-      boxShadow: {
-        tactile: "0 4px 0 #8E3608",
-        "tactile-hover": "0 6px 0 #8E3608",
-        "tactile-active": "0 1px 0 #8E3608",
-        "tactile-sec": "0 3px 0 #D5C5B5",
-        "tactile-sec-hover": "0 5px 0 #D5C5B5",
-        "tactile-sec-active": "0 1px 0 #D5C5B5",
       },
     },
   },
@@ -51,4 +43,3 @@ const config: Config = {
 };
 
 export default config;
-
