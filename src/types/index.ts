@@ -9,6 +9,12 @@ export type CategoryType =
 
 export type TaskStatus = 'completed' | 'in_progress' | 'pending';
 
+export interface TaskSubtask {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
 export interface StudyTask {
   id: string;
   month: number;
@@ -17,6 +23,12 @@ export interface StudyTask {
   title: string;
   description: string;
   status: TaskStatus;
+  order?: number; // Para ordenação personalizada
+  estimatedHours?: number;
+  spentHours?: number;
+  link?: string;
+  notes?: string;
+  subtasks?: TaskSubtask[];
   completedAt?: string;
   isCustom?: boolean;
 }
@@ -29,6 +41,8 @@ export interface StudyDayRecord {
   notes: string;
   dayType: 'trabalho' | 'folga';
   rating?: number; // 1 to 10
+  taskId?: string; // Vínculo com a aula da trilha
+  taskTitle?: string;
 }
 
 export interface MonthModule {
@@ -49,6 +63,7 @@ export interface StudySettings {
   currentMonth: number;
   currentWeek: number;
   lastBackupDate: string; // ISO string
+  timerStepMinutes?: number[]; // [10, 5, 10, 5]
 }
 
 export interface AppState {
@@ -56,13 +71,14 @@ export interface AppState {
   settings: StudySettings;
   tasks: StudyTask[];
   history: StudyDayRecord[];
+  months: MonthModule[]; // Agora os meses podem ser editados!
   quickSummary: string; // Resumo rápido / notas gerais do momento
 }
 
-export interface TimerStep {
-  label: string;
-  durationMinutes: number;
-  iconName: string;
-  tip: string;
+export interface ToastItem {
+  id: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  durationMs?: number;
 }
-

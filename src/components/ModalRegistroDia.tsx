@@ -13,6 +13,7 @@ import {
   Star,
   Tag,
   Check,
+  Layers,
 } from 'lucide-react';
 
 interface ModalRegistroDiaProps {
@@ -35,10 +36,11 @@ export function ModalRegistroDia({
   const [customTopicInput, setCustomTopicInput] = useState('');
   const [rating, setRating] = useState<number>(9);
   const [notes, setNotes] = useState('');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
 
   if (!isOpen) return null;
 
-  // Sugestões de tópicos das tarefas em andamento e recentes
+  // Sugestões de tópicos
   const inProgressTasks = tasks.filter((t) => t.status === 'in_progress');
   const suggestedTopics = [
     ...inProgressTasks.map((t) => t.title),
@@ -67,6 +69,8 @@ export function ModalRegistroDia({
     e.preventDefault();
     if (hours <= 0) return;
 
+    const taskObj = tasks.find((t) => t.id === selectedTaskId);
+
     onSaveRecord({
       date,
       dayType,
@@ -74,6 +78,8 @@ export function ModalRegistroDia({
       topics: selectedTopics.length > 0 ? selectedTopics : ['Estudo focado'],
       rating,
       notes: notes.trim(),
+      taskId: taskObj?.id,
+      taskTitle: taskObj?.title,
     });
 
     onClose();
@@ -166,7 +172,7 @@ export function ModalRegistroDia({
                 type="number"
                 step="0.5"
                 min="0.5"
-                max="12"
+                max="16"
                 required
                 value={hours}
                 onChange={(e) => setHours(Number(e.target.value))}
@@ -193,7 +199,27 @@ export function ModalRegistroDia({
             </div>
           </div>
 
-          {/* Linha 3: Tópicos Estudados */}
+          {/* Linha 3: Vincular a uma Aula */}
+          <div>
+            <label className="block font-bold text-coffee mb-1 flex items-center gap-1">
+              <Layers className="w-3.5 h-3.5 text-terracotta" />
+              Vincular a uma Aula da Trilha (Opcional):
+            </label>
+            <select
+              value={selectedTaskId}
+              onChange={(e) => setSelectedTaskId(e.target.value)}
+              className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium text-xs truncate"
+            >
+              <option value="">Nenhuma aula específica</option>
+              {tasks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  Mês {t.month} - {t.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Linha 4: Tópicos Estudados */}
           <div>
             <label className="block font-bold text-coffee mb-1 flex items-center gap-1">
               <Tag className="w-3.5 h-3.5 text-terracotta" />
@@ -245,7 +271,7 @@ export function ModalRegistroDia({
             </div>
           </div>
 
-          {/* Linha 4: Avaliação do Dia (1 a 10) */}
+          {/* Linha 5: Avaliação do Dia (1 a 10) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="font-bold text-coffee flex items-center gap-1">
@@ -273,14 +299,14 @@ export function ModalRegistroDia({
             </div>
           </div>
 
-          {/* Linha 5: Notas & Reflexões */}
+          {/* Linha 6: Notas & Reflexões */}
           <div>
             <label className="block font-bold text-coffee mb-1">
               Anotações do Dia / Observações:
             </label>
             <textarea
               rows={2}
-              placeholder="Ex: Treinei perna pela manhã, estudei 2h antes do trampo. Código rodou de primeira sem warnings!"
+              placeholder="Ex: Treino matinal concluído, 2h de código antes do trabalho..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-coffee font-medium resize-none"
@@ -309,4 +335,3 @@ export function ModalRegistroDia({
     </div>
   );
 }
-

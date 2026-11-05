@@ -118,3 +118,4 @@ const publicDir = path.join(__dirname, 'public');
 generatePng(192, path.join(publicDir, 'icon-192.png'));
 generatePng(512, path.join(publicDir, 'icon-512.png'));
 generatePng(180, path.join(publicDir, 'apple-touch-icon.png'));
+

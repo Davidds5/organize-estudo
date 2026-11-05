@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { StudyTask } from '@/types';
 import {
   Play,
   Pause,
@@ -12,10 +13,14 @@ import {
   Code2,
   Flame,
   Settings2,
+  Layers,
 } from 'lucide-react';
 
 interface TimerBlocosProps {
-  onBlockCompleted: (minutesStudied: number, label: string) => void;
+  tasks: StudyTask[];
+  initialMinutes?: number[];
+  onBlockCompleted: (minutesStudied: number, label: string, taskId?: string, taskTitle?: string) => void;
+  onUpdateTimerConfig: (minutes: number[]) => void;
 }
 
 interface StepConfig {
@@ -52,31 +57,50 @@ const DEFAULT_STEPS: StepConfig[] = [
   },
 ];
 
-export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
+export function TimerBlocos({
+  tasks,
+  initialMinutes = [10, 5, 10, 5],
+  onBlockCompleted,
+  onUpdateTimerConfig,
+}: TimerBlocosProps) {
   // Configuração de tempos customizados em minutos [10, 5, 10, 5]
-  const [customMinutes, setCustomMinutes] = useState<number[]>([10, 5, 10, 5]);
+  const [customMinutes, setCustomMinutes] = useState<number[]>(initialMinutes);
   const [isEditingTimes, setIsEditingTimes] = useState(false);
+
+  // Seleção da Aula vinculada ao Timer
+  const defaultTask =
+    tasks.find((t) => t.status === 'in_progress') ||
+    tasks.find((t) => t.status === 'pending');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(defaultTask?.id || '');
 
   // Estado do Timer
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
-  const [secondsRemaining, setSecondsRemaining] = useState(customMinutes[0] * 60);
+  const [secondsRemaining, setSecondsRemaining] = useState((initialMinutes[0] || 10) * 60);
 
   // Controle de timestamp absoluto para imunidade a bloqueio de tela no celular
   const endTimestampRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Sincroniza initialMinutes caso mude externamente
+  useEffect(() => {
+    if (initialMinutes && initialMinutes.length === 4) {
+      setCustomMinutes(initialMinutes);
+    }
+  }, [initialMinutes]);
+
   // Atualiza segundos restantes quando muda a configuração ou passo
   useEffect(() => {
     if (!isRunning) {
-      setSecondsRemaining(customMinutes[currentStepIndex] * 60);
+      setSecondsRemaining((customMinutes[currentStepIndex] || 10) * 60);
     }
   }, [currentStepIndex, customMinutes]);
+
+  const selectedTaskObj = tasks.find((t) => t.id === selectedTaskId);
 
   // Loop do Cronômetro com cálculo por timestamp
   useEffect(() => {
     if (isRunning) {
-      // Define quando o timer deve terminar com base no tempo restante atual
       endTimestampRef.current = Date.now() + secondsRemaining * 1000;
 
       timerIntervalRef.current = setInterval(() => {
@@ -92,18 +116,19 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
         if (remainingSec <= 0) {
           clearInterval(timerIntervalRef.current!);
           setIsRunning(false);
-
-          // Toca bip sonoro usando Web Audio API nativa
           playBeep();
 
-          // Se for o último passo, o bloco de 30m está completo!
           if (currentStepIndex === DEFAULT_STEPS.length - 1) {
             const totalMinutes = customMinutes.reduce((a, b) => a + b, 0);
-            onBlockCompleted(totalMinutes, 'Bloco de 30m Concluído');
-            alert('🎉 Parabéns! Bloco de Estudo de 30 minutos concluído com sucesso!');
+            onBlockCompleted(
+              totalMinutes,
+              'Bloco de Estudo Pomodoro Concluído',
+              selectedTaskObj?.id,
+              selectedTaskObj?.title
+            );
+            alert('🎉 Parabéns! Bloco de Estudo concluído com sucesso e vinculado à sua aula!');
             setCurrentStepIndex(0);
           } else {
-            // Avança para o próximo passo
             setCurrentStepIndex((prev) => prev + 1);
           }
         }
@@ -117,9 +142,8 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
-  }, [isRunning, currentStepIndex, customMinutes, onBlockCompleted]);
+  }, [isRunning, currentStepIndex, customMinutes, onBlockCompleted, selectedTaskObj]);
 
-  // Função para tocar som de conclusão
   const playBeep = () => {
     try {
       const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -127,26 +151,21 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
       const gain = audioCtx.createGain();
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
       gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
       osc.start();
       osc.stop(audioCtx.currentTime + 0.35);
     } catch {
-      // Navegadores que bloqueiam áudio sem interação prévia
+      // Ignora erro de autoplay
     }
   };
 
-  const handleStart = () => {
-    setIsRunning(true);
-  };
-
-  const handlePause = () => {
-    setIsRunning(false);
-  };
+  const handleStart = () => setIsRunning(true);
+  const handlePause = () => setIsRunning(false);
 
   const handleReset = () => {
     setIsRunning(false);
-    setSecondsRemaining(customMinutes[currentStepIndex] * 60);
+    setSecondsRemaining((customMinutes[currentStepIndex] || 10) * 60);
   };
 
   const handleNextStep = () => {
@@ -161,27 +180,65 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
   const handleFinishBlockNow = () => {
     setIsRunning(false);
     const totalMinutes = customMinutes.reduce((a, b) => a + b, 0);
-    onBlockCompleted(totalMinutes, 'Bloco de 30m Concluído');
+    onBlockCompleted(
+      totalMinutes,
+      'Bloco de Estudo Concluído',
+      selectedTaskObj?.id,
+      selectedTaskObj?.title
+    );
     setCurrentStepIndex(0);
   };
 
-  // Formatação de minutos e segundos
+  const handleSaveTimes = () => {
+    setIsEditingTimes(false);
+    onUpdateTimerConfig(customMinutes);
+  };
+
   const minutes = Math.floor(secondsRemaining / 60);
   const seconds = secondsRemaining % 60;
   const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
   const currentStep = DEFAULT_STEPS[currentStepIndex];
   const StepIcon = currentStep.icon;
-
   const totalBlockMinutes = customMinutes.reduce((a, b) => a + b, 0);
 
   return (
     <div className="space-y-6">
       {/* =========================================================================
-          CARD PRINCIPAL DO CRONÔMETRO POMODORO CLOVIN TÁTIL
+          SELEÇÃO DA AULA VINCULADA AO TIMER
+          ========================================================================= */}
+      <div className="bg-card rounded-2xl p-4 border border-surface-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Layers className="w-5 h-5 text-terracotta flex-shrink-0" />
+          <div className="min-w-0">
+            <span className="text-[10px] font-bold text-coffee-muted uppercase tracking-wider block">
+              Vincular Estudo a uma Aula:
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-coffee truncate block">
+              {selectedTaskObj ? selectedTaskObj.title : 'Nenhuma aula selecionada'}
+            </span>
+          </div>
+        </div>
+
+        <select
+          value={selectedTaskId}
+          onChange={(e) => setSelectedTaskId(e.target.value)}
+          className="px-3 py-1.5 bg-canvas rounded-xl border border-surface-border font-medium text-xs text-coffee focus:border-terracotta focus:outline-none max-w-xs truncate"
+        >
+          <option value="">Sem vínculo específico</option>
+          {tasks.map((t) => (
+            <option key={t.id} value={t.id}>
+              Mês {t.month} - {t.title} ({t.status === 'completed' ? '✓' : t.status === 'in_progress' ? '⏳' : '○'})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* =========================================================================
+          CARD PRINCIPAL DO CRONÔMETRO
           ========================================================================= */}
       <div className="bg-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-surface-border shadow-sm text-center relative overflow-hidden">
-        {/* Topo do Timer: Etapa e Botão de Customizar Tempos */}
+        {/* Topo do Timer */}
         <div className="flex items-center justify-between mb-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-muted border border-surface-border text-xs font-bold text-coffee">
             <StepIcon className="w-4 h-4 text-terracotta" />
@@ -197,7 +254,7 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
           </button>
         </div>
 
-        {/* Display do Relógio (Fonte Tabular Gigante) */}
+        {/* Display do Relógio */}
         <div className="my-6">
           <div className="text-6xl sm:text-7xl lg:text-8xl font-black text-coffee font-mono tabular-nums tracking-tighter drop-shadow-xs">
             {timeFormatted}
@@ -215,7 +272,7 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
               className="btn-tactile px-6 sm:px-8 py-3 rounded-2xl text-sm sm:text-base font-extrabold flex items-center gap-2"
             >
               <Play className="w-5 h-5 fill-current" />
-              Iniciar Bloco
+              Iniciar Passo
             </button>
           ) : (
             <button
@@ -248,14 +305,14 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
           <button
             onClick={handleFinishBlockNow}
             className="btn-secondary-tactile px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-emerald-800 border-emerald-300 bg-emerald-50 hover:border-emerald-500 flex items-center gap-1.5"
-            title="Concluir o bloco inteiro e somar 30m no dia"
+            title="Concluir o bloco inteiro e somar os minutos na aula e no dia"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             Concluir Bloco (+{totalBlockMinutes}m)
           </button>
         </div>
 
-        {/* Indicador Visual das 4 Etapas */}
+        {/* Indicador Visual das 4 Etapas com tempos reais */}
         <div className="grid grid-cols-4 gap-2 mt-8 pt-6 border-t border-surface-border">
           {DEFAULT_STEPS.map((step, idx) => {
             const isCurrent = idx === currentStepIndex;
@@ -323,23 +380,23 @@ export function TimerBlocos({ onBlockCompleted }: TimerBlocosProps) {
 
           <div className="flex justify-end">
             <button
-              onClick={() => setIsEditingTimes(false)}
+              onClick={handleSaveTimes}
               className="btn-tactile px-4 py-1.5 rounded-lg text-xs font-bold"
             >
-              Salvar Ajustes
+              Salvar Tempos
             </button>
           </div>
         </div>
       )}
 
-      {/* Regra de Ouro dos Blocos */}
+      {/* Card Informativo com Valores Reais (Correção: usa customMinutes reais) */}
       <div className="bg-surface-muted rounded-2xl p-4 border border-surface-border text-xs text-coffee-muted space-y-1">
-        <strong className="block text-coffee font-bold">💡 Por que a Metodologia em Blocos de 30 minutos?</strong>
+        <strong className="block text-coffee font-bold">💡 Estrutura Atual do seu Bloco ({totalBlockMinutes} min):</strong>
         <p>
-          Dividir o estudo em <strong>Vídeo (10m) ➔ Fundamento Java (5m) ➔ Mão na massa (10m) ➔ Desafio (5m)</strong> impede que você caia no "tutorial hell" (ficar só assistindo passivamente) e garante retenção na memória profunda.
+          Vídeo ({customMinutes[0]}m) ➔ Fundamento Java ({customMinutes[1]}m) ➔ Mão na massa ({customMinutes[2]}m) ➔ Desafio ({customMinutes[3]}m).
+          Ao concluir, o tempo é automaticamente registrado no seu histórico e somado na aula selecionada.
         </p>
       </div>
     </div>
   );
 }
-
