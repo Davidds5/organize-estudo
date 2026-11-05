@@ -194,3 +194,4 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Erro ao excluir registro" }, { status: 500 });
   }
 }
+

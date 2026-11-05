@@ -146,3 +146,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Erro ao migrar dados locais para o banco." }, { status: 500 });
   }
 }
+

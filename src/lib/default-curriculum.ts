@@ -440,3 +440,4 @@ export const DEFAULT_TASKS_SEED: DefaultTaskData[] = [
     spentHours: 0,
   },
 ];
+

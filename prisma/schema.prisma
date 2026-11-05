@@ -95,3 +95,4 @@ model StudyMonth {
   @@unique([userId, month])
   @@map("study_months")
 }
+

@@ -59,3 +59,4 @@ export async function GET() {
     return NextResponse.json({ error: "Erro ao gerar exportação" }, { status: 500 });
   }
 }
+

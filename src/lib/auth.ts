@@ -70,3 +70,4 @@ export async function getSession(): Promise<SessionPayload | null> {
 }
 
 export { AUTH_COOKIE_NAME };
+

@@ -41,3 +41,4 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Falha ao excluir a conta." }, { status: 500 });
   }
 }
+

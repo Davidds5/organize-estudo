@@ -40,3 +40,4 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Erro ao atualizar dados do perfil" }, { status: 500 });
   }
 }
+

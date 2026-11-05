@@ -66,3 +66,4 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Erro ao atualizar módulo do mês" }, { status: 500 });
   }
 }
+
