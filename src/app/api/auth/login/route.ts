@@ -69,10 +69,11 @@ export async function POST(request: Request) {
         migratedAt: user.migratedAt,
       },
     });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("Erro no login:", err);
+    const message = err instanceof Error ? err.message : "Erro desconhecido";
     return NextResponse.json(
-      { error: "Erro interno no servidor ao realizar login." },
+      { error: `Erro no login: ${message}` },
       { status: 500 }
     );
   }

@@ -119,10 +119,11 @@ export async function POST(request: Request) {
         showInRanking: user.showInRanking,
       },
     });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("Erro no cadastro:", err);
+    const message = err instanceof Error ? err.message : "Erro desconhecido";
     return NextResponse.json(
-      { error: "Erro interno no servidor ao realizar cadastro." },
+      { error: `Erro no cadastro: ${message}` },
       { status: 500 }
     );
   }
