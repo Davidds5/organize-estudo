@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="128" fill="#F7F3EE"/>
+  <rect x="32" y="32" width="448" height="448" rx="96" fill="url(#grad)"/>
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C85A17"/>
+      <stop offset="100%" stop-color="#A25265"/>
+    </linearGradient>
+  </defs>
+  <!-- Símbolo de Livro / Estudo & Alvo 180D -->
+  <path d="M140 180C140 160 170 150 256 170C342 150 372 160 372 180V350C372 350 336 336 256 350C176 336 140 350 140 350V180Z" fill="#FAF6F0" opacity="0.95"/>
+  <path d="M256 170V350" stroke="#8E3608" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="256" cy="220" r="28" fill="#C85A17"/>
+  <text x="256" y="228" font-family="system-ui, sans-serif" font-size="22" font-weight="900" fill="#FAF6F0" text-anchor="middle">180</text>
+</svg>
+
