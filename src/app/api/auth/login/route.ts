@@ -23,20 +23,20 @@ export async function POST(request: Request) {
     const { email, password } = parsed.data;
 
     // SEC-09: Rate limit independente por IP (bloqueia scanners e força bruta distribuída)
-    const ipRate = checkRateLimit(`login:ip:${ip}`, 20, 60 * 1000);
+    const ipRate = await checkRateLimit(`login:ip:${ip}`, 20, 60 * 1000);
     if (!ipRate.allowed) {
       return NextResponse.json(
         { error: `Muitas tentativas a partir deste IP. Aguarde ${ipRate.retryAfterSeconds}s antes de tentar novamente.` },
-        { status: 429 }
+        { status: 429, headers: { "Retry-After": String(ipRate.retryAfterSeconds) } }
       );
     }
 
     // Rate limit por IP + conta de e-mail (bloqueia força bruta em conta específica)
-    const accountRate = checkRateLimit(`login:account:${ip}:${email}`, 5, 60 * 1000);
+    const accountRate = await checkRateLimit(`login:account:${ip}:${email}`, 5, 60 * 1000);
     if (!accountRate.allowed) {
       return NextResponse.json(
         { error: `Muitas tentativas para esta conta. Aguarde ${accountRate.retryAfterSeconds}s antes de tentar novamente.` },
-        { status: 429 }
+        { status: 429, headers: { "Retry-After": String(accountRate.retryAfterSeconds) } }
       );
     }
 
@@ -85,6 +85,7 @@ export async function POST(request: Request) {
       email: user.email,
       displayName: user.displayName,
       role: currentRole,
+      tokenVersion: user.tokenVersion,
     });
 
     await setAuthCookie(token);

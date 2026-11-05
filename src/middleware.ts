@@ -6,10 +6,14 @@ const AUTH_COOKIE_NAME = "auth-token";
 
 function getSecretKey() {
   const secret = process.env.AUTH_SECRET;
+  const isBuildPhase =
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.env.npm_lifecycle_event === "build";
+
   if (!secret || secret.length < 32) {
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production" && !isBuildPhase) {
       throw new Error(
-        "FATAL DE SEGURANÇA: AUTH_SECRET deve ser fornecido via variável de ambiente com no mínimo 32 caracteres em produção."
+        "FATAL DE SEGURANÇA: AUTH_SECRET deve ser fornecido via variável de ambiente com no mínimo 32 caracteres em runtime de produção."
       );
     }
     return new TextEncoder().encode("chave-secreta-local-dev-organize-estudo-32-chars-ok");
@@ -20,16 +24,52 @@ function getSecretKey() {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // SEC-07: Proteção CSRF Defense-in-Depth para endpoints de API mutantes (POST, PUT, DELETE, PATCH)
+  // 1. Geração de Nonce Criptográfico para CSP Level 3
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const cspHeader = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https: blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+
+  // Clona os headers da requisição para injetar x-nonce (consumido pelo Next.js App Router)
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  // 2. Proteção CSRF Robusta (Origin vs Host / x-forwarded-host / canonical APP_URL)
   const method = request.method.toUpperCase();
   const isMutation = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
+
   if (isMutation && pathname.startsWith("/api/")) {
     const origin = request.headers.get("origin");
     const host = request.headers.get("host");
-    if (origin && host) {
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const secFetchSite = request.headers.get("sec-fetch-site");
+
+    // Monta o conjunto de hosts autorizados
+    const allowedHosts = new Set<string>();
+    if (host) allowedHosts.add(host.toLowerCase());
+    if (forwardedHost) allowedHosts.add(forwardedHost.toLowerCase());
+
+    const canonicalAppUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
+    if (canonicalAppUrl) {
       try {
-        const originHost = new URL(origin).host;
-        if (originHost !== host) {
+        allowedHosts.add(new URL(canonicalAppUrl).host.toLowerCase());
+      } catch {}
+    }
+
+    if (origin) {
+      try {
+        const originHost = new URL(origin).host.toLowerCase();
+        if (!allowedHosts.has(originHost)) {
           return NextResponse.json(
             { error: "Requisição de origem cruzada bloqueada (CSRF Protection)." },
             { status: 403 }
@@ -41,10 +81,26 @@ export async function middleware(request: NextRequest) {
           { status: 403 }
         );
       }
+    } else {
+      // Requisição de mutação sem Origin (ex: navegação de form / submissão externa):
+      // Se sec-fetch-site estiver presente e for 'cross-site', bloqueia sumariamente!
+      if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+        return NextResponse.json(
+          { error: "Requisição cross-site bloqueada (CSRF Protection)." },
+          { status: 403 }
+        );
+      }
     }
   }
 
-  // Rotas públicas estáticas e essenciais
+  // 3. Helper para aplicar CSP na resposta
+  const createResponse = (res: NextResponse) => {
+    res.headers.set("Content-Security-Policy", cspHeader);
+    res.headers.set("x-nonce", nonce);
+    return res;
+  };
+
+  // 4. Rotas públicas estáticas e essenciais
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
@@ -55,7 +111,9 @@ export async function middleware(request: NextRequest) {
     pathname === "/cadastro" ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/cadastro") ||
-    pathname.startsWith("/api/auth/logout")
+    pathname.startsWith("/api/auth/logout") ||
+    pathname.startsWith("/api/auth/forgot-password") ||
+    pathname.startsWith("/api/auth/reset-password")
   ) {
     // Se o usuário já estiver logado e tentar acessar /login ou /cadastro, manda pro dashboard
     if (pathname === "/login" || pathname === "/cadastro") {
@@ -63,31 +121,37 @@ export async function middleware(request: NextRequest) {
       if (token) {
         try {
           await jwtVerify(token, getSecretKey());
-          return NextResponse.redirect(new URL("/", request.url));
+          return createResponse(NextResponse.redirect(new URL("/", request.url)));
         } catch {
           // Token inválido, deixa ir pro login/cadastro
         }
       }
     }
-    return NextResponse.next();
+    return createResponse(
+      NextResponse.next({
+        request: { headers: requestHeaders },
+      })
+    );
   }
 
-  // Rotas protegidas (Dashboard e APIs privadas)
+  // 5. Rotas protegidas (Dashboard e APIs privadas)
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
   if (!token) {
     if (pathname.startsWith("/api/admin")) {
-      return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+      return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
     }
     if (pathname.startsWith("/admin")) {
-      return NextResponse.rewrite(new URL("/_not-found", request.url));
+      return createResponse(NextResponse.rewrite(new URL("/_not-found", request.url)));
     }
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Não autorizado. Faça login." }, { status: 401 });
+      return createResponse(NextResponse.json({ error: "Não autorizado. Faça login." }, { status: 401 }));
     }
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("from", pathname);
-    return NextResponse.redirect(loginUrl);
+    // Prevenção contra open-redirect: apenas caminhos relativos
+    const safeFrom = pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/";
+    loginUrl.searchParams.set("from", safeFrom);
+    return createResponse(NextResponse.redirect(loginUrl));
   }
 
   try {
@@ -98,25 +162,29 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
       if (role !== "ADMIN") {
         if (pathname.startsWith("/api/admin")) {
-          return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+          return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
         }
-        return NextResponse.rewrite(new URL("/_not-found", request.url));
+        return createResponse(NextResponse.rewrite(new URL("/_not-found", request.url)));
       }
     }
 
-    return NextResponse.next();
+    return createResponse(
+      NextResponse.next({
+        request: { headers: requestHeaders },
+      })
+    );
   } catch {
     if (pathname.startsWith("/api/admin")) {
-      return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+      return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
     }
     if (pathname.startsWith("/admin")) {
-      return NextResponse.rewrite(new URL("/_not-found", request.url));
+      return createResponse(NextResponse.rewrite(new URL("/_not-found", request.url)));
     }
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Sessão expirada. Faça login novamente." }, { status: 401 });
+      return createResponse(NextResponse.json({ error: "Sessão expirada. Faça login novamente." }, { status: 401 }));
     }
     const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+    return createResponse(NextResponse.redirect(loginUrl));
   }
 }
 
@@ -131,4 +199,3 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico).*)",
   ],
 };
-

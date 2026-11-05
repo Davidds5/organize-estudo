@@ -8,11 +8,11 @@ import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "@/lib/default-curricu
 export async function POST(request: Request) {
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "127.0.0.1";
-    const rate = checkRateLimit(`cadastro:${ip}`, 5, 60 * 1000);
+    const rate = await checkRateLimit(`cadastro:${ip}`, 5, 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Muitas tentativas. Aguarde ${rate.retryAfterSeconds}s antes de tentar novamente.` },
-        { status: 429 }
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
       );
     }
 
@@ -110,6 +110,7 @@ export async function POST(request: Request) {
       email: user.email,
       displayName: user.displayName,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
 
     await setAuthCookie(token);

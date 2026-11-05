@@ -21,6 +21,7 @@ model User {
   showInRanking Boolean   @default(false)
   targetDays    Int       @default(180)
   baseDays      Int       @default(0)        // Dias já estudados antes do app (soma ao placar)
+  tokenVersion  Int       @default(1)        // Versão do token para invalidação global de sessão (Logout / Reset de Senha)
   migratedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -128,5 +129,28 @@ model RankingReport {
 
   @@index([reportedId])
   @@map("ranking_reports")
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@index([tokenHash])
+  @@map("password_reset_tokens")
 }
 

@@ -8,7 +8,12 @@ import { LogIn, BookOpen, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-rea
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const from = searchParams.get("from") || "/";
+  const rawFrom = searchParams.get("from") || "/";
+  // Prevenção contra Open Redirect: aceita apenas caminhos relativos internos iniciando com / (sem // ou :)
+  const from =
+    rawFrom.startsWith("/") && !rawFrom.startsWith("//") && !rawFrom.includes(":")
+      ? rawFrom
+      : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

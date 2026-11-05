@@ -51,7 +51,7 @@ export const signupSchema = z
       .min(2, "Apelido deve ter pelo menos 2 caracteres")
       .max(30, "Apelido deve ter no máximo 30 caracteres"),
     email: z.string().trim().email("E-mail inválido").toLowerCase(),
-    password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").max(100),
+    password: z.string().min(10, "Senha deve ter pelo menos 10 caracteres").max(72, "Senha não pode exceder 72 bytes"),
     startTemplate: z.enum(["standard", "empty"]).default("standard"),
     timezone: z.string().default("America/Sao_Paulo"),
   })
@@ -60,7 +60,20 @@ export const signupSchema = z
 export const loginSchema = z
   .object({
     email: z.string().trim().email("E-mail inválido").toLowerCase(),
-    password: z.string().min(1, "Informe a senha").max(100),
+    password: z.string().min(1, "Informe a senha").max(72),
+  })
+  .strict();
+
+export const forgotPasswordSchema = z
+  .object({
+    email: z.string().trim().email("E-mail inválido").toLowerCase(),
+  })
+  .strict();
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(32, "Token de recuperação inválido"),
+    newPassword: z.string().min(10, "A nova senha deve ter pelo menos 10 caracteres").max(72, "Senha não pode exceder 72 bytes"),
   })
   .strict();
 

@@ -1,28 +1,39 @@
-// Rate limit simples em memória por IP + Chave
-interface RateLimitRecord {
+import { prisma } from "@/lib/prisma";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}
+
+// In-memory fallback store
+interface MemoryRecord {
   count: number;
   resetAt: number;
 }
+const memoryStore = new Map<string, MemoryRecord>();
 
-const memoryStore = new Map<string, RateLimitRecord>();
-
-// Limpa registros antigos a cada 5 minutos
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [key, record] of memoryStore.entries()) {
-      if (record.resetAt <= now) {
-        memoryStore.delete(key);
-      }
-    }
-  }, 5 * 60 * 1000);
+// Upstash Redis client singleton (se configurado nas variáveis de ambiente da Vercel)
+let upstashRatelimit: Ratelimit | null = null;
+if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+  try {
+    const redis = new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    });
+    upstashRatelimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "60 s"),
+      prefix: "organize_estudo_rl",
+    });
+  } catch (e) {
+    console.error("Falha ao inicializar Upstash Ratelimit:", e);
+  }
 }
 
-export function checkRateLimit(
-  key: string,
-  limit: number = 10,
-  windowMs: number = 60 * 1000
-): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   const record = memoryStore.get(key);
 
@@ -32,7 +43,7 @@ export function checkRateLimit(
   }
 
   if (record.count >= limit) {
-    const retryAfterSeconds = Math.ceil((record.resetAt - now) / 1000);
+    const retryAfterSeconds = Math.max(1, Math.ceil((record.resetAt - now) / 1000));
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }
 
@@ -44,3 +55,78 @@ export function checkRateLimit(
   };
 }
 
+/**
+ * Rate Limiter Distribuído para Serverless (Vercel + Neon / Upstash)
+ * 1. Prioriza Upstash Redis se UPSTASH_REDIS_REST_URL estiver configurada.
+ * 2. Utiliza tabela compartilhada no PostgreSQL (Neon) para persistência entre lambdas Vercel.
+ * 3. Em desenvolvimento local, permite fallback em memória.
+ * 4. Em produção, se o armazenamento compartilhado falhar, falha fechado (bloqueia) com erro claro.
+ */
+export async function checkRateLimit(
+  key: string,
+  limit: number = 10,
+  windowMs: number = 60 * 1000
+): Promise<RateLimitResult> {
+  // 1. Se Upstash Redis estiver configurado
+  if (upstashRatelimit) {
+    try {
+      const res = await upstashRatelimit.limit(key);
+      const retryAfterSeconds = res.reset
+        ? Math.max(1, Math.ceil((res.reset - Date.now()) / 1000))
+        : 1;
+      return {
+        allowed: res.success,
+        remaining: res.remaining,
+        retryAfterSeconds: res.success ? 0 : retryAfterSeconds,
+      };
+    } catch (err) {
+      console.error("Erro no Upstash Redis, caindo para armazenamento Postgres:", err);
+    }
+  }
+
+  // 2. Armazenamento compartilhado no PostgreSQL (Neon)
+  try {
+    const now = new Date();
+    const bucket = await prisma.rateLimitBucket.findUnique({
+      where: { key },
+    });
+
+    if (!bucket || bucket.expiresAt <= now) {
+      const expiresAt = new Date(now.getTime() + windowMs);
+      await prisma.rateLimitBucket.upsert({
+        where: { key },
+        create: { key, count: 1, expiresAt },
+        update: { count: 1, expiresAt },
+      });
+      return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
+    }
+
+    if (bucket.count >= limit) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((bucket.expiresAt.getTime() - now.getTime()) / 1000)
+      );
+      return { allowed: false, remaining: 0, retryAfterSeconds };
+    }
+
+    const updated = await prisma.rateLimitBucket.update({
+      where: { key },
+      data: { count: { increment: 1 } },
+    });
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - updated.count),
+      retryAfterSeconds: 0,
+    };
+  } catch (dbErr) {
+    // 3. Fallback em memória apenas em ambiente de desenvolvimento / testes
+    if (process.env.NODE_ENV !== "production") {
+      return memoryRateLimit(key, limit, windowMs);
+    }
+
+    // 4. Em produção, falha fechado protegendo a infraestrutura
+    console.error("FATAL SEGURANÇA: Rate limiter compartilhado indisponível em produção:", dbErr);
+    return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
+  }
+}

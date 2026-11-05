@@ -4,6 +4,9 @@ import {
   profileUpdateSchema,
   reorderSchema,
   studyRecordSchema,
+  signupSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../src/lib/validations";
 import { checkRateLimit } from "../src/lib/rate-limit";
 import bcrypt from "bcryptjs";
@@ -91,7 +94,44 @@ async function runSecurityTestSuite() {
     );
   }
 
-  // TESTE 3: SEC-08 - Limites de Arrays e Strings contra Negação de Serviço (DoS)
+  // TESTE 3: Política de Senha Reforçada (>= 10 chars, max 72 bytes)
+  console.log("\n📌 Testando Política de Senhas Reforçada (Item 7)");
+  {
+    const weakShortPass = signupSchema.safeParse({
+      name: "David",
+      displayName: "Clovin",
+      email: "david@teste.com",
+      password: "12345678", // 8 chars (deve falhar pois o mínimo agora é 10)
+    });
+    assert(!weakShortPass.success, "Rejeita senha com menos de 10 caracteres");
+
+    const longBcryptExceededPass = signupSchema.safeParse({
+      name: "David",
+      displayName: "Clovin",
+      email: "david@teste.com",
+      password: "a".repeat(73), // 73 chars (excede o limite de 72 bytes do bcrypt)
+    });
+    assert(!longBcryptExceededPass.success, "Rejeita senha que excede 72 bytes para evitar truncamento silencioso");
+
+    const validStrongPass = signupSchema.safeParse({
+      name: "David",
+      displayName: "Clovin",
+      email: "david@teste.com",
+      password: "MinhaSenhaSegura123!",
+    });
+    assert(validStrongPass.success, "Aceita senha forte de tamanho adequado");
+
+    const validForgot = forgotPasswordSchema.safeParse({ email: "david@teste.com" });
+    assert(validForgot.success, "forgotPasswordSchema aceita e-mail válido");
+
+    const validReset = resetPasswordSchema.safeParse({
+      token: "a".repeat(64),
+      newPassword: "NovaSenhaForte123!",
+    });
+    assert(validReset.success, "resetPasswordSchema aceita token e nova senha válida");
+  }
+
+  // TESTE 4: SEC-08 - Limites de Arrays e Strings contra Negação de Serviço (DoS)
   console.log("\n📌 Testando SEC-08: Limites de Payload e Arrays contra DoS");
   {
     const hugeReorderList = Array.from({ length: 250 }, (_, i) => ({
@@ -112,7 +152,7 @@ async function runSecurityTestSuite() {
     assert(validReorder.success, "Aceita lista razoável de reordenação (30 itens)");
   }
 
-  // TESTE 4: SEC-04 - Cabeçalhos HTTP de Segurança
+  // TESTE 5: SEC-04 - Cabeçalhos HTTP de Segurança
   console.log("\n📌 Testando SEC-04: Cabeçalhos HTTP de Segurança no next.config.ts");
   {
     assert(nextConfig.poweredByHeader === false, "poweredByHeader está desativado (impede fingerprint)");
@@ -132,17 +172,13 @@ async function runSecurityTestSuite() {
         "HSTS configurado com 2 anos e preload"
       );
       assert(
-        headerMap.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"),
-        "CSP bloqueia embedding em iframes (frame-ancestors 'none')"
-      );
-      assert(
         headerMap.get("Referrer-Policy") === "strict-origin-when-cross-origin",
         "Referrer-Policy configurado como strict-origin-when-cross-origin"
       );
     }
   }
 
-  // TESTE 5: SEC-06 - Hash Fictício de Tempo Constante (Timing Attack Mitigation)
+  // TESTE 6: SEC-06 - Hash Fictício de Tempo Constante (Timing Attack Mitigation)
   console.log("\n📌 Testando SEC-06: Verificação de Custo Bcrypt do DUMMY_HASH");
   {
     const DUMMY_HASH = "$2b$12$e8x/kYd7Q9uP1089901ZMeW2K7o3JzY2ZfXQ6e2R4O4H5P9Q9Lz2m";
@@ -154,27 +190,26 @@ async function runSecurityTestSuite() {
     assert(elapsed >= 30, `Bcrypt cost 12 consome tempo adequado de CPU (${elapsed}ms) para mascarar timing`);
   }
 
-  // TESTE 6: SEC-09 - Mecanismo de Rate Limiting
-  console.log("\n📌 Testando SEC-09: Mecanismo de Rate Limiting em Memória");
+  // TESTE 7: SEC-09 - Mecanismo de Rate Limiting Distribuído (Async)
+  console.log("\n📌 Testando SEC-09: Mecanismo de Rate Limiting Distribuído (Neon / Upstash)");
   {
     const testKey = `test_rate_limit_${Date.now()}`;
     const limit = 3;
     const windowMs = 5000;
 
-    const r1 = checkRateLimit(testKey, limit, windowMs);
-    const r2 = checkRateLimit(testKey, limit, windowMs);
-    const r3 = checkRateLimit(testKey, limit, windowMs);
-    const r4 = checkRateLimit(testKey, limit, windowMs);
+    const r1 = await checkRateLimit(testKey, limit, windowMs);
+    const r2 = await checkRateLimit(testKey, limit, windowMs);
+    const r3 = await checkRateLimit(testKey, limit, windowMs);
+    const r4 = await checkRateLimit(testKey, limit, windowMs);
 
     assert(r1.allowed && r2.allowed && r3.allowed, "Permite até o limite máximo de 3 requisições");
     assert(!r4.allowed, "Bloqueia a 4ª requisição (status 429)");
     assert(r4.retryAfterSeconds > 0, `Informa tempo de espera correto (${r4.retryAfterSeconds}s)`);
   }
 
-  // TESTE 7: SEC-01 & SEC-02 - Regras de Validação de Exclusão e JWT Secret
+  // TESTE 8: SEC-01 & SEC-02 - Regras de Exclusão e Chave JWT
   console.log("\n📌 Testando SEC-01 & SEC-02: Regras de Exclusão e Chave JWT");
   {
-    // Simulação da verificação estrita de senha na exclusão
     const emptyPasswordPayload: any = {};
     const hasPassword = Boolean(
       emptyPasswordPayload.password &&

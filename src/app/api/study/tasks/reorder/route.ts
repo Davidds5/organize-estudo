@@ -11,11 +11,11 @@ export async function POST(request: Request) {
   }
 
   // Rate limit: máx 30 reordenações por minuto por usuário
-  const rate = checkRateLimit(`reorder:${session.userId}`, 30, 60 * 1000);
+  const rate = await checkRateLimit(`reorder:${session.userId}`, 30, 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
     );
   }
 

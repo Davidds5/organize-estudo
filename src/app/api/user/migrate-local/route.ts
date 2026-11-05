@@ -11,11 +11,11 @@ export async function POST(request: Request) {
   }
 
   // Rate limit: máx 5 migrações por hora por usuário
-  const rate = checkRateLimit(`migrate:${session.userId}`, 5, 60 * 60 * 1000);
+  const rate = await checkRateLimit(`migrate:${session.userId}`, 5, 60 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Muitas tentativas de migração. Aguarde ${rate.retryAfterSeconds}s.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
     );
   }
 

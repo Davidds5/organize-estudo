@@ -29,11 +29,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const rate = checkRateLimit(`record:post:${session.userId}`, 60, 60 * 1000);
+  const rate = await checkRateLimit(`record:post:${session.userId}`, 60, 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s antes de registrar novamente.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
     );
   }
 
@@ -115,11 +115,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const rate = checkRateLimit(`record:put:${session.userId}`, 60, 60 * 1000);
+  const rate = await checkRateLimit(`record:put:${session.userId}`, 60, 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
     );
   }
 
@@ -185,11 +185,11 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const rate = checkRateLimit(`record:delete:${session.userId}`, 60, 60 * 1000);
+  const rate = await checkRateLimit(`record:delete:${session.userId}`, 60, 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
     );
   }
 
