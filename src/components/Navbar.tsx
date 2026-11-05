@@ -64,132 +64,148 @@ export function Navbar({
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   };
 
+  const navItems: { tab: TabType; label: string; icon: React.ReactNode }[] = [
+    {
+      tab: 'dashboard',
+      label: 'Início',
+      icon: <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      tab: 'trilha',
+      label: 'Cronograma',
+      icon: <MapPin className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      tab: 'timer',
+      label: 'Pomodoro',
+      icon: <Timer className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      tab: 'metricas',
+      label: 'Ranking',
+      icon: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      tab: 'historico',
+      label: 'Diário',
+      icon: <BookOpen className="w-3.5 h-3.5 shrink-0" />,
+    },
+  ];
+
   return (
     <>
       {/* =========================================================================
-          TOP NAVBAR - DESKTOP & MOBILE HEADER
+          TOP NAVBAR - ESTRUTURA BLINDADA EM 3 ZONAS
           ========================================================================= */}
       <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-surface-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 lg:gap-4">
           
-          {/* ZONA 1: Logo + Título + Selo 180D */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#C85A17] to-[#A25265] flex items-center justify-center text-white shadow-xs flex-shrink-0">
+          {/* ZONA 1: Logo + Nome + Selo 180D (Esquerda, Shrink-0) */}
+          <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-[#C85A17] to-[#A25265] flex items-center justify-center text-white shadow-xs shrink-0">
               <Flame className="w-5 h-5 text-[#FAF6F0]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-[#1F140E] text-base sm:text-lg tracking-tight">
+
+            <div className="min-w-0 flex flex-col justify-center">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-extrabold text-[#1F140E] text-base sm:text-lg tracking-tight whitespace-nowrap">
                   Organize<span className="text-terracotta">Estudo</span>
                 </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-terracotta/10 text-terracotta border border-terracotta/20">
-                  180 Dias
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-terracotta/10 text-terracotta border border-terracotta/20 whitespace-nowrap shrink-0 leading-none">
+                  180D
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-coffee-muted font-medium hidden sm:block">
+
+              {/* Subtítulo: Visível completo em >= 1280px, compacto em 768-1279px, oculto em mobile */}
+              <p className="hidden xl:block text-[11px] text-coffee-muted font-medium truncate max-w-[220px]">
                 Jornada Fullstack & SaaS Pro • Clovin DEV
+              </p>
+              <p className="hidden md:block xl:hidden text-[10px] text-coffee-muted font-semibold truncate">
+                Clovin DEV
               </p>
             </div>
           </div>
 
-          {/* ZONA 2: Abas de Navegação (Desktop) */}
-          <nav className="hidden lg:flex items-center bg-[#F7F3EE] p-1.5 rounded-2xl border border-coffee/10">
-            <button
-              onClick={() => onSelectTab('dashboard')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                currentTab === 'dashboard' ? 'btn-tactile' : 'btn-secondary-tactile'
-              }`}
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              Início
-            </button>
+          {/* ZONA 2: Abas de Navegação (Centro Desktop, lg:flex, overflow-x-auto) */}
+          <nav className="hidden lg:flex items-center bg-[#F7F3EE] p-1 rounded-2xl border border-coffee/10 gap-1 overflow-x-auto no-scrollbar whitespace-nowrap shrink-0">
+            {navItems.map((item) => {
+              const isActive = currentTab === item.tab;
+              return (
+                <button
+                  key={item.tab}
+                  onClick={() => onSelectTab(item.tab)}
+                  title={item.label}
+                  className={`rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'btn-tactile px-3 py-1.5 text-white'
+                      : 'btn-secondary-tactile px-2 xl:px-3 py-1.5 text-coffee'
+                  }`}
+                >
+                  {item.icon}
+                  {/* Se ativa, mostra o texto sempre; se inativa, texto aparece em telas >= 1280px */}
+                  <span className={isActive ? 'inline' : 'hidden xl:inline'}>
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
 
-            <button
-              onClick={() => onSelectTab('trilha')}
-              className={`ml-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                currentTab === 'trilha' ? 'btn-tactile' : 'btn-secondary-tactile'
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              Cronograma
-            </button>
-
-            <button
-              onClick={() => onSelectTab('timer')}
-              className={`ml-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                currentTab === 'timer' ? 'btn-tactile' : 'btn-secondary-tactile'
-              }`}
-            >
-              <Timer className="w-3.5 h-3.5" />
-              Pomodoro
-            </button>
-
-            <button
-              onClick={() => onSelectTab('metricas')}
-              className={`ml-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                currentTab === 'metricas' ? 'btn-tactile' : 'btn-secondary-tactile'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              Gráficos & Ranking
-            </button>
-
-            <button
-              onClick={() => onSelectTab('historico')}
-              className={`ml-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                currentTab === 'historico' ? 'btn-tactile' : 'btn-secondary-tactile'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              Diário
-            </button>
-
+            {/* Atalho Configurações */}
             <button
               onClick={() => onSelectTab('config')}
-              className={`ml-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center ${
-                currentTab === 'config' ? 'btn-tactile' : 'btn-secondary-tactile'
+              className={`p-1.5 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer ${
+                currentTab === 'config' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
               }`}
               title="Ajustes & Backup"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Ajustes</span>
             </button>
           </nav>
 
-          {/* ZONA 3: Status & Ação & Perfil */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Pill de Dias */}
-            <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1.5 rounded-xl border border-surface-border text-xs">
-              <Calendar className="w-3.5 h-3.5 text-terracotta" />
-              <span className="font-mono font-bold text-coffee tabular-nums">
+          {/* ZONA 3: Status & Ações & Perfil (Direita, Shrink-0, whitespace-nowrap) */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Pill de Dias & Horas (Sem quebra em nenhuma tela) */}
+            <div className="flex items-center gap-1.5 bg-canvas px-2 sm:px-2.5 py-1.5 rounded-xl border border-surface-border text-xs shrink-0 whitespace-nowrap">
+              <Calendar className="w-3.5 h-3.5 text-terracotta shrink-0" />
+              
+              {/* < 640px: compacto */}
+              <span className="sm:hidden font-mono font-bold text-coffee tabular-nums text-xs">
                 {completedDays}/{totalDays}d
               </span>
-              <span className="hidden sm:inline text-coffee-faint">({percent}%)</span>
-              <span className="hidden md:inline-block w-1 h-3 bg-surface-border mx-1" />
-              <span className="hidden md:inline font-mono font-semibold text-terracotta">
-                {todayHours.toFixed(1)}h hoje
+
+              {/* 640px a 1279px: intermediário em 1 linha */}
+              <span className="hidden sm:inline xl:hidden font-mono font-bold text-coffee tabular-nums text-xs">
+                {completedDays}/{totalDays} · {todayHours.toFixed(1)}h
+              </span>
+
+              {/* >= 1280px: completo */}
+              <span className="hidden xl:inline font-mono font-bold text-coffee tabular-nums text-xs">
+                {completedDays}/{totalDays}d <span className="text-coffee-faint font-normal">({percent}%)</span> · <span className="text-terracotta font-semibold">{todayHours.toFixed(1)}h hoje</span>
               </span>
             </div>
 
-            {/* Botão Registrar Estudo Hoje */}
+            {/* Botão Registrar Estudo (No topo para tablets e desktops) */}
             <button
               onClick={onOpenRegisterModal}
-              className="btn-tactile px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="btn-tactile p-2 xl:px-3.5 xl:py-1.5 rounded-xl text-xs font-bold hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              title="Registrar Estudo Hoje"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Registrar</span>
+              <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Registrar</span>
             </button>
 
             {/* Avatar / Dropdown de Usuário */}
-            <div className="relative" ref={menuRef}>
+            <div className="relative shrink-0" ref={menuRef}>
               <button
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl border border-surface-border bg-canvas hover:border-terracotta/40 transition-all cursor-pointer"
+                className="flex items-center gap-1 p-1 sm:p-1.5 rounded-xl border border-surface-border bg-canvas hover:border-terracotta/40 transition-all cursor-pointer shrink-0"
                 title={user?.name || "Minha Conta"}
               >
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-terracotta/15 text-terracotta flex items-center justify-center font-bold text-xs">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-terracotta/15 text-terracotta flex items-center justify-center font-bold text-xs shrink-0">
                   {getInitials(user?.displayName || user?.name)}
                 </div>
-                <ChevronDown size={14} className="text-coffee-muted hidden sm:block" />
+                <ChevronDown size={13} className="text-coffee-muted hidden xl:block shrink-0" />
               </button>
 
               {/* Dropdown Menu */}
@@ -250,67 +266,27 @@ export function Navbar({
       {/* =========================================================================
           BOTTOM NAVBAR - MOBILE FIRST FIXED BAR (5 ABAS PRINCIPAIS)
           ========================================================================= */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-2 py-1 pb-safe shadow-lg">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-2 py-1.5 pb-safe shadow-lg">
         <div className="flex items-center justify-around max-w-md mx-auto">
-          <button
-            onClick={() => onSelectTab('dashboard')}
-            className={`flex flex-col items-center py-1.5 px-2 rounded-xl transition-all ${
-              currentTab === 'dashboard'
-                ? 'text-terracotta font-bold scale-105'
-                : 'text-coffee-muted font-medium'
-            }`}
-          >
-            <LayoutDashboard className="w-5 h-5 mb-0.5" />
-            <span className="text-[10px]">Início</span>
-          </button>
-
-          <button
-            onClick={() => onSelectTab('trilha')}
-            className={`flex flex-col items-center py-1.5 px-2 rounded-xl transition-all ${
-              currentTab === 'trilha'
-                ? 'text-terracotta font-bold scale-105'
-                : 'text-coffee-muted font-medium'
-            }`}
-          >
-            <MapPin className="w-5 h-5 mb-0.5" />
-            <span className="text-[10px]">Trilha</span>
-          </button>
-
-          <button
-            onClick={() => onSelectTab('timer')}
-            className={`flex flex-col items-center py-1.5 px-2 rounded-xl transition-all ${
-              currentTab === 'timer'
-                ? 'text-terracotta font-bold scale-105'
-                : 'text-coffee-muted font-medium'
-            }`}
-          >
-            <Timer className="w-5 h-5 mb-0.5" />
-            <span className="text-[10px]">Pomodoro</span>
-          </button>
-
-          <button
-            onClick={() => onSelectTab('metricas')}
-            className={`flex flex-col items-center py-1.5 px-2 rounded-xl transition-all ${
-              currentTab === 'metricas'
-                ? 'text-terracotta font-bold scale-105'
-                : 'text-coffee-muted font-medium'
-            }`}
-          >
-            <BarChart3 className="w-5 h-5 mb-0.5" />
-            <span className="text-[10px]">Gráficos</span>
-          </button>
-
-          <button
-            onClick={() => onSelectTab('historico')}
-            className={`flex flex-col items-center py-1.5 px-2 rounded-xl transition-all ${
-              currentTab === 'historico'
-                ? 'text-terracotta font-bold scale-105'
-                : 'text-coffee-muted font-medium'
-            }`}
-          >
-            <BookOpen className="w-5 h-5 mb-0.5" />
-            <span className="text-[10px]">Diário</span>
-          </button>
+          {navItems.map((item) => {
+            const isActive = currentTab === item.tab;
+            return (
+              <button
+                key={item.tab}
+                onClick={() => onSelectTab(item.tab)}
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+                  isActive
+                    ? 'text-terracotta font-bold scale-105'
+                    : 'text-coffee-muted font-medium'
+                }`}
+              >
+                <span className="w-5 h-5 flex items-center justify-center mb-0.5">
+                  {item.icon}
+                </span>
+                <span className="text-[10px] leading-tight whitespace-nowrap">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </>

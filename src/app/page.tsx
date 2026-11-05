@@ -32,7 +32,7 @@ import { HistoricoDiario } from '@/components/HistoricoDiario';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ToastUndo } from '@/components/ToastUndo';
-import { Sparkles, CloudCheck, X } from 'lucide-react';
+import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 
 export default function HomePage() {
   const router = useRouter();
@@ -725,7 +725,7 @@ export default function HomePage() {
     };
 
   return (
-    <div className="min-h-screen bg-canvas pb-28 md:pb-12 text-coffee selection:bg-terracotta/20 selection:text-terracotta">
+    <div className="min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden">
       {/* Top Navbar com perfil do usuário logado */}
       <Navbar
         currentTab={currentTab}
@@ -738,42 +738,39 @@ export default function HomePage() {
         onLogout={handleLogout}
       />
 
-      {/* Banner de Migração de Dados Locais */}
+      {/* Banner de Migração de Dados Locais (Compacto em 1 linha) */}
       {showMigrationBanner && (
-        <div className="bg-amber-500/10 border-b border-amber-500/25 py-3 px-4 transition-all">
-          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-amber-500/20 text-amber-800 flex items-center justify-center shrink-0">
-                <Sparkles size={16} />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-coffee">
-                  Sincronize seu histórico anterior na sua nova conta online
-                </p>
-                <p className="text-[11px] text-coffee-muted">
-                  Detectamos dados no navegador (como seus dias anteriores de estudo). Deseja salvá-los no banco?
-                </p>
-                {migrationSummary && (
-                  <p className="text-xs font-semibold text-emerald-800 mt-1">{migrationSummary}</p>
-                )}
-              </div>
+        <div className="bg-[#FAF6F0] border-b border-surface-border py-2 px-3 sm:px-6 transition-all shadow-xs">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles size={15} className="text-terracotta shrink-0" />
+              <span className="font-bold text-coffee whitespace-nowrap">
+                Dados locais detectados.
+              </span>
+              <span className="text-coffee-muted hidden sm:inline truncate">
+                Importar histórico para sua conta online?
+              </span>
+              {migrationSummary && (
+                <span className="font-semibold text-emerald-800 ml-2 truncate">
+                  {migrationSummary}
+                </span>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-center">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={handleMigrateLocalData}
                 disabled={migrationLoading}
-                className="btn-tactile px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="btn-tactile px-3 py-1 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
-                <CloudCheck size={14} />
-                {migrationLoading ? 'Sincronizando...' : 'Sincronizar Meus Dados'}
+                <CloudCheck size={13} />
+                <span>{migrationLoading ? 'Importando...' : 'Importar'}</span>
               </button>
               <button
                 onClick={() => setShowMigrationBanner(false)}
-                className="p-1.5 text-coffee-muted hover:text-coffee rounded-lg hover:bg-canvas transition-colors"
-                title="Ignorar por enquanto"
+                className="btn-secondary-tactile px-2.5 py-1 text-xs font-semibold text-coffee-muted hover:text-coffee rounded-lg whitespace-nowrap cursor-pointer"
               >
-                <X size={16} />
+                Agora não
               </button>
             </div>
           </div>
@@ -934,6 +931,16 @@ export default function HomePage() {
           />
         )}
       </main>
+
+      {/* Botão Flutuante (FAB) de Registrar no Mobile (< 640px) */}
+      <button
+        onClick={() => setIsRegisterModalOpen(true)}
+        className="sm:hidden fixed bottom-20 right-4 z-40 btn-tactile rounded-full p-3.5 shadow-tactile flex items-center justify-center cursor-pointer"
+        title="Registrar Estudo"
+        aria-label="Registrar Estudo"
+      >
+        <Plus className="w-5 h-5 text-white shrink-0" />
+      </button>
 
       {/* Modal Registrar Dia */}
       <ModalRegistroDia
