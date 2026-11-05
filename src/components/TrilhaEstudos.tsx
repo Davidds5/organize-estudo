@@ -7,23 +7,22 @@ import {
   Clock,
   Circle,
   Plus,
-  Filter,
-  Sparkles,
-  Code2,
-  Terminal,
-  FileCode,
-  Briefcase,
-  Coffee,
-  X,
-  Edit3,
-  Trash2,
-  ArrowUp,
-  ArrowDown,
+  ChevronDown,
+  ChevronUp,
   Search,
   ExternalLink,
+  Edit3,
+  Trash2,
   ListTodo,
-  Layers,
   Check,
+  X,
+  Code2,
+  FileCode,
+  Layers,
+  Coffee,
+  Terminal,
+  Briefcase,
+  Sparkles,
   BookOpen,
 } from 'lucide-react';
 
@@ -37,16 +36,19 @@ interface TrilhaEstudosProps {
   onReorderTask: (taskId: string, direction: 'up' | 'down') => void;
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onEditMonth: (month: MonthModule) => void;
+  onAddMonth?: (month: MonthModule) => void;
+  onDeleteMonth?: (monthNumber: number) => void;
 }
 
 const CATEGORY_LABELS: Record<CategoryType, { label: string; color: string; icon: any }> = {
   javascript: { label: 'JavaScript', color: 'bg-amber-100 text-amber-900 border-amber-200', icon: Code2 },
   typescript: { label: 'TypeScript', color: 'bg-blue-100 text-blue-900 border-blue-200', icon: FileCode },
-  nextjs: { label: 'Next.js / React', color: 'bg-stone-200 text-stone-900 border-stone-300', icon: Layers },
-  java: { label: 'Java / Spring', color: 'bg-orange-100 text-orange-900 border-orange-200', icon: Coffee },
-  devops: { label: 'DevOps / Docker', color: 'bg-teal-100 text-teal-900 border-teal-200', icon: Terminal },
-  carreira: { label: 'Carreira & Vagas', color: 'bg-rose-100 text-rose-900 border-rose-200', icon: Briefcase },
-  buffer: { label: '🌿 Buffer / Descanso', color: 'bg-emerald-100 text-emerald-900 border-emerald-200', icon: Sparkles },
+  nextjs: { label: 'Next.js', color: 'bg-stone-200 text-stone-900 border-stone-300', icon: Layers },
+  java: { label: 'Java', color: 'bg-orange-100 text-orange-900 border-orange-200', icon: Coffee },
+  devops: { label: 'DevOps', color: 'bg-teal-100 text-teal-900 border-teal-200', icon: Terminal },
+  carreira: { label: 'Carreira', color: 'bg-rose-100 text-rose-900 border-rose-200', icon: Briefcase },
+  buffer: { label: '🌿 Buffer', color: 'bg-emerald-100 text-emerald-900 border-emerald-200', icon: Sparkles },
+  geral: { label: 'Geral', color: 'bg-purple-100 text-purple-900 border-purple-200', icon: BookOpen },
 };
 
 export function TrilhaEstudos({
@@ -56,52 +58,62 @@ export function TrilhaEstudos({
   onAddTask,
   onEditTask,
   onDeleteTask,
-  onReorderTask,
   onToggleSubtask,
   onEditMonth,
+  onAddMonth,
 }: TrilhaEstudosProps) {
-  const [selectedMonth, setSelectedMonth] = useState<number>(2); // Padrão Mês 2 atual
-  const [selectedCategory, setSelectedCategory] = useState<CategoryType | 'all'>('all');
+  const [selectedMonth, setSelectedMonth] = useState<number>(months[0]?.month || 1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
 
   // Modais
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<StudyTask | null>(null);
   const [editingMonthData, setEditingMonthData] = useState<MonthModule | null>(null);
-  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+  const [isNewMonthModalOpen, setIsNewMonthModalOpen] = useState(false);
 
-  // Form states para nova aula
+  // Form states nova aula
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newCategory, setNewCategory] = useState<CategoryType>('javascript');
-  const [newWeek, setNewWeek] = useState<number>(6);
+  const [newWeek, setNewWeek] = useState<number>(1);
   const [newEstimatedHours, setNewEstimatedHours] = useState<number>(2);
-  const [newLink, setNewLink] = useState('');
 
-  // Subtarefa input temporário no modal de edição
+  // Form states novo mês
+  const [newMonthTitle, setNewMonthTitle] = useState('');
+  const [newMonthFocus, setNewMonthFocus] = useState('');
+  const [newMonthMilestone, setNewMonthMilestone] = useState('');
+
+  // Subtarefa temporária no modal de edição
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
 
-  // Dados do mês selecionado
-  const currentMonthData = months.find((m) => m.month === selectedMonth) || months[0];
+  // Mês atual selecionado
+  const currentMonthData = months.find((m) => m.month === selectedMonth) || months[0] || {
+    month: selectedMonth,
+    title: `Mês ${selectedMonth}`,
+    subtitle: 'Módulo de estudos',
+    weeks: 'Semanas',
+    focus: 'Conteúdo focado',
+    milestone: 'Prática e entrega',
+  };
 
-  // Tarefas do mês ordenadas
+  // Tarefas do mês atual
   const monthTasks = tasks
     .filter((t) => t.month === selectedMonth)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-  // Progresso do mês
-  const monthCompletedCount = monthTasks.filter((t) => t.status === 'completed').length;
-  const monthTotalCount = monthTasks.length;
-  const monthPercent = monthTotalCount > 0 ? Math.round((monthCompletedCount / monthTotalCount) * 100) : 0;
+  const completedCount = monthTasks.filter((t) => t.status === 'completed').length;
+  const totalCount = monthTasks.length;
+  const monthPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  // Filtragem
+  // Filtradas por busca
   const filteredTasks = monthTasks.filter((task) => {
-    const matchCategory = selectedCategory === 'all' || task.category === selectedCategory;
-    const matchSearch =
-      searchQuery.trim() === '' ||
-      task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      task.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      task.title.toLowerCase().includes(query) ||
+      task.description.toLowerCase().includes(query)
+    );
   });
 
   const handleNextStatus = (current: TaskStatus): TaskStatus => {
@@ -116,14 +128,13 @@ export function TrilhaEstudos({
 
     onAddTask({
       title: newTitle.trim(),
-      description: newDescription.trim() || 'Aula ou exercício prático.',
+      description: newDescription.trim() || 'Aula ou exercício de estudo.',
       month: selectedMonth,
       week: newWeek,
       category: newCategory,
       status: 'pending',
       estimatedHours: newEstimatedHours,
       spentHours: 0,
-      link: newLink.trim() || undefined,
       subtasks: [],
       isCustom: true,
       order: monthTasks.length + 1,
@@ -131,85 +142,74 @@ export function TrilhaEstudos({
 
     setNewTitle('');
     setNewDescription('');
-    setNewLink('');
     setIsAddModalOpen(false);
   };
 
-  const handleSaveEditedTask = (e: React.FormEvent) => {
+  const handleCreateMonth = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTask) return;
-    onEditTask(editingTask);
-    setEditingTask(null);
-  };
+    if (!newMonthTitle.trim() || !onAddMonth) return;
 
-  const handleAddSubtaskToEditing = () => {
-    if (!newSubtaskTitle.trim() || !editingTask) return;
-    const newSub: TaskSubtask = {
-      id: `sub-${Date.now()}`,
-      title: newSubtaskTitle.trim(),
-      completed: false,
-    };
-    setEditingTask({
-      ...editingTask,
-      subtasks: [...(editingTask.subtasks || []), newSub],
+    const nextMonthNum = months.length > 0 ? Math.max(...months.map((m) => m.month)) + 1 : 1;
+    onAddMonth({
+      month: nextMonthNum,
+      title: newMonthTitle.trim(),
+      subtitle: `Módulo ${nextMonthNum}`,
+      weeks: `Semanas ${nextMonthNum * 4 - 3} a ${nextMonthNum * 4}`,
+      focus: newMonthFocus.trim() || 'Estudos personalizados.',
+      milestone: newMonthMilestone.trim() || 'Concluir tarefas do módulo.',
     });
-    setNewSubtaskTitle('');
-  };
 
-  const handleRemoveSubtaskFromEditing = (subId: string) => {
-    if (!editingTask) return;
-    setEditingTask({
-      ...editingTask,
-      subtasks: (editingTask.subtasks || []).filter((s) => s.id !== subId),
-    });
+    setSelectedMonth(nextMonthNum);
+    setNewMonthTitle('');
+    setNewMonthFocus('');
+    setNewMonthMilestone('');
+    setIsNewMonthModalOpen(false);
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* =========================================================================
-          SELETOR DE MÊS (1 A 6)
+          CABEÇALHO LIMPO: SELETOR DE MÓDULOS / MESES
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-surface-border shadow-sm">
-        <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-xs font-bold text-coffee-muted uppercase tracking-wider">
-            Navegar pelos 6 Meses:
+      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-bold text-coffee-muted uppercase tracking-wider">
+            Cronograma de Módulos:
           </span>
-          <span className="text-xs font-mono font-bold text-terracotta">
-            Mês {selectedMonth} ({monthPercent}% concluído)
-          </span>
+
+          <button
+            onClick={() => setIsNewMonthModalOpen(true)}
+            className="btn-secondary-tactile px-2.5 py-1 rounded-lg text-xs font-bold text-terracotta flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Novo Módulo / Mês
+          </button>
         </div>
 
-        {/* Abas com rolagem suave */}
+        {/* Chips de Módulos Limpos e Elegantes */}
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {months.map((mod) => {
             const isSelected = mod.month === selectedMonth;
             const mTasks = tasks.filter((t) => t.month === mod.month);
             const comp = mTasks.filter((t) => t.status === 'completed').length;
             const tot = mTasks.length;
-            const pct = tot > 0 ? Math.round((comp / tot) * 100) : 0;
 
             return (
               <button
                 key={mod.month}
                 onClick={() => setSelectedMonth(mod.month)}
-                className={`px-3.5 py-2.5 rounded-xl text-left transition-all whitespace-nowrap flex-shrink-0 flex flex-col justify-between min-w-[130px] sm:min-w-[145px] ${
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 ${
                   isSelected
-                    ? 'btn-tactile ring-2 ring-terracotta/40'
+                    ? 'btn-tactile shadow-xs'
                     : 'btn-secondary-tactile'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold font-mono">MÊS {mod.month}</span>
-                  {pct === 100 && (
-                    <span className="text-[10px] bg-emerald-500 text-white px-1 rounded font-bold">100%</span>
-                  )}
-                </div>
-                <div className="text-[11px] font-medium opacity-90 truncate max-w-[120px] mt-1">
-                  {mod.weeks}
-                </div>
-                <div className="text-[10px] font-mono opacity-80 mt-1">
-                  {comp}/{tot} aulas ({pct}%)
-                </div>
+                <span>{mod.title.split(':')[0] || `Mês ${mod.month}`}</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  isSelected ? 'bg-white/20 text-white' : 'bg-canvas text-coffee-muted'
+                }`}>
+                  {comp}/{tot}
+                </span>
               </button>
             );
           })}
@@ -217,44 +217,44 @@ export function TrilhaEstudos({
       </div>
 
       {/* =========================================================================
-          CARD RESUMO DO MÊS (COM EDIÇÃO DE DADOS DO MÊS)
+          RESUMO ENXUTO DO MÊS ATUAL
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+      <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-extrabold text-coffee">
+              <h2 className="text-base sm:text-lg font-extrabold text-coffee truncate">
                 {currentMonthData.title}
               </h2>
               <button
                 onClick={() => setEditingMonthData({ ...currentMonthData })}
-                className="btn-secondary-tactile p-1 rounded-lg text-coffee-muted hover:text-coffee"
-                title="Editar dados deste Mês"
+                className="btn-secondary-tactile p-1 rounded-md text-coffee-muted hover:text-coffee"
+                title="Editar nome ou foco deste mês"
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-coffee-muted mt-0.5">
-              {currentMonthData.subtitle}
+            <p className="text-xs text-coffee-muted truncate mt-0.5">
+              {currentMonthData.focus}
             </p>
           </div>
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 self-start sm:self-center"
+            className="btn-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 flex-shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            Adicionar Aula
+            Nova Aula
           </button>
         </div>
 
-        {/* Barra de Progresso do Mês */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-bold">
-            <span className="text-coffee-muted">Progresso do Mês {selectedMonth}:</span>
-            <span className="font-mono text-terracotta">{monthPercent}% ({monthCompletedCount}/{monthTotalCount} concluídas)</span>
+        {/* Barra de Progresso Enxuta */}
+        <div className="space-y-1">
+          <div className="flex justify-between text-[11px] font-bold">
+            <span className="text-coffee-muted">Progresso do Módulo:</span>
+            <span className="font-mono text-terracotta">{monthPercent}% ({completedCount}/{totalCount} concluídas)</span>
           </div>
-          <div className="w-full h-2.5 bg-canvas rounded-full overflow-hidden border border-surface-border">
+          <div className="w-full h-2 bg-canvas rounded-full overflow-hidden border border-surface-border">
             <div
               className="h-full bg-gradient-to-r from-terracotta to-[#A25265] rounded-full transition-all duration-500"
               style={{ width: `${Math.max(2, monthPercent)}%` }}
@@ -262,160 +262,92 @@ export function TrilhaEstudos({
           </div>
         </div>
 
-        {/* Foco e Marco do Mês */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="bg-canvas p-3 rounded-xl border border-surface-border">
-            <strong className="block text-terracotta font-bold mb-1">🎯 Foco Técnico:</strong>
-            <p className="text-coffee-muted">{currentMonthData.focus}</p>
-          </div>
-          <div className="bg-canvas p-3 rounded-xl border border-surface-border">
-            <strong className="block text-[#A25265] font-bold mb-1">🏆 Marco Obrigatório:</strong>
-            <p className="text-coffee-muted">{currentMonthData.milestone}</p>
-          </div>
-        </div>
-
-        {/* Campo de Busca & Filtros por Categoria */}
-        <div className="space-y-2 pt-2 border-t border-surface-border/60">
-          {/* Busca por texto */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-coffee-faint absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder="Buscar aula por título, conteúdo ou palavra-chave..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3.5 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs text-coffee font-medium"
-            />
-          </div>
-
-          {/* Filtros por Categoria */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 scrollbar-none text-xs">
-            <span className="text-coffee-faint font-semibold flex items-center gap-1 mr-1 flex-shrink-0">
-              <Filter className="w-3.5 h-3.5" /> Filtrar:
-            </span>
-
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all whitespace-nowrap ${
-                selectedCategory === 'all'
-                  ? 'btn-tactile text-white shadow-xs'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Todas ({monthTasks.length})
-            </button>
-
-            {(Object.keys(CATEGORY_LABELS) as CategoryType[]).map((cat) => {
-              const count = monthTasks.filter((t) => t.category === cat).length;
-              if (count === 0) return null;
-
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all whitespace-nowrap ${
-                    selectedCategory === cat
-                      ? 'bg-coffee text-white shadow-xs'
-                      : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-                  }`}
-                >
-                  {CATEGORY_LABELS[cat].label} ({count})
-                </button>
-              );
-            })}
-          </div>
+        {/* Campo de Busca Rápida */}
+        <div className="relative pt-1">
+          <Search className="w-4 h-4 text-coffee-faint absolute left-3 top-3.5" />
+          <input
+            type="text"
+            placeholder="Buscar aula ou tópico..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs text-coffee font-medium"
+          />
         </div>
       </div>
 
       {/* =========================================================================
-          LISTA DE AULAS DO MÊS COM REORDENAÇÃO, SUBTAREFAS E AÇÕES COMPLETAS
+          LISTA DE AULAS LIMPA E COMPACTA (ACCORDION EXPANSÍVEL)
           ========================================================================= */}
-      <div className="space-y-3">
+      <div className="space-y-2">
         {filteredTasks.length === 0 ? (
-          <div className="bg-card rounded-2xl p-8 text-center border border-surface-border text-coffee-muted text-sm">
-            Nenhuma aula encontrada para este filtro ou busca.
+          <div className="bg-card rounded-2xl p-6 text-center border border-surface-border text-coffee-muted text-xs">
+            Nenhuma aula neste módulo. Clique em <strong>"+ Nova Aula"</strong> para começar seu próprio plano!
           </div>
         ) : (
-          filteredTasks.map((task, index) => {
-            const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.javascript;
-            const CategoryIcon = catInfo.icon;
-
+          filteredTasks.map((task) => {
+            const isExpanded = expandedTaskId === task.id;
+            const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
             const subtasks = task.subtasks || [];
             const completedSubCount = subtasks.filter((s) => s.completed).length;
-            const totalSubCount = subtasks.length;
-            const subtaskPercent =
-              totalSubCount > 0 ? Math.round((completedSubCount / totalSubCount) * 100) : 0;
 
             return (
               <div
                 key={task.id}
-                className="interactive-item bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-3"
+                className="bg-card rounded-2xl border border-surface-border shadow-2xs overflow-hidden transition-all"
               >
-                {/* Linha Principal */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
-                    {/* Botão de Alternância de Status Rápido */}
+                {/* Linha Principal Compacta */}
+                <div className="p-3 sm:p-4 flex items-center justify-between gap-3">
+                  {/* Status & Título */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <button
                       onClick={() => onToggleStatus(task.id, handleNextStatus(task.status))}
-                      className="mt-0.5 flex-shrink-0 transition-transform active:scale-90"
-                      title="Clique para alternar: Pendente -> Em Andamento -> Concluído"
+                      className="flex-shrink-0 transition-transform active:scale-90"
+                      title="Mudar status"
                     >
                       {task.status === 'completed' && (
-                        <CheckCircle2 className="w-6 h-6 text-emerald-600 fill-emerald-100" />
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100" />
                       )}
                       {task.status === 'in_progress' && (
-                        <Clock className="w-6 h-6 text-amber-600 fill-amber-100 animate-pulse" />
+                        <Clock className="w-5 h-5 text-amber-600 fill-amber-100 animate-pulse" />
                       )}
                       {task.status === 'pending' && (
-                        <Circle className="w-6 h-6 text-coffee-faint hover:text-terracotta" />
+                        <Circle className="w-5 h-5 text-coffee-faint hover:text-terracotta" />
                       )}
                     </button>
 
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border flex items-center gap-1 ${catInfo.color}`}>
-                          <CategoryIcon className="w-3 h-3" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${catInfo.color}`}>
                           {catInfo.label}
                         </span>
-                        <span className="text-[11px] font-mono text-coffee-faint font-semibold">
-                          Semana {task.week}
-                        </span>
                         {task.estimatedHours && (
-                          <span className="text-[10px] font-mono bg-canvas text-coffee-muted px-1.5 py-0.5 rounded border border-surface-border">
-                            {task.spentHours || 0}h / {task.estimatedHours}h est.
+                          <span className="text-[10px] font-mono text-coffee-faint">
+                            {task.spentHours || 0}h / {task.estimatedHours}h
                           </span>
                         )}
-                        {task.link && (
-                          <a
-                            href={task.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[10px] text-terracotta font-bold flex items-center gap-0.5 hover:underline"
-                          >
-                            <ExternalLink className="w-3 h-3" /> Link
-                          </a>
+                        {subtasks.length > 0 && (
+                          <span className="text-[10px] font-mono font-bold bg-canvas text-coffee-muted px-1.5 py-0.2 rounded border border-surface-border">
+                            {completedSubCount}/{subtasks.length}
+                          </span>
                         )}
                       </div>
 
                       <h3
-                        className={`text-sm sm:text-base font-bold text-coffee leading-snug ${
+                        onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
+                        className={`text-xs sm:text-sm font-bold text-coffee truncate cursor-pointer mt-0.5 ${
                           task.status === 'completed' ? 'line-through opacity-70' : ''
                         }`}
                       >
                         {task.title}
                       </h3>
-
-                      <p className="text-xs text-coffee-muted leading-relaxed">
-                        {task.description}
-                      </p>
                     </div>
                   </div>
 
-                  {/* Lado Direito: Status + Reordenação + Edição/Exclusão */}
-                  <div className="flex items-center sm:flex-col sm:items-end justify-between gap-2 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-surface-border">
+                  {/* Ações Rápidas */}
+                  <div className="flex items-center gap-1 flex-shrink-0">
                     <span
                       onClick={() => onToggleStatus(task.id, handleNextStatus(task.status))}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                      className={`hidden xs:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer ${
                         task.status === 'completed'
                           ? 'bg-emerald-100 text-emerald-800'
                           : task.status === 'in_progress'
@@ -423,100 +355,89 @@ export function TrilhaEstudos({
                           : 'bg-canvas text-coffee-muted border border-surface-border'
                       }`}
                     >
-                      {task.status === 'completed'
-                        ? '✓ Concluído'
-                        : task.status === 'in_progress'
-                        ? '⏳ Em Andamento'
-                        : '○ Pendente'}
+                      {task.status === 'completed' ? '✓ Feito' : task.status === 'in_progress' ? '⏳ Ativo' : '○ Pend'}
                     </span>
 
-                    {/* Botões de Ação Táteis */}
-                    <div className="flex items-center gap-1">
-                      {/* Subir / Descer Ordem */}
-                      <button
-                        disabled={index === 0}
-                        onClick={() => onReorderTask(task.id, 'up')}
-                        className="btn-secondary-tactile p-1 rounded-md text-coffee-faint hover:text-coffee disabled:opacity-30"
-                        title="Mover para cima"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        disabled={index === filteredTasks.length - 1}
-                        onClick={() => onReorderTask(task.id, 'down')}
-                        className="btn-secondary-tactile p-1 rounded-md text-coffee-faint hover:text-coffee disabled:opacity-30"
-                        title="Mover para baixo"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
+                    <button
+                      onClick={() => setEditingTask({ ...task })}
+                      className="btn-secondary-tactile p-1.5 rounded-lg text-coffee-muted hover:text-coffee"
+                      title="Editar"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
 
-                      {/* Editar Aula */}
-                      <button
-                        onClick={() => setEditingTask({ ...task })}
-                        className="btn-secondary-tactile p-1 rounded-md text-coffee-muted hover:text-coffee"
-                        title="Editar detalhes e subtarefas da aula"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      className="btn-secondary-tactile p-1.5 rounded-lg text-red-600 hover:text-red-800 border-red-200"
+                      title="Excluir"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
 
-                      {/* Excluir Aula */}
-                      <button
-                        onClick={() => setDeletingTaskId(task.id)}
-                        className="btn-secondary-tactile p-1 rounded-md text-red-600 hover:text-red-800 border-red-200"
-                        title="Excluir aula"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
+                      className="btn-secondary-tactile p-1.5 rounded-lg text-coffee-muted"
+                      title="Ver detalhes"
+                    >
+                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
                 </div>
 
-                {/* Subtarefas / Checklist Inline */}
-                {totalSubCount > 0 && (
-                  <div className="bg-canvas/80 p-3 rounded-xl border border-surface-border space-y-2 mt-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-coffee flex items-center gap-1">
-                        <ListTodo className="w-3.5 h-3.5 text-terracotta" />
-                        Checklist ({completedSubCount}/{totalSubCount})
-                      </span>
-                      <span className="font-mono text-coffee-muted text-[11px]">
-                        {subtaskPercent}%
-                      </span>
-                    </div>
+                {/* Detalhes Expansíveis (Accordion) */}
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-1 border-t border-surface-border/60 bg-canvas/40 space-y-3 text-xs">
+                    {task.description && (
+                      <p className="text-coffee-muted leading-relaxed">
+                        {task.description}
+                      </p>
+                    )}
 
-                    <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-600 rounded-full transition-all duration-300"
-                        style={{ width: `${subtaskPercent}%` }}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                      {subtasks.map((sub) => (
-                        <div
-                          key={sub.id}
-                          onClick={() => onToggleSubtask(task.id, sub.id)}
-                          className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/60 cursor-pointer text-xs"
+                    {task.link && (
+                      <div>
+                        <a
+                          href={task.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-terracotta font-bold flex items-center gap-1 hover:underline inline-flex"
                         >
-                          <div
-                            className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                              sub.completed
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'border-coffee/30 bg-white'
-                            }`}
-                          >
-                            {sub.completed && <Check className="w-3 h-3" />}
-                          </div>
-                          <span
-                            className={`truncate ${
-                              sub.completed ? 'line-through text-coffee-muted' : 'text-coffee font-medium'
-                            }`}
-                          >
-                            {sub.title}
-                          </span>
+                          <ExternalLink className="w-3.5 h-3.5" /> Abrir Link de Estudo
+                        </a>
+                      </div>
+                    )}
+
+                    {/* Subtarefas Checklist */}
+                    {subtasks.length > 0 && (
+                      <div className="bg-card p-3 rounded-xl border border-surface-border space-y-1.5">
+                        <span className="font-bold text-coffee flex items-center gap-1">
+                          <ListTodo className="w-3.5 h-3.5 text-terracotta" />
+                          Checklist da Aula ({completedSubCount}/{subtasks.length}):
+                        </span>
+
+                        <div className="space-y-1 pt-1">
+                          {subtasks.map((sub) => (
+                            <div
+                              key={sub.id}
+                              onClick={() => onToggleSubtask(task.id, sub.id)}
+                              className="flex items-center gap-2 p-1 rounded hover:bg-canvas cursor-pointer"
+                            >
+                              <div
+                                className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
+                                  sub.completed
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'border-coffee/30 bg-white'
+                                }`}
+                              >
+                                {sub.completed && <Check className="w-2.5 h-2.5" />}
+                              </div>
+                              <span className={sub.completed ? 'line-through text-coffee-muted' : 'text-coffee'}>
+                                {sub.title}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -526,7 +447,70 @@ export function TrilhaEstudos({
       </div>
 
       {/* =========================================================================
-          MODAL ADICIONAR NOVA AULA
+          MODAL ADICIONAR NOVO MÓDULO / MÊS
+          ========================================================================= */}
+      {isNewMonthModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-card w-full max-w-sm rounded-3xl border border-surface-border shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-surface-border pb-3">
+              <h4 className="text-base font-bold text-coffee flex items-center gap-2">
+                <Plus className="w-4 h-4 text-terracotta" />
+                Criar Novo Módulo / Fase
+              </h4>
+              <button
+                onClick={() => setIsNewMonthModalOpen(false)}
+                className="text-coffee-faint hover:text-coffee"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateMonth} className="space-y-3 text-xs sm:text-sm">
+              <div>
+                <label className="block font-bold text-coffee mb-1">Título do Módulo:</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex: Módulo 7: IA Generativa & LLMs"
+                  value={newMonthTitle}
+                  onChange={(e) => setNewMonthTitle(e.target.value)}
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-coffee mb-1">Foco Técnico:</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Gemini API, LangChain e Prompting"
+                  value={newMonthFocus}
+                  onChange={(e) => setNewMonthFocus(e.target.value)}
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface-border">
+                <button
+                  type="button"
+                  onClick={() => setIsNewMonthModalOpen(false)}
+                  className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn-tactile px-4 py-1.5 rounded-xl text-xs font-bold"
+                >
+                  Criar Módulo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          MODAL ADICIONAR AULA
           ========================================================================= */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -534,7 +518,7 @@ export function TrilhaEstudos({
             <div className="flex items-center justify-between border-b border-surface-border pb-3">
               <h3 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
                 <Plus className="w-5 h-5 text-terracotta" />
-                Adicionar Nova Aula no Mês {selectedMonth}
+                Nova Aula no {currentMonthData.title.split(':')[0] || `Mês ${selectedMonth}`}
               </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
@@ -544,27 +528,27 @@ export function TrilhaEstudos({
               </button>
             </div>
 
-            <form onSubmit={handleCreateTask} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleCreateTask} className="space-y-3 text-xs sm:text-sm">
               <div>
                 <label className="block font-bold text-coffee mb-1">Título da Aula:</label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex: Aula 92: Prototypes na Prática"
+                  placeholder="Ex: Introdução ao Docker Compose"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-coffee font-medium"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-coffee mb-1">Descrição / O que praticar:</label>
+                <label className="block font-bold text-coffee mb-1">Descrição / O que estudar:</label>
                 <textarea
                   rows={2}
-                  placeholder="Ex: Implementar getters e setters na entidade de agendamento..."
+                  placeholder="Ex: Configurar Postgres local para o projeto..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-coffee font-medium resize-none"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium resize-none"
                 />
               </div>
 
@@ -574,27 +558,28 @@ export function TrilhaEstudos({
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as CategoryType)}
-                    className="w-full px-2.5 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
+                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee text-xs"
                   >
                     <option value="javascript">JavaScript</option>
                     <option value="typescript">TypeScript</option>
                     <option value="nextjs">Next.js</option>
-                    <option value="java">Java / Spring</option>
-                    <option value="devops">DevOps / Docker</option>
-                    <option value="carreira">Carreira / Vagas</option>
-                    <option value="buffer">Buffer / Descanso</option>
+                    <option value="java">Java</option>
+                    <option value="devops">DevOps</option>
+                    <option value="carreira">Carreira</option>
+                    <option value="buffer">Buffer</option>
+                    <option value="geral">Geral</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-coffee mb-1">Semana (1-24):</label>
+                  <label className="block font-bold text-coffee mb-1">Semana:</label>
                   <input
                     type="number"
                     min={1}
-                    max={24}
+                    max={52}
                     value={newWeek}
                     onChange={(e) => setNewWeek(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-medium text-coffee"
+                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-medium text-coffee"
                   />
                 </div>
 
@@ -607,20 +592,9 @@ export function TrilhaEstudos({
                     max={40}
                     value={newEstimatedHours}
                     onChange={(e) => setNewEstimatedHours(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-medium text-coffee"
+                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-medium text-coffee"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-coffee mb-1">Link (Vídeo / Documentação - Opcional):</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={newLink}
-                  onChange={(e) => setNewLink(e.target.value)}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-coffee font-medium"
-                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">
@@ -644,7 +618,7 @@ export function TrilhaEstudos({
       )}
 
       {/* =========================================================================
-          MODAL DE EDIÇÃO COMPLETA DA AULA (COM SUBTAREFAS)
+          MODAL EDITAR AULA & SUBTAREFAS
           ========================================================================= */}
       {editingTask && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -652,17 +626,24 @@ export function TrilhaEstudos({
             <div className="flex items-center justify-between border-b border-surface-border pb-3">
               <h3 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-terracotta" />
-                Editar Aula & Subtarefas
+                Editar Aula
               </h3>
               <button
                 onClick={() => setEditingTask(null)}
-                className="text-coffee-faint hover:text-coffee p-1 rounded-lg"
+                className="text-coffee-faint hover:text-coffee"
               >
-                <X className="w-5 h-5" />
+                ✕
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditedTask} className="space-y-4 text-xs sm:text-sm">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onEditTask(editingTask);
+                setEditingTask(null);
+              }}
+              className="space-y-3 text-xs sm:text-sm"
+            >
               <div>
                 <label className="block font-bold text-coffee mb-1">Título:</label>
                 <input
@@ -670,7 +651,7 @@ export function TrilhaEstudos({
                   required
                   value={editingTask.title}
                   onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
                 />
               </div>
 
@@ -680,132 +661,67 @@ export function TrilhaEstudos({
                   rows={2}
                   value={editingTask.description}
                   onChange={(e) => setEditingTask({ ...editingTask, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee resize-none"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium resize-none"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block font-bold text-coffee mb-1">Categoria:</label>
-                  <select
-                    value={editingTask.category}
-                    onChange={(e) => setEditingTask({ ...editingTask, category: e.target.value as CategoryType })}
-                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
-                  >
-                    <option value="javascript">JavaScript</option>
-                    <option value="typescript">TypeScript</option>
-                    <option value="nextjs">Next.js</option>
-                    <option value="java">Java / Spring</option>
-                    <option value="devops">DevOps / Docker</option>
-                    <option value="carreira">Carreira / Vagas</option>
-                    <option value="buffer">Buffer / Descanso</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-coffee mb-1">Status:</label>
-                  <select
-                    value={editingTask.status}
-                    onChange={(e) => setEditingTask({ ...editingTask, status: e.target.value as TaskStatus })}
-                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
-                  >
-                    <option value="pending">○ Pendente</option>
-                    <option value="in_progress">⏳ Em Andamento</option>
-                    <option value="completed">✓ Concluído</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-coffee mb-1">Horas Est.:</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={editingTask.estimatedHours || 2}
-                    onChange={(e) => setEditingTask({ ...editingTask, estimatedHours: Number(e.target.value) })}
-                    className="w-full px-2 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-medium text-coffee"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-coffee mb-1">Link de Apoio (URL):</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={editingTask.link || ''}
-                  onChange={(e) => setEditingTask({ ...editingTask, link: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
-                />
-              </div>
-
-              {/* Gerenciamento de Subtarefas */}
+              {/* Subtarefas */}
               <div className="bg-canvas p-3 rounded-xl border border-surface-border space-y-2">
-                <span className="block font-bold text-coffee flex items-center gap-1.5">
-                  <ListTodo className="w-4 h-4 text-terracotta" />
-                  Subtarefas (Checklist da Aula):
-                </span>
-
+                <span className="font-bold text-coffee block">Checklist / Subtarefas:</span>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Adicionar subtarefa..."
+                    placeholder="Nova subtarefa..."
                     value={newSubtaskTitle}
                     onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddSubtaskToEditing();
-                      }
-                    }}
-                    className="flex-1 px-2.5 py-1.5 bg-white rounded-lg border border-surface-border text-xs text-coffee"
+                    className="flex-1 px-2.5 py-1 bg-white rounded-lg border border-surface-border text-xs text-coffee"
                   />
                   <button
                     type="button"
-                    onClick={handleAddSubtaskToEditing}
-                    className="btn-secondary-tactile px-3 py-1.5 rounded-lg text-xs font-bold"
+                    onClick={() => {
+                      if (!newSubtaskTitle.trim()) return;
+                      const newSub: TaskSubtask = {
+                        id: `sub-${Date.now()}`,
+                        title: newSubtaskTitle.trim(),
+                        completed: false,
+                      };
+                      setEditingTask({
+                        ...editingTask,
+                        subtasks: [...(editingTask.subtasks || []), newSub],
+                      });
+                      setNewSubtaskTitle('');
+                    }}
+                    className="btn-secondary-tactile px-3 py-1 rounded-lg text-xs font-bold"
                   >
                     + Adicionar
                   </button>
                 </div>
 
-                {/* Lista de subtarefas da aula */}
-                <div className="space-y-1.5 max-h-36 overflow-y-auto pt-1">
+                <div className="space-y-1 max-h-32 overflow-y-auto pt-1">
                   {(editingTask.subtasks || []).map((sub) => (
                     <div
                       key={sub.id}
-                      className="flex items-center justify-between gap-2 p-1.5 bg-white rounded-lg border border-surface-border/60 text-xs"
+                      className="flex items-center justify-between p-1 bg-white rounded border border-surface-border/60 text-xs"
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <input
-                          type="checkbox"
-                          checked={sub.completed}
-                          onChange={() => {
-                            setEditingTask({
-                              ...editingTask,
-                              subtasks: (editingTask.subtasks || []).map((s) =>
-                                s.id === sub.id ? { ...s, completed: !s.completed } : s
-                              ),
-                            });
-                          }}
-                          className="accent-terracotta rounded"
-                        />
-                        <span className={sub.completed ? 'line-through text-coffee-muted' : 'text-coffee'}>
-                          {sub.title}
-                        </span>
-                      </div>
+                      <span>{sub.title}</span>
                       <button
                         type="button"
-                        onClick={() => handleRemoveSubtaskFromEditing(sub.id)}
-                        className="text-red-500 hover:text-red-700 p-0.5"
+                        onClick={() => {
+                          setEditingTask({
+                            ...editingTask,
+                            subtasks: (editingTask.subtasks || []).filter((s) => s.id !== sub.id),
+                          });
+                        }}
+                        className="text-red-500 hover:text-red-700 px-1"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        ✕
                       </button>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface-border">
                 <button
                   type="button"
                   onClick={() => setEditingTask(null)}
@@ -815,9 +731,8 @@ export function TrilhaEstudos({
                 </button>
                 <button
                   type="submit"
-                  className="btn-tactile px-6 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold"
                 >
-                  <Check className="w-4 h-4" />
                   Salvar Aula
                 </button>
               </div>
@@ -827,21 +742,21 @@ export function TrilhaEstudos({
       )}
 
       {/* =========================================================================
-          MODAL DE EDIÇÃO DO MÊS
+          MODAL EDITAR MÊS
           ========================================================================= */}
       {editingMonthData && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-card w-full max-w-lg rounded-2xl sm:rounded-3xl border border-surface-border shadow-2xl p-5 sm:p-6 space-y-4 my-auto">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-card w-full max-w-sm rounded-3xl border border-surface-border shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-surface-border pb-3">
-              <h3 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-terracotta" />
-                Editar Mês {editingMonthData.month}
-              </h3>
+              <h4 className="text-base font-bold text-coffee flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-terracotta" />
+                Editar Módulo
+              </h4>
               <button
                 onClick={() => setEditingMonthData(null)}
-                className="text-coffee-faint hover:text-coffee p-1 rounded-lg"
+                className="text-coffee-faint hover:text-coffee"
               >
-                <X className="w-5 h-5" />
+                ✕
               </button>
             </div>
 
@@ -851,102 +766,45 @@ export function TrilhaEstudos({
                 onEditMonth(editingMonthData);
                 setEditingMonthData(null);
               }}
-              className="space-y-4 text-xs sm:text-sm"
+              className="space-y-3 text-xs sm:text-sm"
             >
               <div>
-                <label className="block font-bold text-coffee mb-1">Título do Mês:</label>
+                <label className="block font-bold text-coffee mb-1">Título:</label>
                 <input
                   type="text"
                   required
                   value={editingMonthData.title}
                   onChange={(e) => setEditingMonthData({ ...editingMonthData, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-coffee mb-1">Subtítulo:</label>
+                <label className="block font-bold text-coffee mb-1">Foco Técnico:</label>
                 <input
                   type="text"
-                  value={editingMonthData.subtitle}
-                  onChange={(e) => setEditingMonthData({ ...editingMonthData, subtitle: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-coffee mb-1">🎯 Foco Técnico:</label>
-                <textarea
-                  rows={2}
                   value={editingMonthData.focus}
                   onChange={(e) => setEditingMonthData({ ...editingMonthData, focus: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee resize-none"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee font-medium"
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-coffee mb-1">🏆 Marco Obrigatório:</label>
-                <textarea
-                  rows={2}
-                  value={editingMonthData.milestone}
-                  onChange={(e) => setEditingMonthData({ ...editingMonthData, milestone: e.target.value })}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-medium text-coffee resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface-border">
                 <button
                   type="button"
                   onClick={() => setEditingMonthData(null)}
-                  className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold"
+                  className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="btn-tactile px-6 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="btn-tactile px-4 py-1.5 rounded-xl text-xs font-bold"
                 >
-                  <Check className="w-4 h-4" />
-                  Salvar Mês
+                  Salvar
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODAL DE CONFIRMAÇÃO DE EXCLUSÃO DE AULA
-          ========================================================================= */}
-      {deletingTaskId && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card w-full max-w-sm rounded-2xl sm:rounded-3xl border border-surface-border shadow-2xl p-5 space-y-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="text-base font-bold text-coffee">Excluir esta Aula?</h4>
-              <p className="text-xs text-coffee-muted mt-1">
-                A aula será removida da trilha. Você poderá desfazer a exclusão no toast de 5 segundos.
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <button
-                onClick={() => setDeletingTaskId(null)}
-                className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => {
-                  onDeleteTask(deletingTaskId);
-                  setDeletingTaskId(null);
-                }}
-                className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700"
-              >
-                Confirmar Exclusão
-              </button>
-            </div>
           </div>
         </div>
       )}

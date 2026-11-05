@@ -1,8 +1,9 @@
-import { AppState, StudyTask, StudyDayRecord, MonthModule } from '@/types';
+import { AppState, StudyTask, StudyDayRecord, MonthModule, LeaderboardUser } from '@/types';
 
-export const SCHEMA_VERSION = 2;
-export const STORAGE_KEY = 'organize_estudo_data_v2';
-export const LEGACY_STORAGE_KEY = 'organize_estudo_data_v1';
+export const SCHEMA_VERSION = 3;
+export const STORAGE_KEY = 'organize_estudo_data_v3';
+export const LEGACY_KEY_V2 = 'organize_estudo_data_v2';
+export const LEGACY_KEY_V1 = 'organize_estudo_data_v1';
 
 export const DEFAULT_MONTH_MODULES: MonthModule[] = [
   {
@@ -63,7 +64,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 1,
     category: 'javascript',
     title: 'Aulas 57 a 64: Estruturas de Repetição & Lógica',
-    description: 'NodeList, While/Do While, Break/Continue, Exercícios de Lógica e Tratamento de Erros (try/catch/throw/finally).',
+    description: 'NodeList, While/Do While, Break/Continue, Exercícios de Lógica e Tratamento de Erros.',
     status: 'completed',
     order: 1,
     estimatedHours: 4,
@@ -80,7 +81,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 2,
     category: 'javascript',
     title: 'Aulas 65 e 66: Temporizadores & Event Loop',
-    description: 'setTimeout, setInterval, clearTimeout, clearInterval, padStart e Event Delegation com e.target.',
+    description: 'setTimeout, setInterval, clearTimeout, clearInterval, padStart e Event Delegation.',
     status: 'completed',
     order: 2,
     estimatedHours: 3,
@@ -96,7 +97,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 2,
     category: 'javascript',
     title: 'Projeto Prático: Timer / Cronômetro no DOM',
-    description: 'Controle de estado, blindagem contra múltiplos cliques e feedback visual com classes dinâmicas.',
+    description: 'Controle de estado, blindagem contra múltiplos cliques e feedback visual.',
     status: 'completed',
     order: 3,
     estimatedHours: 3,
@@ -108,7 +109,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 3,
     category: 'javascript',
     title: 'Aula 53/67: Projeto Lista de Tarefas (DOM + localStorage)',
-    description: 'Criação dinâmica de nós (createElement), Delegação de Eventos, tecla Enter e persistência com JSON no localStorage.',
+    description: 'Criação dinâmica de nós (createElement), Delegação de Eventos e persistência.',
     status: 'completed',
     order: 4,
     estimatedHours: 4,
@@ -120,7 +121,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 3,
     category: 'javascript',
     title: 'Aulas 54 a 56: Factory Functions, Recursão & Generators',
-    description: 'Closures, getters/setters, Recursão vs StackOverflow no Java, e gerador de senhas VIP para BarberPro.',
+    description: 'Closures, getters/setters, Recursão e gerador de senhas VIP para BarberPro.',
     status: 'completed',
     order: 5,
     estimatedHours: 4,
@@ -144,7 +145,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 4,
     category: 'javascript',
     title: 'Seção 5: Módulo de Arrays Avançado (100% Concluído)',
-    description: 'splice(), map(), filter(), reduce(), pipeline funcional encadeado e otimização de passada única.',
+    description: 'splice(), map(), filter(), reduce(), pipeline funcional encadeado e passada única.',
     status: 'completed',
     order: 7,
     estimatedHours: 5,
@@ -158,7 +159,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 5,
     category: 'javascript',
     title: 'Seção 6: Objetos e Prototypes Avançado (Aula 91)',
-    description: 'Object.defineProperty, Getters & Setters, métodos úteis de Object, prototype chain e herança.',
+    description: 'Object.defineProperty, Getters & Setters, métodos úteis de Object, prototype chain.',
     status: 'in_progress',
     order: 8,
     estimatedHours: 4,
@@ -176,7 +177,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 5,
     category: 'javascript',
     title: 'JS Assíncrono: Promises, Async/Await & Fetch API',
-    description: 'Estados resolve/reject, encadeamento, tratamento de erros em redes e consumo de APIs REST.',
+    description: 'Estados resolve/reject, encadeamento, tratamento de erros e consumo de APIs REST.',
     status: 'completed',
     order: 9,
     estimatedHours: 4,
@@ -188,7 +189,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 6,
     category: 'devops',
     title: 'DevOps & CI/CD com GitHub Actions (Certificado Concluído)',
-    description: 'Workflows YAML, triggers, GitHub Secrets, Matrix, Deploy Hooks no Render/Vercel e pipeline verde no GymManager.',
+    description: 'Workflows YAML, triggers, GitHub Secrets, Matrix e Deploy Hooks no Render/Vercel.',
     status: 'completed',
     order: 10,
     estimatedHours: 5,
@@ -200,7 +201,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 6,
     category: 'devops',
     title: 'Docker & Docker Compose Descomplicado (Em Andamento)',
-    description: 'Containers vs VMs, Dockerfile multi-stage, redes, volumes e docker-compose.yml para Postgres local.',
+    description: 'Containers vs VMs, Dockerfile multi-stage, redes, volumes e compose para Postgres.',
     status: 'in_progress',
     order: 11,
     estimatedHours: 6,
@@ -230,7 +231,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 7,
     category: 'buffer',
     title: '🌿 Buffer 1: Consolidação do Caderno & Recuperação',
-    description: 'Semana leve programada (redução de 50% no volume). Revisão de anotações, sem pressão de marco novo.',
+    description: 'Semana leve programada (redução de 50% no volume). Revisão de anotações.',
     status: 'pending',
     order: 13,
     estimatedHours: 2,
@@ -242,7 +243,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 8,
     category: 'typescript',
     title: 'TypeScript Generics & Validação em Runtime com Zod',
-    description: 'Generics avançados (comparação direta com Java <T>), Schemas Zod, inferência de tipos e parse seguro.',
+    description: 'Generics avançados, Schemas Zod, inferência de tipos e parse seguro.',
     status: 'pending',
     order: 14,
     estimatedHours: 5,
@@ -256,7 +257,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 9,
     category: 'nextjs',
     title: 'Next.js 15+ App Router: Server vs Client Components',
-    description: 'Arquitetura híbrida de renderização, streaming com Suspense e zero vazamento de segredos no cliente.',
+    description: 'Arquitetura híbrida de renderização, streaming com Suspense e zero vazamento de segredos.',
     status: 'pending',
     order: 15,
     estimatedHours: 4,
@@ -268,7 +269,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 10,
     category: 'nextjs',
     title: 'Server Actions & Mutação de Dados Segura',
-    description: 'Submissão de formulários sem APIs REST intermediárias, revalidação de tag/path e feedback tátil.',
+    description: 'Submissão de formulários sem APIs REST intermediárias, revalidação e feedback tátil.',
     status: 'pending',
     order: 16,
     estimatedHours: 4,
@@ -280,7 +281,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 11,
     category: 'nextjs',
     title: 'BarberPro: Portal Público + Painel Admin Dark Gold',
-    description: 'Design System Dark Vintage Barber, agendamento em 3 etapas sem login obrigatório e tolerância de cancelamento.',
+    description: 'Design System Dark Vintage Barber, agendamento em 3 etapas sem login obrigatório.',
     status: 'completed',
     order: 17,
     estimatedHours: 12,
@@ -292,7 +293,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 12,
     category: 'nextjs',
     title: 'Marco Mês 3: BarberPro 100% Homologado na Vercel',
-    description: 'Testes de estresse de 370 requisições simultâneas, zero double-booking e banco Neon PostgreSQL.',
+    description: 'Testes de estresse de 370 requisições simultâneas e banco Neon PostgreSQL.',
     status: 'completed',
     order: 18,
     estimatedHours: 6,
@@ -306,7 +307,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 13,
     category: 'java',
     title: 'Spring Boot 3: REST APIs Limpas e Spring Data JPA',
-    description: 'Estruturação Controller -> Service -> Repository, DTOs imutáveis com Java Records e paginação eficiente.',
+    description: 'Estruturação Controller -> Service -> Repository, DTOs imutáveis com Java Records.',
     status: 'completed',
     order: 19,
     estimatedHours: 8,
@@ -318,7 +319,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 14,
     category: 'java',
     title: 'Flyway Migrations (V1 a V16) & Swagger OpenAPI 3',
-    description: 'Versionamento estrito de banco de dados relacional, rollback seguro e documentação interativa.',
+    description: 'Versionamento estrito de banco de dados relacional, rollback seguro e documentação.',
     status: 'completed',
     order: 20,
     estimatedHours: 6,
@@ -330,7 +331,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 15,
     category: 'buffer',
     title: '🌿 Buffer 2: Semana Leve & Descanso Ativo',
-    description: 'Revisão do código da API, refatoração de testes unitários e recuperação física.',
+    description: 'Revisão do código da API, refatoração de testes unitários e recuperação.',
     status: 'pending',
     order: 21,
     estimatedHours: 2,
@@ -342,7 +343,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 16,
     category: 'java',
     title: 'Tratamento Global de Erros (@ControllerAdvice) & AppSec',
-    description: 'Respostas RFC 7807 (ProblemDetail), sanitização de stacktrace em produção e Rate Limiting deslizante.',
+    description: 'Respostas RFC 7807 (ProblemDetail), sanitização de stacktrace e Rate Limiting.',
     status: 'completed',
     order: 22,
     estimatedHours: 5,
@@ -356,7 +357,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 17,
     category: 'java',
     title: 'Spring Security 6 + JWT Stateless com Fail-Closed',
-    description: 'Filtro customizado de autenticação, expiração, renovação de tokens e claims de tenant_id.',
+    description: 'Filtro customizado de autenticação, expiração, renovação e claims de tenant_id.',
     status: 'completed',
     order: 23,
     estimatedHours: 8,
@@ -368,7 +369,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 18,
     category: 'java',
     title: 'Arquitetura Multi-Tenant com AspectJ AOP & Hibernate Filter',
-    description: 'Isolamento de dados a nível de query SQL automática, blindagem contra IDOR e testes determinísticos JUnit 5.',
+    description: 'Isolamento de dados a nível de query SQL automática, blindagem contra IDOR.',
     status: 'completed',
     order: 24,
     estimatedHours: 10,
@@ -380,7 +381,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 19,
     category: 'carreira',
     title: 'Revamp Completo do LinkedIn & Currículo Fullstack/Backend',
-    description: 'Título magnético, projetos BarberPro e ObraSync destacados com links e métricas reais de performance.',
+    description: 'Título magnético, projetos BarberPro e ObraSync destacados com links e métricas.',
     status: 'pending',
     order: 25,
     estimatedHours: 4,
@@ -392,7 +393,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 20,
     category: 'carreira',
     title: 'Marco Mês 5: 20 Candidaturas Estratégicas + 2 Posts Técnicos',
-    description: 'Disparar candidaturas personalizadas e publicar artigos sobre multi-tenancy ou otimização SSR.',
+    description: 'Disparar candidaturas personalizadas e publicar artigos sobre multi-tenancy.',
     status: 'pending',
     order: 26,
     estimatedHours: 6,
@@ -406,7 +407,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 21,
     category: 'carreira',
     title: 'System Design Básico para SaaS & Live Coding Java/TS',
-    description: 'Estruturação de bancos de dados relacionais, concorrência em agendamentos, cache e algoritmos comuns.',
+    description: 'Estruturação de bancos de dados relacionais, concorrência, cache e algoritmos.',
     status: 'pending',
     order: 27,
     estimatedHours: 8,
@@ -442,7 +443,7 @@ export const INITIAL_TASKS_SEED: StudyTask[] = [
     week: 24,
     category: 'carreira',
     title: '🏆 Marco Mês 6: Etapas Finais, Entrevistas & Proposta Aceita',
-    description: 'Conquista da vaga de Desenvolvedor Fullstack/Backend (Jr/Pleno). Meta de 180 dias cumprida com excelência!',
+    description: 'Conquista da vaga de Desenvolvedor Fullstack/Backend (Jr/Pleno).',
     status: 'pending',
     order: 30,
     estimatedHours: 10,
@@ -456,7 +457,7 @@ export const INITIAL_HISTORY_SEED: StudyDayRecord[] = [
     date: '2026-11-04',
     hours: 2.0,
     topics: ['JavaScript Objetos (Aula 91)', 'Docker Compose & Volumes'],
-    notes: 'Revisão profunda de prototypes em JS e configuração do Postgres local no compose do GymManager.',
+    notes: 'Revisão de prototypes e configuração do Postgres local no compose do GymManager.',
     dayType: 'trabalho',
     rating: 9,
     taskId: 'task-js-objects-adv',
@@ -467,7 +468,7 @@ export const INITIAL_HISTORY_SEED: StudyDayRecord[] = [
     date: '2026-11-03',
     hours: 1.5,
     topics: ['JavaScript Arrays Avançado', 'GitHub Actions CI/CD'],
-    notes: 'Pipeline do gym-manager validada com sucesso no GitHub Actions. Exercícios de reduce.',
+    notes: 'Pipeline do gym-manager validada com sucesso no GitHub Actions.',
     dayType: 'trabalho',
     rating: 8,
     taskId: 'task-devops-cicd-actions',
@@ -478,7 +479,7 @@ export const INITIAL_HISTORY_SEED: StudyDayRecord[] = [
     date: '2026-11-02',
     hours: 4.0,
     topics: ['Folga Produtiva: Docker Multi-stage', 'BarberPro Estresse'],
-    notes: 'Dia de folga com 4 horas de estudo focado. Testes de carga no BarberPro com 370 requisições simultâneas.',
+    notes: 'Dia de folga com 4 horas de estudo focado. Testes de carga no BarberPro.',
     dayType: 'folga',
     rating: 10,
     taskId: 'task-next-deploy-homolog',
@@ -486,22 +487,72 @@ export const INITIAL_HISTORY_SEED: StudyDayRecord[] = [
   },
 ];
 
+export const INITIAL_LEADERBOARD_SEED: LeaderboardUser[] = [
+  {
+    id: 'user-david',
+    name: 'David (Clovin DEV)',
+    hoursThisWeek: 7.5,
+    hoursTotal: 58.5,
+    streakDays: 3,
+    currentGoal: 'Meta 180 Dias • Mês 2 (TypeScript & Docker)',
+    isCurrentUser: true,
+  },
+  {
+    id: 'user-lucas',
+    name: 'Lucas Dev',
+    hoursThisWeek: 6.0,
+    hoursTotal: 46.0,
+    streakDays: 4,
+    currentGoal: 'Spring Boot 3 REST & Microservices',
+  },
+  {
+    id: 'user-mateus',
+    name: 'Mateus Silva',
+    hoursThisWeek: 5.5,
+    hoursTotal: 39.0,
+    streakDays: 2,
+    currentGoal: 'Next.js 15 App Router & Server Actions',
+  },
+  {
+    id: 'user-rodrigo',
+    name: 'Rodrigo Lima',
+    hoursThisWeek: 4.0,
+    hoursTotal: 32.5,
+    streakDays: 1,
+    currentGoal: 'Java 21 Core & Algoritmos',
+  },
+  {
+    id: 'user-camila',
+    name: 'Camila Santos',
+    hoursThisWeek: 3.5,
+    hoursTotal: 28.0,
+    streakDays: 2,
+    currentGoal: 'TypeScript & Validação com Zod',
+  },
+];
+
 export const INITIAL_STATE: AppState = {
   version: SCHEMA_VERSION,
   settings: {
     totalTargetDays: 180,
-    seedCompletedDays: 26, // 26 dias estudados oficialmente
+    seedCompletedDays: 26,
     dailyWorkTargetHours: 2,
     dailyOffTargetHours: 4,
     currentMonth: 2,
     currentWeek: 6,
     lastBackupDate: new Date().toISOString(),
-    timerStepMinutes: [10, 5, 10, 5],
+    pomodoroConfig: {
+      focusMinutes: 30, // regra dos 30 minutos solicitada
+      shortBreakMinutes: 5, // 5 min de descanso
+      longBreakMinutes: 15,
+      cyclesBeforeLongBreak: 4,
+    },
   },
   tasks: INITIAL_TASKS_SEED,
   history: INITIAL_HISTORY_SEED,
   months: DEFAULT_MONTH_MODULES,
-  quickSummary: 'Foco atual: Mês 2 - Docker Compose para Postgres local + JavaScript Objetos e Prototypes (Aula 91). Blindagem dopaminérgica ativa!',
+  leaderboard: INITIAL_LEADERBOARD_SEED,
+  quickSummary: 'Foco atual: Mês 2 - Docker Compose para Postgres local + JavaScript Objetos e Prototypes (Aula 91). Pomodoro tradicional ativo: 30m foco / 5m descanso!',
 };
 
 export function getTodayDateString(): string {
@@ -521,13 +572,20 @@ export function formatDateBr(dateStr: string): string {
   return dateStr;
 }
 
-// Migração segura para schema v2 sem perder nada do v1
+// Migração segura para schema v3
 function migrateState(rawState: any): AppState {
   if (!rawState || typeof rawState !== 'object') {
     return INITIAL_STATE;
   }
 
   const baseSettings = rawState.settings || {};
+  const pomodoroConfig = baseSettings.pomodoroConfig || {
+    focusMinutes: 30,
+    shortBreakMinutes: 5,
+    longBreakMinutes: 15,
+    cyclesBeforeLongBreak: 4,
+  };
+
   const settings: AppState['settings'] = {
     totalTargetDays: Number(baseSettings.totalTargetDays) || 180,
     seedCompletedDays: Number(baseSettings.seedCompletedDays ?? 26),
@@ -536,9 +594,7 @@ function migrateState(rawState: any): AppState {
     currentMonth: Number(baseSettings.currentMonth) || 2,
     currentWeek: Number(baseSettings.currentWeek) || 6,
     lastBackupDate: baseSettings.lastBackupDate || new Date().toISOString(),
-    timerStepMinutes: Array.isArray(baseSettings.timerStepMinutes) && baseSettings.timerStepMinutes.length === 4
-      ? baseSettings.timerStepMinutes
-      : [10, 5, 10, 5],
+    pomodoroConfig,
   };
 
   const tasks: StudyTask[] = Array.isArray(rawState.tasks)
@@ -555,9 +611,13 @@ function migrateState(rawState: any): AppState {
     ? rawState.history
     : INITIAL_HISTORY_SEED;
 
-  const months: MonthModule[] = Array.isArray(rawState.months) && rawState.months.length === 6
+  const months: MonthModule[] = Array.isArray(rawState.months) && rawState.months.length > 0
     ? rawState.months
     : DEFAULT_MONTH_MODULES;
+
+  const leaderboard: LeaderboardUser[] = Array.isArray(rawState.leaderboard) && rawState.leaderboard.length > 0
+    ? rawState.leaderboard
+    : INITIAL_LEADERBOARD_SEED;
 
   return {
     version: SCHEMA_VERSION,
@@ -565,33 +625,32 @@ function migrateState(rawState: any): AppState {
     tasks,
     history,
     months,
+    leaderboard,
     quickSummary: rawState.quickSummary || INITIAL_STATE.quickSummary,
   };
 }
 
 export function loadAppState(): AppState {
-  if (typeof window === 'undefined') {
-    return INITIAL_STATE;
-  }
+  if (typeof window === 'undefined') return INITIAL_STATE;
 
   try {
-    // 1. Tentar ler do storage atual (v2)
-    const rawV2 = localStorage.getItem(STORAGE_KEY);
-    if (rawV2) {
-      const parsed = JSON.parse(rawV2);
-      return migrateState(parsed);
-    }
+    const rawV3 = localStorage.getItem(STORAGE_KEY);
+    if (rawV3) return migrateState(JSON.parse(rawV3));
 
-    // 2. Tentar migrar do storage legado (v1)
-    const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (rawV1) {
-      const parsedV1 = JSON.parse(rawV1);
-      const migrated = migrateState(parsedV1);
+    const rawV2 = localStorage.getItem(LEGACY_KEY_V2);
+    if (rawV2) {
+      const migrated = migrateState(JSON.parse(rawV2));
       saveAppState(migrated);
       return migrated;
     }
 
-    // 3. Fallback: salva e retorna inicial
+    const rawV1 = localStorage.getItem(LEGACY_KEY_V1);
+    if (rawV1) {
+      const migrated = migrateState(JSON.parse(rawV1));
+      saveAppState(migrated);
+      return migrated;
+    }
+
     saveAppState(INITIAL_STATE);
     return INITIAL_STATE;
   } catch (err) {
@@ -620,16 +679,94 @@ export interface DayBarData {
   isToday: boolean;
 }
 
-export function calculateStats(state: AppState) {
-  // 1. Total de horas acumuladas registradas no histórico
-  const totalHoursLogged = state.history.reduce((acc, cur) => acc + (cur.hours || 0), 0);
+export interface ChartDataPoint {
+  label: string;
+  subLabel?: string;
+  hours: number;
+  isCurrent?: boolean;
+}
 
-  // 2. Dias distintos com registro (vários registros no mesmo dia contam como 1 dia)
+// Retorna dados comparativos por Semana (últimas 6 semanas)
+export function getChartDataByWeek(history: StudyDayRecord[]): ChartDataPoint[] {
+  const points: ChartDataPoint[] = [];
+  const today = new Date();
+
+  for (let i = 5; i >= 0; i--) {
+    const endOfWeek = new Date(today);
+    endOfWeek.setDate(today.getDate() - i * 7);
+    const startOfWeek = new Date(endOfWeek);
+    startOfWeek.setDate(endOfWeek.getDate() - 6);
+
+    const startStr = startOfWeek.toISOString().slice(0, 10);
+    const endStr = endOfWeek.toISOString().slice(0, 10);
+
+    const weekHours = history
+      .filter((h) => h.date >= startStr && h.date <= endStr)
+      .reduce((acc, cur) => acc + (cur.hours || 0), 0);
+
+    const label = i === 0 ? 'Esta Semana' : i === 1 ? 'Semana Passada' : `Sem -${i}`;
+    const subLabel = `${startStr.slice(8, 10)}/${startStr.slice(5, 7)} a ${endStr.slice(8, 10)}/${endStr.slice(5, 7)}`;
+
+    points.push({
+      label,
+      subLabel,
+      hours: Number(weekHours.toFixed(1)),
+      isCurrent: i === 0,
+    });
+  }
+
+  return points;
+}
+
+// Retorna dados comparativos por Mês (últimos 6 meses)
+export function getChartDataByMonth(history: StudyDayRecord[]): ChartDataPoint[] {
+  const points: ChartDataPoint[] = [];
+  const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const today = new Date();
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const prefix = `${yyyy}-${mm}`;
+
+    const monthHours = history
+      .filter((h) => h.date.startsWith(prefix))
+      .reduce((acc, cur) => acc + (cur.hours || 0), 0);
+
+    points.push({
+      label: monthNames[d.getMonth()],
+      subLabel: String(yyyy),
+      hours: Number(monthHours.toFixed(1)),
+      isCurrent: i === 0,
+    });
+  }
+
+  return points;
+}
+
+// Retorna dados comparativos por Ano
+export function getChartDataByYear(history: StudyDayRecord[]): ChartDataPoint[] {
+  const currentYear = new Date().getFullYear();
+  const years = [currentYear - 1, currentYear];
+
+  return years.map((y) => {
+    const sum = history
+      .filter((h) => h.date.startsWith(String(y)))
+      .reduce((acc, cur) => acc + (cur.hours || 0), 0);
+    return {
+      label: String(y),
+      hours: Number(sum.toFixed(1)),
+      isCurrent: y === currentYear,
+    };
+  });
+}
+
+export function calculateStats(state: AppState) {
+  const totalHoursLogged = state.history.reduce((acc, cur) => acc + (cur.hours || 0), 0);
   const uniqueDates = new Set(state.history.map((h) => h.date).filter(Boolean));
   const distinctDaysLogged = uniqueDates.size;
 
-  // Dias totais de estudo = seed base oficial (ex: 26) + dias distintos adicionais além do seed original
-  // Para transparência total: seedCompletedDays é a base histórica que pode ser ajustada nas configurações
   const seedDates = new Set(INITIAL_HISTORY_SEED.map((h) => h.date));
   let additionalDistinctDays = 0;
   uniqueDates.forEach((d) => {
@@ -645,12 +782,10 @@ export function calculateStats(state: AppState) {
     Number(((totalCompletedDays / state.settings.totalTargetDays) * 100).toFixed(1))
   );
 
-  // 3. Horas estudadas hoje
   const todayStr = getTodayDateString();
   const todayRecords = state.history.filter((h) => h.date === todayStr);
   const todayHoursLogged = todayRecords.reduce((acc, cur) => acc + (cur.hours || 0), 0);
 
-  // 4. Médias separadas e claras
   const avgHoursPerSession =
     state.history.length > 0
       ? Number((totalHoursLogged / state.history.length).toFixed(1))
@@ -661,7 +796,7 @@ export function calculateStats(state: AppState) {
       ? Number((totalHoursLogged / distinctDaysLogged).toFixed(1))
       : 0;
 
-  // 5. Gráfico dos últimos 7 dias
+  // Gráfico dos últimos 7 dias
   const last7Days: DayBarData[] = [];
   const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const today = new Date();
@@ -686,13 +821,12 @@ export function calculateStats(state: AppState) {
     });
   }
 
-  // 6. Sequência Atual (Streak) e Recorde (Maior Streak)
-  const sortedDatesAsc = Array.from(uniqueDates).sort(); // YYYY-MM-DD
+  // Sequência Atual (Streak) e Recorde
+  const sortedDatesAsc = Array.from(uniqueDates).sort();
   let currentStreak = 0;
   let maxStreak = 0;
 
   if (sortedDatesAsc.length > 0) {
-    // Cálculo do maior streak histórico
     let tempStreak = 1;
     maxStreak = 1;
 
@@ -709,8 +843,6 @@ export function calculateStats(state: AppState) {
       }
     }
 
-    // Cálculo do streak atual
-    // Verifica se hoje ou ontem teve estudo
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
@@ -734,14 +866,10 @@ export function calculateStats(state: AppState) {
     }
   }
 
-  if (currentStreak > maxStreak) {
-    maxStreak = currentStreak;
-  }
+  if (currentStreak > maxStreak) maxStreak = currentStreak;
 
-  // 7. Projeção de Término
-  // Frequência semanal observada: quantos dias estudados nos últimos 7 ou 14 dias
+  // Projeção de Término
   const studyDaysLast7 = last7Days.filter((d) => d.hours > 0).length;
-  // Se não houver estudo recente, assume média de 5 dias/semana (escala 7x1 saudável)
   const studyDaysPerWeek = Math.max(2, studyDaysLast7 > 0 ? studyDaysLast7 : 5);
   const calendarDaysNeeded = Math.ceil((remainingDays / studyDaysPerWeek) * 7);
 
@@ -751,7 +879,7 @@ export function calculateStats(state: AppState) {
     `${projectedDate.getFullYear()}-${String(projectedDate.getMonth() + 1).padStart(2, '0')}-${String(projectedDate.getDate()).padStart(2, '0')}`
   );
 
-  // 8. Status das Tarefas
+  // Status das Tarefas
   const totalTasks = state.tasks.length;
   const completedTasks = state.tasks.filter((t) => t.status === 'completed').length;
   const inProgressTasks = state.tasks.filter((t) => t.status === 'in_progress').length;

@@ -9,6 +9,8 @@ import {
   StudySettings,
   MonthModule,
   ToastItem,
+  PomodoroConfig,
+  LeaderboardUser,
 } from '@/types';
 import {
   loadAppState,
@@ -22,7 +24,8 @@ import { Navbar, TabType } from '@/components/Navbar';
 import { PlacarCard } from '@/components/PlacarCard';
 import { MetaDiaCard } from '@/components/MetaDiaCard';
 import { TrilhaEstudos } from '@/components/TrilhaEstudos';
-import { TimerBlocos } from '@/components/TimerBlocos';
+import { TimerPomodoro } from '@/components/TimerPomodoro';
+import { GraficosEstudo } from '@/components/GraficosEstudo';
 import { HistoricoDiario } from '@/components/HistoricoDiario';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
@@ -38,21 +41,18 @@ export default function HomePage() {
   const [toast, setToast] = useState<ToastItem | null>(null);
   const lastDeletedItemRef = useRef<{ type: 'history' | 'task'; data: any } | null>(null);
 
-  // Inicialização no cliente para evitar erros de hidratação
   useEffect(() => {
     const loaded = loadAppState();
     setState(loaded);
     setMounted(true);
   }, []);
 
-  // Salvar no localStorage sempre que o estado mudar
   useEffect(() => {
     if (mounted) {
       saveAppState(state);
     }
   }, [state, mounted]);
 
-  // Se ainda não montou, exibe placeholder limpo para SSR
   if (!mounted) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center">
@@ -61,7 +61,6 @@ export default function HomePage() {
     );
   }
 
-  // Estatísticas calculadas
   const stats = calculateStats(state);
   const isBackupWarning = isBackupWarningNeeded(state.settings.lastBackupDate);
 
@@ -74,7 +73,7 @@ export default function HomePage() {
     : 'Todas as tarefas do módulo concluídas!';
 
   // =========================================================================
-  // HANDLERS DE HISTÓRICO (CRUD COMPLETO)
+  // HANDLERS DE HISTÓRICO
   // =========================================================================
   const handleSaveDayRecord = (recordData: Omit<StudyDayRecord, 'id'>) => {
     const newRecord: StudyDayRecord = {
@@ -82,7 +81,6 @@ export default function HomePage() {
       id: `record-${Date.now()}`,
     };
 
-    // Se houver aula vinculada, incrementa as horas gastas nela
     let updatedTasks = state.tasks;
     if (recordData.taskId) {
       updatedTasks = state.tasks.map((t) =>
@@ -92,10 +90,22 @@ export default function HomePage() {
       );
     }
 
+    // Atualiza também as horas do usuário no ranking
+    const updatedLeaderboard = state.leaderboard.map((u) =>
+      u.isCurrentUser
+        ? {
+            ...u,
+            hoursThisWeek: Number((u.hoursThisWeek + recordData.hours).toFixed(1)),
+            hoursTotal: Number((u.hoursTotal + recordData.hours).toFixed(1)),
+          }
+        : u
+    );
+
     setState((prev) => ({
       ...prev,
       tasks: updatedTasks,
       history: [newRecord, ...prev.history],
+      leaderboard: updatedLeaderboard,
     }));
   };
 
@@ -135,7 +145,7 @@ export default function HomePage() {
   };
 
   // =========================================================================
-  // HANDLERS DE TRILHA & AULAS (CRUD COMPLETO, REORDENAÇÃO, SUBTAREFAS)
+  // HANDLERS DE TRILHA & AULAS
   // =========================================================================
   const handleToggleTaskStatus = (taskId: string, newStatus: TaskStatus) => {
     setState((prev) => ({
@@ -202,7 +212,6 @@ export default function HomePage() {
     const targetTask = state.tasks.find((t) => t.id === taskId);
     if (!targetTask) return;
 
-    // Pega todas as tarefas do mesmo mês ordenadas
     const monthTasks = state.tasks
       .filter((t) => t.month === targetTask.month)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -247,10 +256,17 @@ export default function HomePage() {
     }));
   };
 
+  const handleAddMonth = (newMonth: MonthModule) => {
+    setState((prev) => ({
+      ...prev,
+      months: [...prev.months, newMonth],
+    }));
+  };
+
   // =========================================================================
-  // HANDLERS DO TIMER
+  // HANDLERS DO POMODORO
   // =========================================================================
-  const handleBlockCompleted = (
+  const handlePomodoroSessionCompleted = (
     minutesStudied: number,
     label: string,
     taskId?: string,
@@ -260,11 +276,11 @@ export default function HomePage() {
     const todayStr = getTodayDateString();
 
     const newRecord: StudyDayRecord = {
-      id: `timer-block-${Date.now()}`,
+      id: `pomodoro-${Date.now()}`,
       date: todayStr,
       hours,
-      topics: [label, taskTitle || priorityTask?.title || 'Estudo Pomodoro'],
-      notes: `Sessão de bloco concluída no timer (+${minutesStudied} min).`,
+      topics: [label, taskTitle || priorityTask?.title || 'Foco Pomodoro'],
+      notes: `Bloco de ${minutesStudied} min de foco concluído no Pomodoro.`,
       dayType: 'trabalho',
       rating: 9,
       taskId: taskId || priorityTask?.id,
@@ -280,38 +296,50 @@ export default function HomePage() {
       );
     }
 
+    const updatedLeaderboard = state.leaderboard.map((u) =>
+      u.isCurrentUser
+        ? {
+            ...u,
+            hoursThisWeek: Number((u.hoursThisWeek + hours).toFixed(1)),
+            hoursTotal: Number((u.hoursTotal + hours).toFixed(1)),
+          }
+        : u
+    );
+
     setState((prev) => ({
       ...prev,
       tasks: updatedTasks,
       history: [newRecord, ...prev.history],
+      leaderboard: updatedLeaderboard,
     }));
   };
 
-  const handleUpdateTimerConfig = (minutes: number[]) => {
+  const handleUpdatePomodoroConfig = (newConfig: PomodoroConfig) => {
     setState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        timerStepMinutes: minutes,
+        pomodoroConfig: newConfig,
       },
     }));
   };
 
-  // =========================================================================
-  // HANDLERS DE RESUMO, CONFIGURAÇÕES E BACKUP
-  // =========================================================================
-  const handleUpdateQuickSummary = (summary: string) => {
+  const handleAddLeaderboardUser = (newUser: LeaderboardUser) => {
     setState((prev) => ({
       ...prev,
-      quickSummary: summary,
+      leaderboard: [...prev.leaderboard, newUser],
     }));
   };
 
+  // =========================================================================
+  // RESUMO & AJUSTES
+  // =========================================================================
+  const handleUpdateQuickSummary = (summary: string) => {
+    setState((prev) => ({ ...prev, quickSummary: summary }));
+  };
+
   const handleUpdateSettings = (newSettings: StudySettings) => {
-    setState((prev) => ({
-      ...prev,
-      settings: newSettings,
-    }));
+    setState((prev) => ({ ...prev, settings: newSettings }));
   };
 
   const handleImportState = (importedState: AppState) => {
@@ -349,12 +377,12 @@ export default function HomePage() {
     downloadAnchor.remove();
   };
 
-  // Marco Atual Dinâmico do Mês Atual
   const currentMonthData =
-    state.months.find((m) => m.month === state.settings.currentMonth) || state.months[1];
-
-  const timerStepMinutes = state.settings.timerStepMinutes || [10, 5, 10, 5];
-  const timerStructureText = `${timerStepMinutes[0]}m / ${timerStepMinutes[1]}m / ${timerStepMinutes[2]}m / ${timerStepMinutes[3]}m`;
+    state.months.find((m) => m.month === state.settings.currentMonth) || state.months[0] || {
+      month: 1,
+      title: 'Módulo 1',
+      milestone: 'Início dos estudos',
+    };
 
   return (
     <div className="min-h-screen bg-canvas pb-28 md:pb-12 text-coffee selection:bg-terracotta/20 selection:text-terracotta">
@@ -370,10 +398,10 @@ export default function HomePage() {
 
       {/* Conteúdo Principal */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        {/* ABA 1: DASHBOARD */}
+        {/* ABA 1: DASHBOARD (VISUAL LIMPO E MODERNO) */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">
-            {/* Placar dos 180 Dias + Gráfico dos 7 Dias + Projeção */}
+            {/* Placar dos 180 Dias Limpo */}
             <PlacarCard
               totalTargetDays={state.settings.totalTargetDays}
               completedDays={stats.totalCompletedDays}
@@ -382,10 +410,8 @@ export default function HomePage() {
               currentMilestone={`${currentMonthData.title} • ${currentMonthData.milestone}`}
               isBackupWarning={isBackupWarning}
               onExportBackup={handleExportBackup}
-              last7Days={stats.last7Days}
               currentStreak={stats.currentStreak}
               maxStreak={stats.maxStreak}
-              avgHoursPerStudyDay={stats.avgHoursPerStudyDay}
               projectedDateStr={stats.projectedDateStr}
             />
 
@@ -400,52 +426,66 @@ export default function HomePage() {
               onNavigateToTrilha={() => setCurrentTab('trilha')}
             />
 
-            {/* Acesso Rápido às outras áreas (com valores reais de timer) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Acesso Rápido às Áreas Principais */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div
                 onClick={() => setCurrentTab('timer')}
-                className="interactive-card bg-card p-5 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
+                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
               >
                 <div>
                   <span className="text-[10px] font-mono font-bold text-terracotta uppercase">
-                    Pomodoro ({timerStructureText})
+                    30m Foco / 5m Pausa
                   </span>
-                  <h3 className="text-base font-bold text-coffee mt-0.5">
-                    Cronômetro em Blocos
+                  <h3 className="text-sm font-bold text-coffee mt-0.5">
+                    Pomodoro Tradicional
                   </h3>
-                  <p className="text-xs text-coffee-muted mt-1">
-                    Vídeo ({timerStepMinutes[0]}m) ➔ Java ({timerStepMinutes[1]}m) ➔ Código ({timerStepMinutes[2]}m) ➔ Desafio ({timerStepMinutes[3]}m)
+                  <p className="text-[11px] text-coffee-muted mt-0.5">
+                    Foco direto e sem enrolação.
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-canvas flex items-center justify-center text-terracotta flex-shrink-0 text-xl">
-                  ⏱️
-                </div>
+                <div className="text-2xl">🍅</div>
               </div>
 
               <div
-                onClick={() => setCurrentTab('historico')}
-                className="interactive-card bg-card p-5 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
+                onClick={() => setCurrentTab('metricas')}
+                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
               >
                 <div>
                   <span className="text-[10px] font-mono font-bold text-[#A25265] uppercase">
-                    Caderno & Diário
+                    Dia • Semana • Mês
                   </span>
-                  <h3 className="text-base font-bold text-coffee mt-0.5">
-                    Histórico & Registros
+                  <h3 className="text-sm font-bold text-coffee mt-0.5">
+                    Gráficos & Ranking
                   </h3>
-                  <p className="text-xs text-coffee-muted mt-1">
-                    {stats.distinctDaysLogged} dias distintos com estudo • {state.history.length} sessões registradas.
+                  <p className="text-[11px] text-coffee-muted mt-0.5">
+                    Veja sua colocação na turma.
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-canvas flex items-center justify-center text-[#A25265] flex-shrink-0 text-xl">
-                  📝
+                <div className="text-2xl">🏆</div>
+              </div>
+
+              <div
+                onClick={() => setCurrentTab('trilha')}
+                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
+              >
+                <div>
+                  <span className="text-[10px] font-mono font-bold text-coffee-muted uppercase">
+                    {stats.completedTasks}/{stats.totalTasks} Feitas
+                  </span>
+                  <h3 className="text-sm font-bold text-coffee mt-0.5">
+                    Meu Cronograma
+                  </h3>
+                  <p className="text-[11px] text-coffee-muted mt-0.5">
+                    Aulas e subtarefas enxutas.
+                  </p>
                 </div>
+                <div className="text-2xl">🗺️</div>
               </div>
             </div>
           </div>
         )}
 
-        {/* ABA 2: TRILHA 6 MESES (CRUD, REORDENAÇÃO, SUBTAREFAS, EDIÇÃO DO MÊS) */}
+        {/* ABA 2: CRONOGRAMA / TRILHA (ORGANIZADA, LIMPA E 100% CUSTOMIZÁVEL) */}
         {currentTab === 'trilha' && (
           <TrilhaEstudos
             tasks={state.tasks}
@@ -457,20 +497,32 @@ export default function HomePage() {
             onReorderTask={handleReorderTask}
             onToggleSubtask={handleToggleSubtask}
             onEditMonth={handleEditMonth}
+            onAddMonth={handleAddMonth}
           />
         )}
 
-        {/* ABA 3: TIMER EM BLOCOS COM VÍNCULO DE AULA */}
+        {/* ABA 3: POMODORO TRADICIONAL (REGRA 30 MIN FOCO / 5 MIN DESCANSO) */}
         {currentTab === 'timer' && (
-          <TimerBlocos
+          <TimerPomodoro
             tasks={state.tasks}
-            initialMinutes={state.settings.timerStepMinutes}
-            onBlockCompleted={handleBlockCompleted}
-            onUpdateTimerConfig={handleUpdateTimerConfig}
+            config={state.settings.pomodoroConfig}
+            onSessionCompleted={handlePomodoroSessionCompleted}
+            onUpdateConfig={handleUpdatePomodoroConfig}
           />
         )}
 
-        {/* ABA 4: HISTÓRICO & DIÁRIO (CRUD, FILTROS, VÍNCULO DE AULA) */}
+        {/* ABA 4: GRÁFICOS COMPARATIVOS (DIA, SEMANA, MÊS, ANO) & RANKING */}
+        {currentTab === 'metricas' && (
+          <GraficosEstudo
+            history={state.history}
+            last7Days={stats.last7Days}
+            leaderboard={state.leaderboard}
+            avgHoursPerStudyDay={stats.avgHoursPerStudyDay}
+            onAddLeaderboardUser={handleAddLeaderboardUser}
+          />
+        )}
+
+        {/* ABA 5: DIÁRIO & HISTÓRICO */}
         {currentTab === 'historico' && (
           <HistoricoDiario
             history={state.history}
@@ -484,7 +536,7 @@ export default function HomePage() {
           />
         )}
 
-        {/* ABA 5: CONFIGURAÇÕES & BACKUP */}
+        {/* ABA 6: CONFIGURAÇÕES & BACKUP */}
         {currentTab === 'config' && (
           <Configuracoes
             appState={state}
@@ -497,7 +549,7 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* Modal para Registrar Estudo do Dia */}
+      {/* Modal Registrar Dia */}
       <ModalRegistroDia
         isOpen={isRegisterModalOpen}
         onClose={() => setIsRegisterModalOpen(false)}
@@ -505,7 +557,7 @@ export default function HomePage() {
         tasks={state.tasks}
       />
 
-      {/* Toast com Função Desfazer (5 segundos) */}
+      {/* Toast com Desfazer */}
       <ToastUndo toast={toast} onClose={() => setToast(null)} />
     </div>
   );

@@ -5,7 +5,8 @@ export type CategoryType =
   | 'java' 
   | 'devops' 
   | 'carreira' 
-  | 'buffer';
+  | 'buffer'
+  | 'geral';
 
 export type TaskStatus = 'completed' | 'in_progress' | 'pending';
 
@@ -17,13 +18,13 @@ export interface TaskSubtask {
 
 export interface StudyTask {
   id: string;
-  month: number;
+  month: number; // ou moduleId
   week: number;
   category: CategoryType;
   title: string;
   description: string;
   status: TaskStatus;
-  order?: number; // Para ordenação personalizada
+  order?: number;
   estimatedHours?: number;
   spentHours?: number;
   link?: string;
@@ -41,7 +42,7 @@ export interface StudyDayRecord {
   notes: string;
   dayType: 'trabalho' | 'folga';
   rating?: number; // 1 to 10
-  taskId?: string; // Vínculo com a aula da trilha
+  taskId?: string;
   taskTitle?: string;
 }
 
@@ -55,15 +56,33 @@ export interface MonthModule {
   isBuffer?: boolean;
 }
 
+export interface PomodoroConfig {
+  focusMinutes: number; // padrão: 30
+  shortBreakMinutes: number; // padrão: 5
+  longBreakMinutes: number; // padrão: 15
+  cyclesBeforeLongBreak: number; // padrão: 4
+}
+
+export interface LeaderboardUser {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  hoursThisWeek: number;
+  hoursTotal: number;
+  streakDays: number;
+  currentGoal: string;
+  isCurrentUser?: boolean;
+}
+
 export interface StudySettings {
   totalTargetDays: number; // default: 180
-  seedCompletedDays: number; // default: 26 (dias cumpridos antes do app)
+  seedCompletedDays: number; // default: 26
   dailyWorkTargetHours: number; // default: 2
   dailyOffTargetHours: number; // default: 4
   currentMonth: number;
   currentWeek: number;
   lastBackupDate: string; // ISO string
-  timerStepMinutes?: number[]; // [10, 5, 10, 5]
+  pomodoroConfig: PomodoroConfig;
 }
 
 export interface AppState {
@@ -71,8 +90,9 @@ export interface AppState {
   settings: StudySettings;
   tasks: StudyTask[];
   history: StudyDayRecord[];
-  months: MonthModule[]; // Agora os meses podem ser editados!
-  quickSummary: string; // Resumo rápido / notas gerais do momento
+  months: MonthModule[];
+  leaderboard: LeaderboardUser[];
+  quickSummary: string;
 }
 
 export interface ToastItem {
