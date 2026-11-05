@@ -5,12 +5,44 @@ import { jwtVerify } from "jose";
 const AUTH_COOKIE_NAME = "auth-token";
 
 function getSecretKey() {
-  const secret = process.env.AUTH_SECRET || "chave-secreta-padrao-minimo-32-caracteres-organize-estudo";
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "FATAL DE SEGURANÇA: AUTH_SECRET deve ser fornecido via variável de ambiente com no mínimo 32 caracteres em produção."
+      );
+    }
+    return new TextEncoder().encode("chave-secreta-local-dev-organize-estudo-32-chars-ok");
+  }
   return new TextEncoder().encode(secret);
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // SEC-07: Proteção CSRF Defense-in-Depth para endpoints de API mutantes (POST, PUT, DELETE, PATCH)
+  const method = request.method.toUpperCase();
+  const isMutation = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
+  if (isMutation && pathname.startsWith("/api/")) {
+    const origin = request.headers.get("origin");
+    const host = request.headers.get("host");
+    if (origin && host) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== host) {
+          return NextResponse.json(
+            { error: "Requisição de origem cruzada bloqueada (CSRF Protection)." },
+            { status: 403 }
+          );
+        }
+      } catch {
+        return NextResponse.json(
+          { error: "Header Origin malformado." },
+          { status: 403 }
+        );
+      }
+    }
+  }
 
   // Rotas públicas estáticas e essenciais
   if (

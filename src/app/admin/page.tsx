@@ -30,3 +30,4 @@ export default async function AdminPage() {
 
   return <AdminDashboardClient currentAdminEmail={dbUser.email} />;
 }
+

@@ -393,18 +393,26 @@ export function TrilhaEstudos({
                       </p>
                     )}
 
-                    {task.link && (
-                      <div>
-                        <a
-                          href={task.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-terracotta font-bold flex items-center gap-1 hover:underline inline-flex"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" /> Abrir Link de Estudo
-                        </a>
-                      </div>
-                    )}
+                    {task.link && (() => {
+                      try {
+                        const parsedUrl = new URL(task.link);
+                        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") return null;
+                        return (
+                          <div>
+                            <a
+                              href={task.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-terracotta font-bold flex items-center gap-1 hover:underline inline-flex"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" /> Abrir Link de Estudo
+                            </a>
+                          </div>
+                        );
+                      } catch {
+                        return null;
+                      }
+                    })()}
 
                     {/* Subtarefas Checklist */}
                     {subtasks.length > 0 && (

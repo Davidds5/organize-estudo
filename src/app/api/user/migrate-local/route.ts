@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { localMigrationSchema } from "@/lib/validations";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  // Rate limit: máx 5 migrações por hora por usuário
+  const rate = checkRateLimit(`migrate:${session.userId}`, 5, 60 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas tentativas de migração. Aguarde ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
   }
 
   try {

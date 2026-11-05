@@ -5,7 +5,16 @@ import { cookies } from "next/headers";
 const AUTH_COOKIE_NAME = "auth-token";
 
 function getSecretKey() {
-  const secret = process.env.AUTH_SECRET || "chave-secreta-padrao-minimo-32-caracteres-organize-estudo";
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "FATAL DE SEGURANÇA: AUTH_SECRET deve ser fornecido via variável de ambiente com no mínimo 32 caracteres em produção."
+      );
+    }
+    // Fallback permitido apenas em desenvolvimento local
+    return new TextEncoder().encode("chave-secreta-local-dev-organize-estudo-32-chars-ok");
+  }
   return new TextEncoder().encode(secret);
 }
 

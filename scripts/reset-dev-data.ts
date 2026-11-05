@@ -5,6 +5,13 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
+  // SEC-05: Bloqueio estrito de execução em ambiente de produção
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PROD_RESET !== "true") {
+    console.error("\n❌ ERRO CRÍTICO DE SEGURANÇA: Script destrutivo bloqueado em PRODUÇÃO!");
+    console.error("Para executar em produção, você DEVE definir explicitamente ALLOW_PROD_RESET=true.\n");
+    process.exit(1);
+  }
+
   const isConfirmed = process.argv.includes("--confirm");
 
   if (!isConfirmed) {
@@ -145,3 +152,4 @@ main()
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
+

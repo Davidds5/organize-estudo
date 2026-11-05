@@ -1,16 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { z } from "zod";
-
-const reorderSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      order: z.number().int(),
-    })
-  ),
-});
+import { reorderSchema } from "@/lib/validations";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -18,11 +10,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
+  // Rate limit: máx 30 reordenações por minuto por usuário
+  const rate = checkRateLimit(`reorder:${session.userId}`, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const parsed = reorderSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Dados de reordenação inválidos" }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Dados de reordenação inválidos" },
+        { status: 400 }
+      );
     }
 
     await prisma.$transaction(
@@ -40,4 +44,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Erro ao reordenar aulas" }, { status: 500 });
   }
 }
-

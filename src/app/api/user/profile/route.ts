@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profileUpdateSchema } from "@/lib/validations";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function PATCH(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  // SEC-09: Rate limit de atualização de perfil (máx 30/min por usuário)
+  const rate = checkRateLimit(`profile:${session.userId}`, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas atualizações seguidas. Aguarde ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
   }
 
   try {

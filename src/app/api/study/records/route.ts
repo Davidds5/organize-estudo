@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyRecordSchema } from "@/lib/validations";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const updateRecordSchema = studyRecordSchema.partial().extend({
@@ -26,6 +27,14 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  const rate = checkRateLimit(`record:post:${session.userId}`, 60, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s antes de registrar novamente.` },
+      { status: 429 }
+    );
   }
 
   try {
@@ -106,6 +115,14 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
+  const rate = checkRateLimit(`record:put:${session.userId}`, 60, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const parsed = updateRecordSchema.safeParse(body);
@@ -166,6 +183,14 @@ export async function DELETE(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  const rate = checkRateLimit(`record:delete:${session.userId}`, 60, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Muitas requisições. Aguarde ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
   }
 
   try {
