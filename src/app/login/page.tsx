@@ -2,11 +2,10 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { LogIn, BookOpen, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const rawFrom = searchParams.get("from") || "/";
   // Prevenção contra Open Redirect: aceita apenas caminhos relativos internos iniciando com / (sem // ou :)
@@ -38,9 +37,8 @@ function LoginForm() {
         throw new Error(data.error || "Erro ao entrar na conta");
       }
 
-      // Login bem-sucedido: recarrega a página de destino
-      router.push(from);
-      router.refresh();
+      // Login bem-sucedido: redirecionamento limpo com novo cookie
+      window.location.href = from;
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);

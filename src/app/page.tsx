@@ -56,33 +56,48 @@ export default function HomePage() {
   useEffect(() => {
     let isMounted = true;
 
+    // Timer de segurança absoluta: se a rede ou banco oscilar, garante montagem em 3.5s
+    const fallbackTimer = setTimeout(() => {
+      if (isMounted) setMounted(true);
+    }, 3500);
+
     async function loadData() {
       try {
         // 1. Carrega dados locais como fallback imediato
         const localState = loadAppState();
         if (isMounted) setState(localState);
 
-        // 2. Busca usuário autenticado
-        const userRes = await fetch('/api/auth/me');
-        if (!userRes.ok) {
-          router.push('/login');
+        // 2. Busca usuário autenticado com tolerância a falhas
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+        const userRes = await fetch('/api/auth/me', { signal: controller.signal }).catch(() => null);
+        clearTimeout(timeoutId);
+
+        if (!userRes || !userRes.ok) {
+          window.location.href = '/login';
           return;
         }
 
         const userData = await userRes.json();
         const currentUser: AuthUser = userData.user;
+        if (!currentUser) {
+          window.location.href = '/login';
+          return;
+        }
+
         if (isMounted) setUser(currentUser);
 
-        // 3. Busca registros, tarefas e meses do banco de dados
+        // 3. Busca registros, tarefas e meses do banco de dados com tolerância a falhas
         const [recordsRes, tasksRes, monthsRes] = await Promise.all([
-          fetch('/api/study/records'),
-          fetch('/api/study/tasks'),
-          fetch('/api/study/months'),
+          fetch('/api/study/records').catch(() => null),
+          fetch('/api/study/tasks').catch(() => null),
+          fetch('/api/study/months').catch(() => null),
         ]);
 
-        const recordsData = recordsRes.ok ? await recordsRes.json() : { records: [] };
-        const tasksData = tasksRes.ok ? await tasksRes.json() : { tasks: [] };
-        const monthsData = monthsRes.ok ? await monthsRes.json() : { months: [] };
+        const recordsData = recordsRes && recordsRes.ok ? await recordsRes.json() : { records: [] };
+        const tasksData = tasksRes && tasksRes.ok ? await tasksRes.json() : { tasks: [] };
+        const monthsData = monthsRes && monthsRes.ok ? await monthsRes.json() : { months: [] };
 
         if (isMounted) {
           const dbRecords: StudyDayRecord[] = (recordsData.records || []).map((r: any) => ({
@@ -159,6 +174,7 @@ export default function HomePage() {
       } catch (err) {
         console.error('Erro ao carregar dados remotos:', err);
       } finally {
+        clearTimeout(fallbackTimer);
         if (isMounted) setMounted(true);
       }
     }
@@ -167,6 +183,7 @@ export default function HomePage() {
 
     return () => {
       isMounted = false;
+      clearTimeout(fallbackTimer);
     };
   }, [router]);
 

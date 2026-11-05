@@ -97,8 +97,8 @@ async function runIntegrationSuite() {
 
     assert(Boolean(csp), "Cabeçalho Content-Security-Policy está presente na resposta");
     assert(
-      Boolean(csp?.includes("nonce-") && csp?.includes("strict-dynamic")),
-      "CSP utiliza Nonce criptográfico por requisição e strict-dynamic"
+      Boolean(csp?.includes("script-src 'self'") && csp?.includes("default-src 'self'")),
+      "CSP define script-src 'self' e default-src 'self' compatível com Next.js"
     );
     assert(
       Boolean(csp?.includes("frame-ancestors 'none'")),

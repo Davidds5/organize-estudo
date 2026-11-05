@@ -2,11 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { UserPlus, BookOpen, Lock, Mail, User, Sparkles, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 export default function CadastroPage() {
-  const router = useRouter();
 
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -41,9 +39,8 @@ export default function CadastroPage() {
         throw new Error(data.error || "Erro ao criar conta");
       }
 
-      // Cadastro bem-sucedido: vai para o dashboard principal
-      router.push("/");
-      router.refresh();
+      // Cadastro bem-sucedido: vai para o dashboard principal com sessão fresca
+      window.location.href = "/";
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);

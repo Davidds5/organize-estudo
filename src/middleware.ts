@@ -24,15 +24,15 @@ function getSecretKey() {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Geração de Nonce Criptográfico para CSP Level 3
+  // 1. Geração de CSP compatível com Next.js (SSG, Turbopack e Serverless)
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const cspHeader = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'`,
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https: blob:",
-    "connect-src 'self'",
+    "connect-src 'self' https: ws: wss:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -104,6 +104,10 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
+    pathname === "/icon.svg" ||
+    pathname === "/icon-192.png" ||
+    pathname === "/icon-512.png" ||
+    pathname === "/apple-touch-icon.png" ||
     pathname.startsWith("/manifest.json") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/privacidade") ||
@@ -191,11 +195,8 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
+     * Match all request paths except for static files:
      */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|icon-192.png|icon-512.png|apple-touch-icon.png|manifest.json).*)",
   ],
 };
