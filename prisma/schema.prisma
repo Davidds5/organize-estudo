@@ -1,0 +1,97 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  displayName   String    // Apelido público para o ranking
+  email         String    @unique
+  passwordHash  String
+  avatarUrl     String?
+  timezone      String    @default("America/Sao_Paulo")
+  showInRanking Boolean   @default(false)
+  targetDays    Int       @default(180)
+  migratedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  studyRecords  StudyRecord[]
+  tasks         StudyTask[]
+  months        StudyMonth[]
+
+  @@map("users")
+}
+
+model StudyRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // YYYY-MM-DD
+  hours     Float
+  topics    String[]
+  dayType   String   // "trabalho" | "folga"
+  rating    Int?     // 1 a 10
+  notes     String?  @db.Text
+  taskId    String?
+  taskTitle String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+  @@map("study_records")
+}
+
+model StudyTask {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month          Int
+  week           Int
+  category       String
+  title          String
+  description    String?        @db.Text
+  status         String         @default("pending") // "pending" | "in_progress" | "completed"
+  order          Int            @default(0)
+  estimatedHours Float          @default(2.0)
+  spentHours     Float          @default(0.0)
+  link           String?
+  notes          String?        @db.Text
+  completedAt    DateTime?
+  isCustom       Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+
+  subtasks       StudySubtask[]
+
+  @@index([userId, month])
+  @@map("study_tasks")
+}
+
+model StudySubtask {
+  id        String    @id @default(cuid())
+  taskId    String
+  task      StudyTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  title     String
+  completed Boolean   @default(false)
+
+  @@map("study_subtasks")
+}
+
+model StudyMonth {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month     Int
+  title     String
+  subtitle  String?
+  weeks     String?
+  focus     String?  @db.Text
+  milestone String?  @db.Text
+
+  @@unique([userId, month])
+  @@map("study_months")
+}

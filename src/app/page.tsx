@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   AppState,
   StudyTask,
@@ -11,6 +12,7 @@ import {
   ToastItem,
   PomodoroConfig,
   LeaderboardUser,
+  AuthUser,
 } from '@/types';
 import {
   loadAppState,
@@ -30,33 +32,228 @@ import { HistoricoDiario } from '@/components/HistoricoDiario';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ToastUndo } from '@/components/ToastUndo';
+import { Sparkles, CloudCheck, X } from 'lucide-react';
 
 export default function HomePage() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+
+  // Banner de Migração Local
+  const [showMigrationBanner, setShowMigrationBanner] = useState(false);
+  const [migrationLoading, setMigrationLoading] = useState(false);
+  const [migrationSummary, setMigrationSummary] = useState<string | null>(null);
 
   // Sistema de Toast com Desfazer
   const [toast, setToast] = useState<ToastItem | null>(null);
   const lastDeletedItemRef = useRef<{ type: 'history' | 'task'; data: any } | null>(null);
 
+  // =========================================================================
+  // CARREGAMENTO INICIAL: AUTH & DADOS DO BANCO + LOCAL
+  // =========================================================================
   useEffect(() => {
-    const loaded = loadAppState();
-    setState(loaded);
-    setMounted(true);
-  }, []);
+    let isMounted = true;
 
+    async function loadData() {
+      try {
+        // 1. Carrega dados locais como fallback imediato
+        const localState = loadAppState();
+        if (isMounted) setState(localState);
+
+        // 2. Busca usuário autenticado
+        const userRes = await fetch('/api/auth/me');
+        if (!userRes.ok) {
+          router.push('/login');
+          return;
+        }
+
+        const userData = await userRes.json();
+        const currentUser: AuthUser = userData.user;
+        if (isMounted) setUser(currentUser);
+
+        // 3. Busca registros, tarefas e meses do banco de dados
+        const [recordsRes, tasksRes, monthsRes] = await Promise.all([
+          fetch('/api/study/records'),
+          fetch('/api/study/tasks'),
+          fetch('/api/study/months'),
+        ]);
+
+        const recordsData = recordsRes.ok ? await recordsRes.json() : { records: [] };
+        const tasksData = tasksRes.ok ? await tasksRes.json() : { tasks: [] };
+        const monthsData = monthsRes.ok ? await monthsRes.json() : { months: [] };
+
+        if (isMounted) {
+          const dbRecords: StudyDayRecord[] = (recordsData.records || []).map((r: any) => ({
+            id: r.id,
+            date: r.date,
+            hours: r.hours,
+            topics: r.topics || [],
+            dayType: r.dayType,
+            rating: r.rating,
+            notes: r.notes || '',
+            taskId: r.taskId,
+            taskTitle: r.taskTitle,
+          }));
+
+          const dbTasks: StudyTask[] = (tasksData.tasks || []).map((t: any) => ({
+            id: t.id,
+            month: t.month,
+            week: t.week,
+            category: t.category,
+            title: t.title,
+            description: t.description || '',
+            status: t.status,
+            order: t.order,
+            estimatedHours: t.estimatedHours,
+            spentHours: t.spentHours,
+            link: t.link || undefined,
+            notes: t.notes || undefined,
+            subtasks: t.subtasks || [],
+            completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
+            isCustom: t.isCustom,
+          }));
+
+          const dbMonths: MonthModule[] = (monthsData.months || []).map((m: any) => ({
+            month: m.month,
+            title: m.title,
+            subtitle: m.subtitle || '',
+            weeks: m.weeks || '',
+            focus: m.focus || '',
+            milestone: m.milestone || '',
+          }));
+
+          setState((prev) => ({
+            ...prev,
+            history: dbRecords.length > 0 ? dbRecords : prev.history,
+            tasks: dbTasks.length > 0 ? dbTasks : prev.tasks,
+            months: dbMonths.length > 0 ? dbMonths : prev.months,
+            settings: {
+              ...prev.settings,
+              totalTargetDays: currentUser.targetDays || 180,
+            },
+          }));
+
+          // 4. Verifica se deve exibir banner para migrar dados locais
+          const localMigrationKey = `migrated_to_${currentUser.id}`;
+          const alreadyDismissedOrMigrated =
+            currentUser.migratedAt || localStorage.getItem(localMigrationKey) === 'true';
+
+          if (!alreadyDismissedOrMigrated && localState.history && localState.history.length > 0) {
+            setShowMigrationBanner(true);
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados remotos:', err);
+      } finally {
+        if (isMounted) setMounted(true);
+      }
+    }
+
+    loadData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
+
+  // Salva backup local silencioso
   useEffect(() => {
     if (mounted) {
       saveAppState(state);
     }
   }, [state, mounted]);
 
+  // =========================================================================
+  // MIGRAÇÃO DE DADOS LOCAIS -> NUVEM (IDEMPOTENTE)
+  // =========================================================================
+  const handleMigrateLocalData = async () => {
+    if (!user) return;
+    setMigrationLoading(true);
+
+    try {
+      const localState = loadAppState();
+      const payload = {
+        records: localState.history || [],
+        tasks: localState.tasks || [],
+        months: localState.months || [],
+      };
+
+      const res = await fetch('/api/user/migrate-local', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Falha ao migrar dados');
+      }
+
+      // Marca localmente para não exibir novamente
+      localStorage.setItem(`migrated_to_${user.id}`, 'true');
+
+      // Recarrega registros do banco
+      const recordsRes = await fetch('/api/study/records');
+      if (recordsRes.ok) {
+        const recordsData = await recordsRes.json();
+        const dbRecords: StudyDayRecord[] = recordsData.records.map((r: any) => ({
+          id: r.id,
+          date: r.date,
+          hours: r.hours,
+          topics: r.topics || [],
+          dayType: r.dayType,
+          rating: r.rating,
+          notes: r.notes || '',
+          taskId: r.taskId,
+          taskTitle: r.taskTitle,
+        }));
+        setState((prev) => ({ ...prev, history: dbRecords }));
+      }
+
+      setMigrationSummary(
+        `✅ Migração concluída com sucesso! ${data.summary.recordsImported} novos registros sincronizados (${data.summary.totalDistinctDays} dias distintos no total).`
+      );
+
+      setTimeout(() => {
+        setShowMigrationBanner(false);
+        setMigrationSummary(null);
+      }, 5000);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Erro ao sincronizar dados locais.');
+    } finally {
+      setMigrationLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    } catch {
+      window.location.href = '/login';
+    }
+  };
+
+  const handleUpdateUser = async (updatedFields: Partial<AuthUser>) => {
+    const res = await fetch('/api/user/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedFields),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setUser(data.user);
+    }
+  };
+
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-terracotta border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3">
+        <div className="w-9 h-9 border-3 border-terracotta border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-semibold text-coffee-muted">Carregando seu Segundo Cérebro...</p>
       </div>
     );
   }
@@ -73,24 +270,29 @@ export default function HomePage() {
     : 'Todas as tarefas do módulo concluídas!';
 
   // =========================================================================
-  // HANDLERS DE HISTÓRICO
+  // HANDLERS DE HISTÓRICO COM PERSISTÊNCIA ONLINE & OTIMISTA
   // =========================================================================
-  const handleSaveDayRecord = (recordData: Omit<StudyDayRecord, 'id'>) => {
+  const handleSaveDayRecord = async (recordData: Omit<StudyDayRecord, 'id'>) => {
+    const tempId = `temp-${Date.now()}`;
     const newRecord: StudyDayRecord = {
       ...recordData,
-      id: `record-${Date.now()}`,
+      id: tempId,
     };
 
+    // Atualização otimista imediata na UI
     let updatedTasks = state.tasks;
     if (recordData.taskId) {
       updatedTasks = state.tasks.map((t) =>
         t.id === recordData.taskId
-          ? { ...t, spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(1)) }
+          ? {
+              ...t,
+              spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(1)),
+              status: t.status === 'pending' ? 'in_progress' : t.status,
+            }
           : t
       );
     }
 
-    // Atualiza também as horas do usuário no ranking
     const updatedLeaderboard = state.leaderboard.map((u) =>
       u.isCurrentUser
         ? {
@@ -107,16 +309,47 @@ export default function HomePage() {
       history: [newRecord, ...prev.history],
       leaderboard: updatedLeaderboard,
     }));
+
+    // Disparo para o banco de dados
+    try {
+      const res = await fetch('/api/study/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(recordData),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.record) {
+        setState((prev) => ({
+          ...prev,
+          history: prev.history.map((r) => (r.id === tempId ? { ...r, id: data.record.id } : r)),
+        }));
+      } else if (!res.ok) {
+        alert(`Atenção: ${data.error || 'Erro ao sincronizar registro com o servidor'}`);
+      }
+    } catch (err) {
+      console.error('Erro ao salvar registro no servidor:', err);
+    }
   };
 
-  const handleEditRecord = (updatedRecord: StudyDayRecord) => {
+  const handleEditRecord = async (updatedRecord: StudyDayRecord) => {
     setState((prev) => ({
       ...prev,
       history: prev.history.map((r) => (r.id === updatedRecord.id ? updatedRecord : r)),
     }));
+
+    try {
+      await fetch('/api/study/records', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedRecord),
+      });
+    } catch (err) {
+      console.error('Erro ao atualizar registro no servidor:', err);
+    }
   };
 
-  const handleDeleteRecord = (id: string) => {
+  const handleDeleteRecord = async (id: string) => {
     const itemToDelete = state.history.find((r) => r.id === id);
     if (!itemToDelete) return;
 
@@ -127,17 +360,46 @@ export default function HomePage() {
       history: prev.history.filter((r) => r.id !== id),
     }));
 
+    // Se não começar com 'temp-', dispara exclusão no banco
+    if (!id.startsWith('temp-')) {
+      try {
+        await fetch(`/api/study/records?id=${id}`, { method: 'DELETE' });
+      } catch (err) {
+        console.error('Erro ao excluir no servidor:', err);
+      }
+    }
+
     setToast({
       id: `toast-${Date.now()}`,
       message: `Registro de ${itemToDelete.hours}h excluído.`,
       actionLabel: 'Desfazer',
-      onAction: () => {
+      onAction: async () => {
         if (lastDeletedItemRef.current?.type === 'history') {
           const restored = lastDeletedItemRef.current.data;
           setState((prev) => ({
             ...prev,
             history: [restored, ...prev.history],
           }));
+
+          // Restaura no banco
+          try {
+            await fetch('/api/study/records', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                date: restored.date,
+                hours: restored.hours,
+                topics: restored.topics,
+                dayType: restored.dayType,
+                rating: restored.rating,
+                notes: restored.notes,
+                taskId: restored.taskId,
+                taskTitle: restored.taskTitle,
+              }),
+            });
+          } catch (err) {
+            console.error('Erro ao restaurar registro:', err);
+          }
           lastDeletedItemRef.current = null;
         }
       },
@@ -147,40 +409,86 @@ export default function HomePage() {
   // =========================================================================
   // HANDLERS DE TRILHA & AULAS
   // =========================================================================
-  const handleToggleTaskStatus = (taskId: string, newStatus: TaskStatus) => {
+  const handleToggleTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
+    const target = state.tasks.find((t) => t.id === taskId);
+    if (!target) return;
+
+    const updatedTask = {
+      ...target,
+      status: newStatus,
+      completedAt: newStatus === 'completed' ? new Date().toISOString() : undefined,
+    };
+
     setState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              status: newStatus,
-              completedAt: newStatus === 'completed' ? new Date().toISOString() : undefined,
-            }
-          : task
-      ),
+      tasks: prev.tasks.map((task) => (task.id === taskId ? updatedTask : task)),
     }));
+
+    if (!taskId.startsWith('task-temp-')) {
+      try {
+        await fetch('/api/study/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: taskId,
+            status: newStatus,
+          }),
+        });
+      } catch (err) {
+        console.error('Erro ao atualizar status da tarefa:', err);
+      }
+    }
   };
 
-  const handleAddTask = (taskData: Omit<StudyTask, 'id'>) => {
+  const handleAddTask = async (taskData: Omit<StudyTask, 'id'>) => {
+    const tempId = `task-temp-${Date.now()}`;
     const newTask: StudyTask = {
       ...taskData,
-      id: `task-${Date.now()}`,
+      id: tempId,
     };
     setState((prev) => ({
       ...prev,
       tasks: [newTask, ...prev.tasks],
     }));
+
+    try {
+      const res = await fetch('/api/study/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(taskData),
+      });
+      const data = await res.json();
+      if (res.ok && data.task) {
+        setState((prev) => ({
+          ...prev,
+          tasks: prev.tasks.map((t) => (t.id === tempId ? { ...t, id: data.task.id } : t)),
+        }));
+      }
+    } catch (err) {
+      console.error('Erro ao criar tarefa no servidor:', err);
+    }
   };
 
-  const handleEditTask = (updatedTask: StudyTask) => {
+  const handleEditTask = async (updatedTask: StudyTask) => {
     setState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)),
     }));
+
+    if (!updatedTask.id.startsWith('task-temp-')) {
+      try {
+        await fetch('/api/study/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedTask),
+        });
+      } catch (err) {
+        console.error('Erro ao salvar alteração da aula:', err);
+      }
+    }
   };
 
-  const handleDeleteTask = (taskId: string) => {
+  const handleDeleteTask = async (taskId: string) => {
     const itemToDelete = state.tasks.find((t) => t.id === taskId);
     if (!itemToDelete) return;
 
@@ -191,24 +499,42 @@ export default function HomePage() {
       tasks: prev.tasks.filter((t) => t.id !== taskId),
     }));
 
+    if (!taskId.startsWith('task-temp-')) {
+      try {
+        await fetch(`/api/study/tasks?id=${taskId}`, { method: 'DELETE' });
+      } catch (err) {
+        console.error('Erro ao excluir aula no servidor:', err);
+      }
+    }
+
     setToast({
       id: `toast-${Date.now()}`,
       message: `Aula "${itemToDelete.title}" excluída.`,
       actionLabel: 'Desfazer',
-      onAction: () => {
+      onAction: async () => {
         if (lastDeletedItemRef.current?.type === 'task') {
           const restored = lastDeletedItemRef.current.data;
           setState((prev) => ({
             ...prev,
             tasks: [...prev.tasks, restored],
           }));
+
+          try {
+            await fetch('/api/study/tasks', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(restored),
+            });
+          } catch (err) {
+            console.error('Erro ao restaurar aula:', err);
+          }
           lastDeletedItemRef.current = null;
         }
       },
     });
   };
 
-  const handleReorderTask = (taskId: string, direction: 'up' | 'down') => {
+  const handleReorderTask = async (taskId: string, direction: 'up' | 'down') => {
     const targetTask = state.tasks.find((t) => t.id === taskId);
     if (!targetTask) return;
 
@@ -226,34 +552,75 @@ export default function HomePage() {
     const targetOrder = targetTask.order ?? index + 1;
     const otherOrder = otherTask.order ?? swapIndex + 1;
 
+    const updatedTasks = state.tasks.map((t) => {
+      if (t.id === targetTask.id) return { ...t, order: otherOrder };
+      if (t.id === otherTask.id) return { ...t, order: targetOrder };
+      return t;
+    });
+
     setState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => {
-        if (t.id === targetTask.id) return { ...t, order: otherOrder };
-        if (t.id === otherTask.id) return { ...t, order: targetOrder };
-        return t;
-      }),
+      tasks: updatedTasks,
     }));
+
+    try {
+      await fetch('/api/study/tasks/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [
+            { id: targetTask.id, order: otherOrder },
+            { id: otherTask.id, order: targetOrder },
+          ],
+        }),
+      });
+    } catch (err) {
+      console.error('Erro ao reordenar tarefas no servidor:', err);
+    }
   };
 
-  const handleToggleSubtask = (taskId: string, subtaskId: string) => {
+  const handleToggleSubtask = async (taskId: string, subtaskId: string) => {
+    const target = state.tasks.find((t) => t.id === taskId);
+    if (!target) return;
+
+    const subtasks = (target.subtasks || []).map((s) =>
+      s.id === subtaskId ? { ...s, completed: !s.completed } : s
+    );
+
     setState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => {
-        if (t.id !== taskId) return t;
-        const subtasks = (t.subtasks || []).map((s) =>
-          s.id === subtaskId ? { ...s, completed: !s.completed } : s
-        );
-        return { ...t, subtasks };
-      }),
+      tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, subtasks } : t)),
     }));
+
+    try {
+      await fetch('/api/study/tasks', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: taskId,
+          subtasks,
+        }),
+      });
+    } catch (err) {
+      console.error('Erro ao atualizar subtarefa no servidor:', err);
+    }
   };
 
-  const handleEditMonth = (updatedMonth: MonthModule) => {
+  const handleEditMonth = async (updatedMonth: MonthModule) => {
     setState((prev) => ({
       ...prev,
       months: prev.months.map((m) => (m.month === updatedMonth.month ? updatedMonth : m)),
     }));
+
+    try {
+      await fetch('/api/study/months', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedMonth),
+      });
+    } catch (err) {
+      console.error('Erro ao atualizar mês no servidor:', err);
+    }
   };
 
   const handleAddMonth = (newMonth: MonthModule) => {
@@ -264,7 +631,7 @@ export default function HomePage() {
   };
 
   // =========================================================================
-  // HANDLERS DO POMODORO
+  // HANDLERS DO POMODORO TRADICIONAL
   // =========================================================================
   const handlePomodoroSessionCompleted = (
     minutesStudied: number,
@@ -275,43 +642,16 @@ export default function HomePage() {
     const hours = Number((minutesStudied / 60).toFixed(1));
     const todayStr = getTodayDateString();
 
-    const newRecord: StudyDayRecord = {
-      id: `pomodoro-${Date.now()}`,
+    handleSaveDayRecord({
       date: todayStr,
       hours,
       topics: [label, taskTitle || priorityTask?.title || 'Foco Pomodoro'],
-      notes: `Bloco de ${minutesStudied} min de foco concluído no Pomodoro.`,
+      notes: `Bloco tradicional de ${minutesStudied} min concluído.`,
       dayType: 'trabalho',
       rating: 9,
       taskId: taskId || priorityTask?.id,
       taskTitle: taskTitle || priorityTask?.title,
-    };
-
-    let updatedTasks = state.tasks;
-    if (taskId) {
-      updatedTasks = state.tasks.map((t) =>
-        t.id === taskId
-          ? { ...t, spentHours: Number(((t.spentHours || 0) + hours).toFixed(1)) }
-          : t
-      );
-    }
-
-    const updatedLeaderboard = state.leaderboard.map((u) =>
-      u.isCurrentUser
-        ? {
-            ...u,
-            hoursThisWeek: Number((u.hoursThisWeek + hours).toFixed(1)),
-            hoursTotal: Number((u.hoursTotal + hours).toFixed(1)),
-          }
-        : u
-    );
-
-    setState((prev) => ({
-      ...prev,
-      tasks: updatedTasks,
-      history: [newRecord, ...prev.history],
-      leaderboard: updatedLeaderboard,
-    }));
+    });
   };
 
   const handleUpdatePomodoroConfig = (newConfig: PomodoroConfig) => {
@@ -386,7 +726,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-canvas pb-28 md:pb-12 text-coffee selection:bg-terracotta/20 selection:text-terracotta">
-      {/* Top Navbar */}
+      {/* Top Navbar com perfil do usuário logado */}
       <Navbar
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
@@ -394,7 +734,51 @@ export default function HomePage() {
         totalDays={state.settings.totalTargetDays}
         completedDays={stats.totalCompletedDays}
         todayHours={stats.todayHoursLogged}
+        user={user}
+        onLogout={handleLogout}
       />
+
+      {/* Banner de Migração de Dados Locais */}
+      {showMigrationBanner && (
+        <div className="bg-amber-500/10 border-b border-amber-500/25 py-3 px-4 transition-all">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-full bg-amber-500/20 text-amber-800 flex items-center justify-center shrink-0">
+                <Sparkles size={16} />
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-coffee">
+                  Sincronize seu histórico anterior na sua nova conta online
+                </p>
+                <p className="text-[11px] text-coffee-muted">
+                  Detectamos dados no navegador (como seus dias anteriores de estudo). Deseja salvá-los no banco?
+                </p>
+                {migrationSummary && (
+                  <p className="text-xs font-semibold text-emerald-800 mt-1">{migrationSummary}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 self-end sm:self-center">
+              <button
+                onClick={handleMigrateLocalData}
+                disabled={migrationLoading}
+                className="btn-tactile px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <CloudCheck size={14} />
+                {migrationLoading ? 'Sincronizando...' : 'Sincronizar Meus Dados'}
+              </button>
+              <button
+                onClick={() => setShowMigrationBanner(false)}
+                className="p-1.5 text-coffee-muted hover:text-coffee rounded-lg hover:bg-canvas transition-colors"
+                title="Ignorar por enquanto"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Conteúdo Principal */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
@@ -540,11 +924,13 @@ export default function HomePage() {
         {currentTab === 'config' && (
           <Configuracoes
             appState={state}
+            user={user}
             onUpdateSettings={handleUpdateSettings}
             onImportState={handleImportState}
             onResetData={handleResetData}
             isBackupWarning={isBackupWarning}
             onExportBackup={handleExportBackup}
+            onUpdateUser={handleUpdateUser}
           />
         )}
       </main>

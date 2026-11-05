@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { AppState, StudySettings } from '@/types';
+import { AppState, StudySettings, AuthUser } from '@/types';
 import {
   Download,
   Upload,
@@ -12,30 +12,52 @@ import {
   Save,
   CheckCircle2,
   HardDrive,
+  Trash2,
+  User,
+  Globe,
+  Lock,
 } from 'lucide-react';
 
 interface ConfiguracoesProps {
   appState: AppState;
+  user?: AuthUser | null;
   onUpdateSettings: (settings: StudySettings) => void;
   onImportState: (state: AppState) => void;
   onResetData: () => void;
   isBackupWarning: boolean;
   onExportBackup: () => void;
+  onUpdateUser?: (updated: Partial<AuthUser>) => Promise<void>;
 }
 
 export function Configuracoes({
   appState,
+  user,
   onUpdateSettings,
   onImportState,
   onResetData,
   isBackupWarning,
   onExportBackup,
+  onUpdateUser,
 }: ConfiguracoesProps) {
+  // Parâmetros de Jornada
   const [seedDays, setSeedDays] = useState(appState.settings.seedCompletedDays);
   const [targetDays, setTargetDays] = useState(appState.settings.totalTargetDays);
   const [workHours, setWorkHours] = useState(appState.settings.dailyWorkTargetHours);
   const [offHours, setOffHours] = useState(appState.settings.dailyOffTargetHours);
   const [saveAlert, setSaveAlert] = useState(false);
+
+  // Perfil
+  const [displayName, setDisplayName] = useState(user?.displayName || '');
+  const [timezone, setTimezone] = useState(user?.timezone || 'America/Sao_Paulo');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileAlert, setProfileAlert] = useState(false);
+
+  // Exclusão de Conta
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,6 +74,56 @@ export function Configuracoes({
     setTimeout(() => setSaveAlert(false), 2000);
   };
 
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateUser) return;
+    setProfileSaving(true);
+    try {
+      await onUpdateUser({ displayName, timezone });
+      setProfileAlert(true);
+      setTimeout(() => setProfileAlert(false), 2500);
+    } catch {
+      alert('Erro ao atualizar perfil.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleteConfirmationText !== 'EXCLUIR') {
+      setDeleteError('Digite EXCLUIR em maiúsculas para confirmar.');
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const res = await fetch('/api/user/delete-account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Erro ao excluir conta.');
+      }
+
+      // Redireciona para o login
+      window.location.href = '/login';
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setDeleteError(err.message);
+      } else {
+        setDeleteError('Erro ao excluir conta.');
+      }
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -61,7 +133,7 @@ export function Configuracoes({
       try {
         const content = event.target?.result as string;
         const parsed = JSON.parse(content);
-        if (parsed && parsed.settings && Array.isArray(parsed.tasks)) {
+        if (parsed && (parsed.settings || parsed.records) && (Array.isArray(parsed.tasks) || Array.isArray(parsed.records))) {
           onImportState(parsed);
           alert('✅ Backup importado com sucesso!');
         } else {
@@ -82,12 +154,12 @@ export function Configuracoes({
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
             <p className="text-xs sm:text-sm font-medium">
-              Faz mais de 7 dias desde o último backup. Faça o download do arquivo JSON para salvar seu progresso.
+              Faz mais de 7 dias desde o seu último backup local. Baixe uma cópia JSON para manter seus dados seguros.
             </p>
           </div>
           <button
             onClick={onExportBackup}
-            className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+            className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Backup Agora
@@ -97,8 +169,91 @@ export function Configuracoes({
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-2.5 text-emerald-900 shadow-xs">
           <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0" />
           <p className="text-xs sm:text-sm font-medium">
-            Backup em dia! Último backup registrado recentemente.
+            Seus dados estão sincronizados com sua conta online e seguros na nuvem!
           </p>
+        </div>
+      )}
+
+      {/* =========================================================================
+          PERFIL DO USUÁRIO & FUSO HORÁRIO
+          ========================================================================= */}
+      {user && (
+        <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <User className="w-5 h-5 text-terracotta" />
+              <h2 className="text-base sm:text-lg font-bold text-coffee">
+                Minha Conta & Fuso Horário
+              </h2>
+            </div>
+            {profileAlert && (
+              <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Perfil salvo!
+              </span>
+            )}
+          </div>
+
+          <form onSubmit={handleSaveProfile} className="space-y-4 text-xs sm:text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="block font-bold text-coffee">Apelido Público:</label>
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee"
+                  placeholder="Seu nome ou apelido"
+                />
+                <span className="text-[11px] text-coffee-muted">
+                  Visível no ranking da comunidade.
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block font-bold text-coffee">E-mail Cadastrado:</label>
+                <input
+                  type="text"
+                  disabled
+                  value={user.email}
+                  className="w-full px-3 py-2 bg-canvas/50 rounded-xl border border-surface-border text-coffee-muted opacity-80 cursor-not-allowed"
+                />
+              </div>
+
+              <div className="space-y-1 sm:col-span-2">
+                <label className="block font-bold text-coffee flex items-center gap-1.5">
+                  <Globe size={14} className="text-terracotta" />
+                  Fuso Horário (calcula &quot;hoje&quot; e &quot;semana&quot;):
+                </label>
+                <select
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee"
+                >
+                  <option value="America/Sao_Paulo">América / São Paulo (Brasília GMT-3)</option>
+                  <option value="America/Manaus">América / Manaus (GMT-4)</option>
+                  <option value="America/Belem">América / Belém (GMT-3)</option>
+                  <option value="America/Fortaleza">América / Fortaleza (GMT-3)</option>
+                  <option value="America/Recife">América / Recife (GMT-3)</option>
+                  <option value="America/Cuiaba">América / Cuiabá (GMT-4)</option>
+                  <option value="America/Porto_Velho">América / Porto Velho (GMT-4)</option>
+                  <option value="America/Rio_Branco">América / Rio Branco (GMT-5)</option>
+                  <option value="Atlantic/Noronha">Fernando de Noronha (GMT-2)</option>
+                  <option value="Europe/Lisbon">Europa / Lisboa (GMT+0 / GMT+1)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={profileSaving}
+                className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {profileSaving ? 'Salvando...' : 'Atualizar Perfil'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -109,26 +264,27 @@ export function Configuracoes({
         <div className="flex items-center gap-2">
           <HardDrive className="w-5 h-5 text-terracotta" />
           <h2 className="text-base sm:text-lg font-bold text-coffee">
-            Backup & Sincronização Local (JSON)
+            Backup & Exportação Completa de Dados
           </h2>
         </div>
 
         <p className="text-xs text-coffee-muted">
-          Seus dados são salvos no armazenamento local do navegador (localStorage). Para sincronizar entre o celular e o computador, ou garantir que nunca perca o histórico, use os botões abaixo:
+          Você tem total controle e soberania sobre seus dados (em conformidade com a LGPD). Baixe uma cópia integral do seu histórico ou restaure um backup anterior:
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            onClick={onExportBackup}
-            className="btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2"
+          <a
+            href="/api/user/export-data"
+            className="btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer inline-flex"
+            download
           >
             <Download className="w-4 h-4" />
-            Exportar Backup JSON
-          </button>
+            Exportar Meus Dados em JSON
+          </a>
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2"
+            className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             Importar Arquivo JSON
@@ -166,7 +322,7 @@ export function Configuracoes({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block font-bold text-coffee">
-                Dias Estudados Base (Seed Inicial):
+                Ajuste Manual de Dias Estudados:
               </label>
               <input
                 type="number"
@@ -177,7 +333,7 @@ export function Configuracoes({
                 className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
               />
               <span className="text-[11px] text-coffee-muted">
-                Padrão oficial do Segundo Cérebro: 26 dias.
+                Contagem base de dias de estudo acumulados.
               </span>
             </div>
 
@@ -232,7 +388,7 @@ export function Configuracoes({
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+              className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               Salvar Parâmetros
@@ -242,28 +398,132 @@ export function Configuracoes({
       </div>
 
       {/* =========================================================================
-          ZONA DE PERIGO / RESET
+          ZONA DE PERIGO / EXCLUSÃO
           ========================================================================= */}
-      <div className="bg-red-50/50 rounded-2xl p-5 border border-red-200/80 shadow-xs space-y-3">
-        <h3 className="text-xs font-bold text-red-900 uppercase tracking-wider">
-          Zona de Perigo
+      <div className="bg-red-50/50 rounded-2xl p-5 border border-red-200/80 shadow-xs space-y-4">
+        <h3 className="text-xs font-bold text-red-900 uppercase tracking-wider flex items-center gap-1.5">
+          <AlertTriangle size={15} />
+          Zona de Perigo & Privacidade
         </h3>
-        <p className="text-xs text-red-700">
-          Caso queira resetar todos os dados para o seed padrão oficial (26 dias, tarefas iniciais e histórico base):
-        </p>
-        <button
-          onClick={() => {
-            if (confirm('Tem certeza que deseja restaurar os dados para o padrão inicial?')) {
-              onResetData();
-            }
-          }}
-          className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold text-red-800 border-red-300 hover:border-red-500 flex items-center gap-1.5 bg-white"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Restaurar Dados Originais
-        </button>
+
+        <div className="space-y-3">
+          <div>
+            <p className="text-xs text-red-800 font-semibold mb-1">
+              Restaurar trilha padrão inicial:
+            </p>
+            <p className="text-xs text-red-700/80 mb-2">
+              Restaura a trilha dos 6 meses e aulas recomendadas da comunidade.
+            </p>
+            <button
+              onClick={() => {
+                if (confirm('Tem certeza que deseja restaurar as aulas para o padrão inicial?')) {
+                  onResetData();
+                }
+              }}
+              className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold text-red-800 border-red-300 hover:border-red-500 flex items-center gap-1.5 bg-white cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Restaurar Trilha Padrão
+            </button>
+          </div>
+
+          <div className="pt-3 border-t border-red-200/60">
+            <p className="text-xs text-red-900 font-bold mb-1">
+              Excluir minha conta e todos os meus dados (LGPD):
+            </p>
+            <p className="text-xs text-red-700/80 mb-3">
+              Apaga permanentemente seu usuário, histórico de estudos, anotações e progresso da trilha. Esta ação não pode ser desfeita.
+            </p>
+            <button
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold !bg-red-700 !text-white hover:!bg-red-800 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Excluir Minha Conta Definitivamente
+            </button>
+          </div>
+        </div>
       </div>
+
+      {/* Modal de Confirmação Tátil de Exclusão */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-card max-w-md w-full rounded-2xl border border-red-200 p-6 shadow-tactile space-y-4">
+            <div className="w-10 h-10 rounded-full bg-red-100 text-red-700 flex items-center justify-center">
+              <Trash2 size={20} />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold text-coffee">
+                Excluir conta permanentemente?
+              </h3>
+              <p className="text-xs text-coffee-muted mt-1 leading-relaxed">
+                Todos os seus registros de estudo, anotações do diário e progresso serão apagados em definitivo de nossos servidores.
+              </p>
+            </div>
+
+            {deleteError && (
+              <div className="p-3 bg-red-500/10 border border-red-500/25 rounded-xl text-red-800 text-xs font-medium">
+                {deleteError}
+              </div>
+            )}
+
+            <form onSubmit={handleDeleteAccount} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-coffee mb-1">
+                  Confirme digitando EXCLUIR em maiúsculas:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={deleteConfirmationText}
+                  onChange={(e) => setDeleteConfirmationText(e.target.value)}
+                  placeholder="EXCLUIR"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-red-300 font-mono text-sm text-coffee"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-coffee mb-1">
+                  Sua senha para autorizar:
+                </label>
+                <div className="relative">
+                  <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone/40 pointer-events-none" />
+                  <input
+                    type="password"
+                    required
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-9 pr-3 py-2 bg-canvas rounded-xl border border-surface-border text-sm text-coffee"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  disabled={deleteLoading}
+                  onClick={() => {
+                    setIsDeleteModalOpen(false);
+                    setDeleteError(null);
+                  }}
+                  className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleteLoading || deleteConfirmationText !== 'EXCLUIR'}
+                  className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold !bg-red-700 !text-white hover:!bg-red-800 cursor-pointer disabled:opacity-40"
+                >
+                  {deleteLoading ? 'Excluindo...' : 'Confirmar e Apagar Tudo'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

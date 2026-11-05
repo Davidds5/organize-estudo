@@ -95,6 +95,18 @@ export interface AppState {
   quickSummary: string;
 }
 
+export interface AuthUser {
+  id: string;
+  name: string;
+  displayName: string;
+  email: string;
+  timezone: string;
+  showInRanking: boolean;
+  targetDays: number;
+  migratedAt?: string | null;
+  createdAt?: string;
+}
+
 export interface ToastItem {
   id: string;
   message: string;

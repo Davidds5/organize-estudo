@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import {
   LayoutDashboard,
   MapPin,
@@ -11,7 +12,11 @@ import {
   PlusCircle,
   Flame,
   Calendar,
+  LogOut,
+  ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
+import { AuthUser } from '@/types';
 
 export type TabType = 'dashboard' | 'trilha' | 'timer' | 'metricas' | 'historico' | 'config';
 
@@ -22,6 +27,8 @@ interface NavbarProps {
   totalDays: number;
   completedDays: number;
   todayHours: number;
+  user?: AuthUser | null;
+  onLogout?: () => void;
 }
 
 export function Navbar({
@@ -31,8 +38,31 @@ export function Navbar({
   totalDays,
   completedDays,
   todayHours,
+  user,
+  onLogout,
 }: NavbarProps) {
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const percent = ((completedDays / totalDays) * 100).toFixed(0);
+
+  // Fecha menu ao clicar fora
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const getInitials = (name?: string) => {
+    if (!name) return 'DS';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  };
 
   return (
     <>
@@ -125,7 +155,7 @@ export function Navbar({
             </button>
           </nav>
 
-          {/* ZONA 3: Status & Ação */}
+          {/* ZONA 3: Status & Ação & Perfil */}
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Pill de Dias */}
             <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1.5 rounded-xl border border-surface-border text-xs">
@@ -149,14 +179,70 @@ export function Navbar({
               <span>Registrar</span>
             </button>
 
-            {/* Botão Config no Mobile */}
-            <button
-              onClick={() => onSelectTab('config')}
-              className="lg:hidden p-2 rounded-xl border border-surface-border text-coffee-muted bg-canvas"
-              title="Configurações"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
+            {/* Avatar / Dropdown de Usuário */}
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl border border-surface-border bg-canvas hover:border-terracotta/40 transition-all cursor-pointer"
+                title={user?.name || "Minha Conta"}
+              >
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-terracotta/15 text-terracotta flex items-center justify-center font-bold text-xs">
+                  {getInitials(user?.displayName || user?.name)}
+                </div>
+                <ChevronDown size={14} className="text-coffee-muted hidden sm:block" />
+              </button>
+
+              {/* Dropdown Menu */}
+              {isUserMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-card border border-surface-border rounded-2xl shadow-tactile p-2 z-50 animate-in fade-in slide-in-from-top-2">
+                  <div className="px-3 py-2 border-b border-surface-border/60">
+                    <p className="font-bold text-xs text-coffee truncate">
+                      {user?.displayName || user?.name || "David Silva"}
+                    </p>
+                    <p className="text-[11px] text-coffee-muted truncate">
+                      {user?.email || "david@clovin.dev"}
+                    </p>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        onSelectTab('config');
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-coffee hover:bg-canvas rounded-xl transition-colors text-left cursor-pointer"
+                    >
+                      <Settings size={14} className="text-coffee-muted" />
+                      Configurações & Backup
+                    </button>
+
+                    <Link
+                      href="/privacidade"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-coffee hover:bg-canvas rounded-xl transition-colors text-left"
+                    >
+                      <ShieldCheck size={14} className="text-coffee-muted" />
+                      Privacidade & LGPD
+                    </Link>
+                  </div>
+
+                  {onLogout && (
+                    <div className="pt-1 border-t border-surface-border/60">
+                      <button
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          onLogout();
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/10 rounded-xl transition-colors text-left cursor-pointer"
+                      >
+                        <LogOut size={14} />
+                        Sair da Conta
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
