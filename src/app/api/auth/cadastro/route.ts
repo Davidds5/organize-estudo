@@ -39,6 +39,8 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await hashPassword(password);
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const isAdmin = Boolean(adminEmail && email.toLowerCase() === adminEmail);
 
     // Cria o usuário e faz o seed padrão se solicitado
     const user = await prisma.$transaction(async (tx) => {
@@ -49,6 +51,9 @@ export async function POST(request: Request) {
           email,
           passwordHash,
           timezone,
+          role: isAdmin ? "ADMIN" : "USER",
+          status: "ACTIVE",
+          baseDays: isAdmin ? 26 : 0,
           showInRanking: false,
           targetDays: 180,
         },
@@ -104,6 +109,7 @@ export async function POST(request: Request) {
       userId: user.id,
       email: user.email,
       displayName: user.displayName,
+      role: user.role,
     });
 
     await setAuthCookie(token);
@@ -115,6 +121,9 @@ export async function POST(request: Request) {
         name: user.name,
         displayName: user.displayName,
         email: user.email,
+        role: user.role,
+        status: user.status,
+        baseDays: user.baseDays,
         timezone: user.timezone,
         showInRanking: user.showInRanking,
       },

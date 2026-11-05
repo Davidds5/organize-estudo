@@ -48,10 +48,29 @@ export async function POST(request: Request) {
       );
     }
 
+    if (user.status === "SUSPENDED") {
+      return NextResponse.json(
+        { error: "Esta conta foi suspensa pela administração." },
+        { status: 403 }
+      );
+    }
+
+    // Auto-promoção do primeiro admin caso coincida com ADMIN_EMAIL
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    let currentRole = user.role;
+    if (adminEmail && user.email.toLowerCase() === adminEmail && user.role !== "ADMIN") {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role: "ADMIN" },
+      });
+      currentRole = "ADMIN";
+    }
+
     const token = await signSessionToken({
       userId: user.id,
       email: user.email,
       displayName: user.displayName,
+      role: currentRole,
     });
 
     await setAuthCookie(token);
@@ -63,6 +82,9 @@ export async function POST(request: Request) {
         name: user.name,
         displayName: user.displayName,
         email: user.email,
+        role: currentRole,
+        status: user.status,
+        baseDays: user.baseDays,
         timezone: user.timezone,
         showInRanking: user.showInRanking,
         targetDays: user.targetDays,

@@ -11,7 +11,6 @@ import {
   MonthModule,
   ToastItem,
   PomodoroConfig,
-  LeaderboardUser,
   AuthUser,
 } from '@/types';
 import {
@@ -127,14 +126,26 @@ export default function HomePage() {
 
           setState((prev) => ({
             ...prev,
-            history: dbRecords.length > 0 ? dbRecords : prev.history,
+            history: dbRecords,
             tasks: dbTasks.length > 0 ? dbTasks : prev.tasks,
             months: dbMonths.length > 0 ? dbMonths : prev.months,
             settings: {
               ...prev.settings,
+              baseDays: currentUser.baseDays ?? prev.settings.baseDays ?? 0,
+              seedCompletedDays: currentUser.baseDays ?? prev.settings.baseDays ?? 0,
               totalTargetDays: currentUser.targetDays || 180,
             },
           }));
+
+          // Busca ranking real do banco
+          fetch('/api/leaderboard')
+            .then((r) => r.json())
+            .then((d) => {
+              if (d.ok && Array.isArray(d.leaderboard) && isMounted) {
+                setState((prev) => ({ ...prev, leaderboard: d.leaderboard }));
+              }
+            })
+            .catch(() => {});
 
           // 4. Verifica se deve exibir banner para migrar dados locais
           const localMigrationKey = `migrated_to_${currentUser.id}`;
@@ -664,13 +675,6 @@ export default function HomePage() {
     }));
   };
 
-  const handleAddLeaderboardUser = (newUser: LeaderboardUser) => {
-    setState((prev) => ({
-      ...prev,
-      leaderboard: [...prev.leaderboard, newUser],
-    }));
-  };
-
   // =========================================================================
   // RESUMO & AJUSTES
   // =========================================================================
@@ -899,7 +903,6 @@ export default function HomePage() {
             leaderboard={state.leaderboard}
             workTargetHours={state.settings.dailyWorkTargetHours}
             offTargetHours={state.settings.dailyOffTargetHours}
-            onAddLeaderboardUser={handleAddLeaderboardUser}
             onStartPomodoro={() => setCurrentTab('timer')}
           />
         )}

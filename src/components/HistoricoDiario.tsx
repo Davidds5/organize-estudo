@@ -273,9 +273,21 @@ export function HistoricoDiario({
           LISTA DOS REGISTROS COM EDIÇÃO E EXCLUSÃO
           ========================================================================= */}
       <div className="space-y-3">
-        {filteredHistory.length === 0 ? (
+        {history.length === 0 ? (
+          <div className="bg-card rounded-3xl p-8 sm:p-12 text-center border border-dashed border-surface-border space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center mx-auto text-2xl">
+              ✍️
+            </div>
+            <h4 className="text-base font-bold text-coffee">
+              Nenhum registro ainda
+            </h4>
+            <p className="text-xs text-coffee-muted max-w-md mx-auto leading-relaxed">
+              Sua jornada rumo aos 180 dias começa agora! Clique no botão <strong>+ Registrar</strong> no cabeçalho para registrar seu primeiro estudo.
+            </p>
+          </div>
+        ) : filteredHistory.length === 0 ? (
           <div className="bg-card rounded-2xl p-8 text-center border border-surface-border text-coffee-muted text-sm">
-            Nenhum registro encontrado para este filtro.
+            Nenhum registro encontrado para este filtro de busca.
           </div>
         ) : (
           filteredHistory.map((record) => {

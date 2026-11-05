@@ -15,6 +15,9 @@ export async function GET() {
       name: true,
       displayName: true,
       email: true,
+      role: true,
+      status: true,
+      baseDays: true,
       timezone: true,
       showInRanking: true,
       targetDays: true,
@@ -23,8 +26,8 @@ export async function GET() {
     },
   });
 
-  if (!user) {
-    return NextResponse.json({ user: null }, { status: 401 });
+  if (!user || user.status === "SUSPENDED") {
+    return NextResponse.json({ user: null, error: "Conta suspensa ou inexistente" }, { status: 401 });
   }
 
   return NextResponse.json({ user });

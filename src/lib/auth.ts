@@ -13,6 +13,7 @@ export interface SessionPayload {
   userId: string;
   email: string;
   displayName: string;
+  role?: string; // "USER" | "ADMIN"
 }
 
 export async function signSessionToken(payload: SessionPayload): Promise<string> {

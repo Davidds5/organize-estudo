@@ -23,6 +23,7 @@ export const profileUpdateSchema = z.object({
   timezone: z.string().optional(),
   showInRanking: z.boolean().optional(),
   targetDays: z.number().int().min(1).max(1000).optional(),
+  baseDays: z.number().int().min(0).max(1000).optional(),
 });
 
 export const studyRecordSchema = z.object({

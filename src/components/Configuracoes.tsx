@@ -40,7 +40,7 @@ export function Configuracoes({
   onUpdateUser,
 }: ConfiguracoesProps) {
   // Parâmetros de Jornada
-  const [seedDays, setSeedDays] = useState(appState.settings.seedCompletedDays);
+  const [seedDays, setSeedDays] = useState(user?.baseDays ?? appState.settings.baseDays ?? appState.settings.seedCompletedDays ?? 0);
   const [targetDays, setTargetDays] = useState(appState.settings.totalTargetDays);
   const [workHours, setWorkHours] = useState(appState.settings.dailyWorkTargetHours);
   const [offHours, setOffHours] = useState(appState.settings.dailyOffTargetHours);
@@ -63,13 +63,18 @@ export function Configuracoes({
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
+    const numericSeedDays = Number(seedDays);
     onUpdateSettings({
       ...appState.settings,
-      seedCompletedDays: Number(seedDays),
+      baseDays: numericSeedDays,
+      seedCompletedDays: numericSeedDays,
       totalTargetDays: Number(targetDays),
       dailyWorkTargetHours: Number(workHours),
       dailyOffTargetHours: Number(offHours),
     });
+    if (onUpdateUser) {
+      onUpdateUser({ baseDays: numericSeedDays });
+    }
     setSaveAlert(true);
     setTimeout(() => setSaveAlert(false), 2000);
   };
@@ -322,7 +327,7 @@ export function Configuracoes({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block font-bold text-coffee">
-                Ajuste Manual de Dias Estudados:
+                Dias já estudados antes do app:
               </label>
               <input
                 type="number"
@@ -333,7 +338,7 @@ export function Configuracoes({
                 className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
               />
               <span className="text-[11px] text-coffee-muted">
-                Contagem base de dias de estudo acumulados.
+                Dias de estudo cumpridos antes de usar a plataforma. Soma ao placar geral (ex: 26 base + dias registrados no app).
               </span>
             </div>
 

@@ -44,6 +44,12 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
   if (!token) {
+    if (pathname.startsWith("/api/admin")) {
+      return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+    }
+    if (pathname.startsWith("/admin")) {
+      return NextResponse.rewrite(new URL("/_not-found", request.url));
+    }
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Não autorizado. Faça login." }, { status: 401 });
     }
@@ -53,9 +59,27 @@ export async function middleware(request: NextRequest) {
   }
 
   try {
-    await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getSecretKey());
+    const role = (payload as { role?: string }).role;
+
+    // Proteção rigorosa para rotas de Administração: Não-admin recebe 404
+    if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+      if (role !== "ADMIN") {
+        if (pathname.startsWith("/api/admin")) {
+          return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+        }
+        return NextResponse.rewrite(new URL("/_not-found", request.url));
+      }
+    }
+
     return NextResponse.next();
   } catch {
+    if (pathname.startsWith("/api/admin")) {
+      return NextResponse.json({ error: "Página não encontrada" }, { status: 404 });
+    }
+    if (pathname.startsWith("/admin")) {
+      return NextResponse.rewrite(new URL("/_not-found", request.url));
+    }
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Sessão expirada. Faça login novamente." }, { status: 401 });
     }

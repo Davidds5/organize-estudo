@@ -15,9 +15,12 @@ model User {
   email         String    @unique
   passwordHash  String
   avatarUrl     String?
+  role          String    @default("USER")   // "USER" | "ADMIN"
+  status        String    @default("ACTIVE") // "ACTIVE" | "SUSPENDED"
   timezone      String    @default("America/Sao_Paulo")
   showInRanking Boolean   @default(false)
   targetDays    Int       @default(180)
+  baseDays      Int       @default(0)        // Dias já estudados antes do app (soma ao placar)
   migratedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -95,5 +98,35 @@ model StudyMonth {
 
   @@unique([userId, month])
   @@map("study_months")
+}
+
+model AdminLog {
+  id          String   @id @default(cuid())
+  adminId     String
+  adminEmail  String
+  action      String   // "PROMOTE_ADMIN", "DEMOTE_ADMIN", "SUSPEND_USER", "REACTIVATE_USER", "REMOVE_RANKING", "RESET_PASSWORD", "DELETE_USER"
+  targetId    String?
+  targetEmail String?
+  details     String?  @db.Text
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([adminId])
+  @@index([targetId])
+  @@map("admin_logs")
+}
+
+model RankingReport {
+  id           String    @id @default(cuid())
+  reporterId   String
+  reportedId   String
+  reportedName String
+  reason       String    @db.Text
+  status       String    @default("PENDING") // "PENDING" | "RESOLVED" | "DISMISSED"
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+
+  @@index([reportedId])
+  @@map("ranking_reports")
 }
 

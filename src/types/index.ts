@@ -76,7 +76,8 @@ export interface LeaderboardUser {
 
 export interface StudySettings {
   totalTargetDays: number; // default: 180
-  seedCompletedDays: number; // default: 26
+  baseDays: number; // default: 0 (ou 26 na conta do David)
+  seedCompletedDays?: number; // mantido para compatibilidade
   dailyWorkTargetHours: number; // default: 2
   dailyOffTargetHours: number; // default: 4
   currentMonth: number;
@@ -100,6 +101,9 @@ export interface AuthUser {
   name: string;
   displayName: string;
   email: string;
+  role: string; // "USER" | "ADMIN"
+  status: string; // "ACTIVE" | "SUSPENDED"
+  baseDays: number;
   timezone: string;
   showInRanking: boolean;
   targetDays: number;

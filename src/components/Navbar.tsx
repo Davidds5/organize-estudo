@@ -14,6 +14,7 @@ import {
   Calendar,
   LogOut,
   ShieldCheck,
+  Shield,
   ChevronDown,
 } from 'lucide-react';
 import { AuthUser } from '@/types';
@@ -231,6 +232,17 @@ export function Navbar({
                       <Settings size={14} className="text-coffee-muted" />
                       Configurações & Backup
                     </button>
+
+                    {user?.role === 'ADMIN' && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-terracotta hover:bg-terracotta/10 rounded-xl transition-colors text-left"
+                      >
+                        <Shield size={14} className="text-terracotta" />
+                        Painel Master Admin
+                      </Link>
+                    )}
 
                     <Link
                       href="/privacidade"
