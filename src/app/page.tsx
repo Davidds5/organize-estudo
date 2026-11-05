@@ -892,14 +892,15 @@ export default function HomePage() {
           />
         )}
 
-        {/* ABA 4: GRÁFICOS COMPARATIVOS (DIA, SEMANA, MÊS, ANO) & RANKING */}
+        {/* ABA 4: GRÁFICOS COMPARATIVOS & RANKING */}
         {currentTab === 'metricas' && (
           <GraficosEstudo
             history={state.history}
-            last7Days={stats.last7Days}
             leaderboard={state.leaderboard}
-            avgHoursPerStudyDay={stats.avgHoursPerStudyDay}
+            workTargetHours={state.settings.dailyWorkTargetHours}
+            offTargetHours={state.settings.dailyOffTargetHours}
             onAddLeaderboardUser={handleAddLeaderboardUser}
+            onStartPomodoro={() => setCurrentTab('timer')}
           />
         )}
 
