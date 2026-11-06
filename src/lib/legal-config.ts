@@ -12,3 +12,4 @@ export const LEGAL_CONFIG = {
   jurisdiction: "Brasil",
   retentionBackupDays: 30,
 };
+
