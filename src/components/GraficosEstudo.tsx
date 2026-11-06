@@ -29,9 +29,75 @@ export function GraficosEstudo({
   offTargetHours = 4.0,
   onStartPomodoro,
 }: GraficosEstudoProps) {
-  const [subTab, setSubTab] = useState<'todos' | 'graficos' | 'ranking'>('todos');
+  const [subTab, setSubTab] = useState<'geral' | 'graficos' | 'ranking'>('geral');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // 1. Total de horas acumuladas
+  const totalHours = React.useMemo(() => {
+    const sum = history.reduce((acc, r) => acc + (r.hours || 0), 0);
+    return Number(sum.toFixed(1));
+  }, [history]);
+
+  // 2. Dias com estudo registrado
+  const daysStudiedCount = React.useMemo(() => {
+    const datesWithHours = new Set(
+      history.filter((r) => (r.hours || 0) > 0 && r.date).map((r) => r.date)
+    );
+    return datesWithHours.size;
+  }, [history]);
+
+  // 3. Horas nesta semana (segunda-feira até hoje)
+  const hoursThisWeek = React.useMemo(() => {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const distanceToMonday = (dayOfWeek + 6) % 7;
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - distanceToMonday);
+    const startStr = startOfWeek.toISOString().slice(0, 10);
+    const todayStr = now.toISOString().slice(0, 10);
+
+    const sum = history
+      .filter((r) => r.date && r.date >= startStr && r.date <= todayStr)
+      .reduce((acc, r) => acc + (r.hours || 0), 0);
+    return Number(sum.toFixed(1));
+  }, [history]);
+
+  // Mini gráfico dos últimos 7 dias para a aba Visão Geral
+  const last7DaysMini = React.useMemo(() => {
+    const today = new Date();
+    const dayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+    const items = [];
+    const historyMap = new Map<string, number>();
+
+    for (const r of history) {
+      if (r.date) {
+        historyMap.set(r.date, (historyMap.get(r.date) || 0) + (r.hours || 0));
+      }
+    }
+
+    let maxH = workTargetHours || 2.0;
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const hours = Number((historyMap.get(dateStr) || 0).toFixed(1));
+      if (hours > maxH) maxH = hours;
+
+      items.push({
+        dateStr,
+        dayNumber: dd,
+        initial: dayInitials[d.getDay()],
+        hours,
+        isToday: i === 0,
+      });
+    }
+
+    return { items, maxH };
+  }, [history, workTargetHours]);
 
   // Ordenação do Leaderboard por horas desta semana
   const sortedLeaderboard = [...leaderboard].sort(
@@ -63,9 +129,9 @@ export function GraficosEstudo({
         <div className="flex items-center bg-[#F7F3EE] p-1 rounded-2xl border border-coffee/10 gap-1 text-xs font-bold self-start sm:self-auto overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => setSubTab('todos')}
+            onClick={() => setSubTab('geral')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-              subTab === 'todos' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
+              subTab === 'geral' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
             }`}
           >
             Visão Geral
@@ -92,20 +158,126 @@ export function GraficosEstudo({
       </div>
 
       {/* =========================================================================
-          SEÇÃO 1: GRÁFICOS DE ESTUDO (CLOVIN TÁTIL)
+          SEÇÃO 1: VISÃO GERAL (APENAS 3 MÉTRICAS COMPACTAS EM LINHA + MINI GRÁFICO)
           ========================================================================= */}
-      {(subTab === 'todos' || subTab === 'graficos') && (
-        <section className="space-y-3">
+      {subTab === 'geral' && (
+        <section className="space-y-4 animate-in fade-in">
+          {/* Grid de 3 Colunas Compactas: Valor Grande, Rótulo Pequeno */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {/* Métrica 1: Total de Horas */}
+            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
+                Total de Horas
+              </span>
+              <span className="text-xl sm:text-2xl font-black font-mono text-coffee tabular-nums mt-0.5 block">
+                {totalHours}h
+              </span>
+            </div>
+
+            {/* Métrica 2: Esta Semana */}
+            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
+                Esta Semana
+              </span>
+              <span className="text-xl sm:text-2xl font-black font-mono text-terracotta tabular-nums mt-0.5 block">
+                {hoursThisWeek}h
+              </span>
+            </div>
+
+            {/* Métrica 3: Dias Estudados */}
+            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
+                Dias Estudados
+              </span>
+              <span className="text-xl sm:text-2xl font-black font-mono text-coffee tabular-nums mt-0.5 block">
+                {daysStudiedCount}
+              </span>
+            </div>
+          </div>
+
+          {/* Mini Gráfico dos Últimos 7 Dias com CTA Direto */}
+          <div className="bg-card rounded-3xl p-4 sm:p-6 border border-surface-border shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-coffee flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-terracotta" />
+                  Ritmo dos Últimos 7 Dias
+                </h3>
+                <p className="text-xs text-coffee-muted mt-0.5">
+                  Consistência recente e cumprimento da meta diária de {workTargetHours}h.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubTab('graficos')}
+                className="btn-secondary-tactile text-xs font-bold px-3 py-1.5 rounded-xl text-terracotta flex items-center gap-1.5 self-start sm:self-center cursor-pointer min-h-[38px]"
+              >
+                <span>Ver Gráficos Detalhados</span>
+                <BarChart3 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Mini Colunas SVG/CSS com Iniciais S T Q Q S S D */}
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 pt-2 items-end min-h-[140px] px-1">
+              {last7DaysMini.items.map((day) => {
+                const heightPercent = Math.max(
+                  day.hours > 0 ? (day.hours / last7DaysMini.maxH) * 100 : 5,
+                  5
+                );
+                return (
+                  <div key={day.dateStr} className="flex flex-col items-center gap-1 group">
+                    <span
+                      className={`font-mono text-[10px] sm:text-xs tabular-nums font-bold ${
+                        day.isToday ? 'text-terracotta' : 'text-coffee-muted'
+                      }`}
+                    >
+                      {day.hours > 0 ? `${day.hours}h` : '-'}
+                    </span>
+                    <div className="w-full flex justify-center items-end h-24 sm:h-28 bg-canvas/60 rounded-xl p-1 border border-surface-border/50">
+                      <div
+                        style={{ height: `${heightPercent}%` }}
+                        className={`w-full max-w-[28px] rounded-lg transition-all ${
+                          day.hours >= workTargetHours
+                            ? 'bg-[#C85A17]'
+                            : day.hours > 0
+                            ? 'bg-[#E3A27A]'
+                            : 'bg-[#D5C5B5]'
+                        } ${day.isToday ? 'ring-2 ring-terracotta/40' : ''}`}
+                      />
+                    </div>
+                    <span
+                      className={`text-xs font-bold ${
+                        day.isToday ? 'text-terracotta font-extrabold' : 'text-coffee'
+                      }`}
+                    >
+                      {day.initial}
+                    </span>
+                    <span className="text-[9px] font-mono text-coffee-muted">
+                      {day.isToday ? 'Hoje' : day.dayNumber}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* =========================================================================
+          SEÇÃO 2: GRÁFICOS COMPLETOS (CLOVIN TÁTIL)
+          ========================================================================= */}
+      {subTab === 'graficos' && (
+        <section className="space-y-3 animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-terracotta/15 text-terracotta flex items-center justify-center font-bold shrink-0">
               <BarChart3 className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-coffee">
-                Gráficos
+                Gráficos Detalhados
               </h2>
               <p className="text-xs text-coffee-muted">
-                Distribuição por período, consistência semanal e cumprimento de metas diárias.
+                Distribuição por período (7d, 30d, 12 semanas), média móvel e metas.
               </p>
             </div>
           </div>
@@ -120,10 +292,10 @@ export function GraficosEstudo({
       )}
 
       {/* =========================================================================
-          SEÇÃO 2: RANKING DA COMUNIDADE (COMUNIDADE CLOVIN DEV)
+          SEÇÃO 3: RANKING DA COMUNIDADE (SEM REPETIR NAS OUTRAS ABAS)
           ========================================================================= */}
-      {(subTab === 'todos' || subTab === 'ranking') && (
-        <section className="space-y-3">
+      {subTab === 'ranking' && (
+        <section className="space-y-3 animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-800 flex items-center justify-center font-bold shrink-0">
               <Trophy className="w-4 h-4" />

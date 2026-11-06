@@ -59,7 +59,7 @@ export function GraficoDistribuicaoHoras({
 }: GraficoDistribuicaoHorasProps) {
   const [range, setRange] = useState<ChartRange>('7d');
   const [showAverage, setShowAverage] = useState(false);
-  const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
+  const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
 
   // Mapeamento de registros por data (YYYY-MM-DD)
   const historyByDate = useMemo(() => {
@@ -333,13 +333,27 @@ export function GraficoDistribuicaoHoras({
   };
 
   const slotWidth = graphWidth / currentBars.length;
-  // Largura da barra ~44-52% da coluna no modo 7d, adaptada em 30d
-  const barWidth = range === '7d' ? Math.min(36, slotWidth * 0.48) : range === '12w' ? Math.min(28, slotWidth * 0.52) : Math.min(10, slotWidth * 0.65);
+  // Largura da barra mais larga no mobile e em 7d para facilidade de toque tátil
+  const barWidth = range === '7d'
+    ? Math.min(46, slotWidth * 0.58)
+    : range === '12w'
+    ? Math.min(32, slotWidth * 0.55)
+    : Math.min(12, slotWidth * 0.70);
 
   const metaYCoord = getYCoord(referenceTargetHours);
   const averageYCoord = getYCoord(avgHoursPerStudiedDay);
 
-  const activeHoveredBar = hoveredBarIndex !== null ? currentBars[hoveredBarIndex] : null;
+  // Dia selecionado por padrão: HOJE (ou último dia do período)
+  const defaultSelectedIndex = useMemo(() => {
+    const idx = currentBars.findIndex((b) => b.isToday);
+    return idx !== -1 ? idx : (currentBars.length > 0 ? currentBars.length - 1 : null);
+  }, [currentBars]);
+
+  const activeIndex = selectedBarIndex !== null && selectedBarIndex < currentBars.length
+    ? selectedBarIndex
+    : defaultSelectedIndex;
+
+  const activeHoveredBar = activeIndex !== null ? currentBars[activeIndex] : null;
 
   return (
     <div className="bg-card rounded-3xl p-5 sm:p-7 border border-surface-border shadow-sm space-y-6">
@@ -386,7 +400,7 @@ export function GraficoDistribuicaoHoras({
             <button
               onClick={() => {
                 setRange('7d');
-                setHoveredBarIndex(null);
+                setSelectedBarIndex(null);
               }}
               role="tab"
               aria-selected={range === '7d'}
@@ -400,7 +414,7 @@ export function GraficoDistribuicaoHoras({
             <button
               onClick={() => {
                 setRange('30d');
-                setHoveredBarIndex(null);
+                setSelectedBarIndex(null);
               }}
               role="tab"
               aria-selected={range === '30d'}
@@ -414,7 +428,7 @@ export function GraficoDistribuicaoHoras({
             <button
               onClick={() => {
                 setRange('12w');
-                setHoveredBarIndex(null);
+                setSelectedBarIndex(null);
               }}
               role="tab"
               aria-selected={range === '12w'}
@@ -530,14 +544,14 @@ export function GraficoDistribuicaoHoras({
       </div>
 
       {/* =========================================================================
-          GRÁFICO SVG RESPONSIVO (SEM TUBO CINZA, BARRAS FINAS, LINHA DE META)
+          GRÁFICO SVG RESPONSIVO (SEM TUBO CINZA, BARRAS LARGAS, LINHA DE META)
           ========================================================================= */}
-      <div className="relative bg-canvas/60 rounded-3xl p-3 sm:p-5 border border-surface-border select-none">
+      <div className="relative bg-canvas/60 rounded-3xl p-3 sm:p-5 border border-surface-border select-none min-h-[220px]">
         {/* SVG Nativo */}
         <div className="w-full overflow-hidden">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="w-full h-56 sm:h-64 overflow-visible"
+            className="w-full h-56 sm:h-64 min-h-[220px] overflow-visible"
             role="img"
             aria-label={`Gráfico de distribuição de horas de estudo no período de ${range}`}
           >
@@ -637,7 +651,7 @@ export function GraficoDistribuicaoHoras({
               const xBar = xSlot + (slotWidth - barWidth) / 2;
               const hasHours = bar.hours > 0;
               const isGoalMet = bar.hours >= bar.targetHours;
-              const isHovered = hoveredBarIndex === idx;
+              const isActive = activeIndex === idx;
 
               // Altura da barra: se 0h, desenha um traço fino cinza na base (2.5px)
               const barHeight = hasHours
@@ -655,9 +669,9 @@ export function GraficoDistribuicaoHoras({
                 <g
                   key={bar.id}
                   className="cursor-pointer transition-all"
-                  onMouseEnter={() => setHoveredBarIndex(idx)}
-                  onTouchStart={() => setHoveredBarIndex(idx)}
-                  onClick={() => setHoveredBarIndex(idx)}
+                  onMouseEnter={() => setSelectedBarIndex(idx)}
+                  onTouchStart={() => setSelectedBarIndex(idx)}
+                  onClick={() => setSelectedBarIndex(idx)}
                 >
                   {/* Área invisível mais larga para facilitar toque/hover no mobile */}
                   <rect
@@ -672,12 +686,12 @@ export function GraficoDistribuicaoHoras({
                   {range !== '30d' && (
                     <text
                       x={xBar + barWidth / 2}
-                      y={yBar - 6}
+                      y={Math.max(padTop - 8, yBar - 6)}
                       textAnchor="middle"
-                      className={`font-mono text-[10px] tabular-nums select-none transition-all ${
+                      className={`font-mono text-[11px] tabular-nums select-none transition-all ${
                         bar.isToday
                           ? 'font-bold fill-[#C85A17]'
-                          : isHovered
+                          : isActive
                           ? 'font-bold fill-[#1F140E]'
                           : hasHours
                           ? 'fill-[#5C453B]'
@@ -700,11 +714,11 @@ export function GraficoDistribuicaoHoras({
                     stroke={
                       bar.isToday
                         ? '#8E3608'
-                        : isHovered
+                        : isActive
                         ? '#1F140E'
                         : 'none'
                     }
-                    strokeWidth={bar.isToday || isHovered ? 1.5 : 0}
+                    strokeWidth={bar.isToday || isActive ? 1.5 : 0}
                     className="transition-all duration-300 ease-out"
                     style={{
                       transformOrigin: 'bottom',
@@ -712,23 +726,27 @@ export function GraficoDistribuicaoHoras({
                     }}
                   />
 
-                  {/* Rótulo Eixo X: Dia da Semana / Inicial */}
+                  {/* Rótulo Eixo X: Inicial do Dia em 7d (S T Q Q S S D) em 11-12px */}
                   <text
                     x={xBar + barWidth / 2}
                     y={padTop + graphHeight + 16}
                     textAnchor="middle"
-                    className={`select-none transition-all ${
+                    className={`font-bold select-none transition-all ${
                       bar.isToday
-                        ? 'font-extrabold fill-[#C85A17] text-[11px]'
-                        : isHovered
-                        ? 'font-bold fill-[#1F140E] text-[11px]'
+                        ? 'font-extrabold fill-[#C85A17] text-[12px]'
+                        : isActive
+                        ? 'font-extrabold fill-[#1F140E] text-[12px]'
                         : bar.isWeekend
-                        ? 'fill-[#8D7B70]/70 text-[10px]'
-                        : 'fill-[#1F140E] text-[10px]'
+                        ? 'fill-[#8D7B70] text-[11px]'
+                        : 'fill-[#1F140E] text-[11px]'
                     }`}
                   >
-                    {/* Em 30d mostra a data, em 7d mostra o dia */}
-                    {range === '30d' ? (idx % 5 === 0 ? bar.shortDate : '') : bar.dayLabel}
+                    {/* Em 30d mostra a data, em 12w o rótulo da semana, em 7d a inicial do dia (S T Q Q S S D) */}
+                    {range === '30d'
+                      ? (idx % 5 === 0 ? bar.shortDate : '')
+                      : range === '12w'
+                      ? bar.dayLabel
+                      : bar.initial}
                   </text>
 
                   {/* Rótulo Eixo X: Data Curta / Sublabel */}

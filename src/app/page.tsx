@@ -305,8 +305,13 @@ export default function HomePage() {
       milestone: 'Constância e evolução',
     };
 
+  // Previne duplicação "Mês X: Mês X:" limpando prefixo se o título já contiver "Mês X:"
+  const rawTitle = targetMonthData.title || `Mês ${targetMonthNum}`;
+  const cleanTitle = rawTitle.replace(new RegExp(`^Mês\\s+${targetMonthNum}[:\\s-]*`, 'i'), '');
+  const displayMonthTitle = `Mês ${targetMonthNum}: ${cleanTitle || rawTitle}`;
+
   const currentMilestoneText = firstUncompletedTask
-    ? `Mês ${firstUncompletedTask.month}: ${targetMonthData.title} • ${targetMonthData.milestone || firstUncompletedTask.title}`
+    ? `${displayMonthTitle} • ${targetMonthData.milestone || firstUncompletedTask.title}`
     : 'Jornada Concluída! Todas as metas atingidas 🏆';
 
   const priorityTopicTitle = firstUncompletedTask
@@ -1015,7 +1020,7 @@ export default function HomePage() {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 sm:pb-16">
         {/* ABA 1: DASHBOARD (VISUAL LIMPO E MODERNO) */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">
@@ -1044,60 +1049,37 @@ export default function HomePage() {
               onNavigateToTrilha={() => setCurrentTab('trilha')}
             />
 
-            {/* Acesso Rápido às Áreas Principais */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div
-                onClick={() => setCurrentTab('timer')}
-                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <span className="text-[10px] font-mono font-bold text-terracotta uppercase">
-                    30m Foco / 5m Pausa
-                  </span>
-                  <h3 className="text-sm font-bold text-coffee mt-0.5">
-                    Pomodoro Tradicional
-                  </h3>
-                  <p className="text-[11px] text-coffee-muted mt-0.5">
-                    Foco direto e sem enrolação.
-                  </p>
-                </div>
-                <div className="text-2xl">🍅</div>
-              </div>
-
-              <div
-                onClick={() => setCurrentTab('metricas')}
-                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <span className="text-[10px] font-mono font-bold text-terracotta uppercase">
-                    Dia • Semana • Mês
-                  </span>
-                  <h3 className="text-sm font-bold text-coffee mt-0.5">
-                    Progresso & Ranking
-                  </h3>
-                  <p className="text-[11px] text-coffee-muted mt-0.5">
-                    Gráficos e colocação na turma.
-                  </p>
-                </div>
-                <div className="text-2xl">🏆</div>
-              </div>
-
-              <div
-                onClick={() => setCurrentTab('trilha')}
-                className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <span className="text-[10px] font-mono font-bold text-coffee-muted uppercase">
-                    {stats.completedTasks}/{stats.totalTasks} Feitas
-                  </span>
-                  <h3 className="text-sm font-bold text-coffee mt-0.5">
-                    Meu Cronograma
-                  </h3>
-                  <p className="text-[11px] text-coffee-muted mt-0.5">
-                    Aulas e subtarefas enxutas.
-                  </p>
-                </div>
-                <div className="text-2xl">🗺️</div>
+            {/* Linha Compacta de Acesso Rápido */}
+            <div className="bg-card rounded-2xl p-3 border border-surface-border shadow-xs flex items-center justify-between text-xs">
+              <span className="font-bold text-coffee flex items-center gap-1.5">
+                <span>⚡</span>
+                <span className="hidden xs:inline">Acesso Rápido:</span>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('timer')}
+                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                >
+                  <span>🍅</span>
+                  <span>Pomodoro</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('trilha')}
+                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                >
+                  <span>🗺️</span>
+                  <span>Cronograma</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('metricas')}
+                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                >
+                  <span>🏆</span>
+                  <span>Progresso</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1175,14 +1157,16 @@ export default function HomePage() {
       </main>
 
       {/* Botão Flutuante (FAB) de Registrar no Mobile (< 640px) */}
-      <button
-        onClick={() => setIsRegisterModalOpen(true)}
-        className="sm:hidden fixed bottom-20 right-4 z-40 btn-tactile rounded-full p-3.5 shadow-tactile flex items-center justify-center cursor-pointer"
-        title="Registrar Estudo"
-        aria-label="Registrar Estudo"
-      >
-        <Plus className="w-5 h-5 text-white shrink-0" />
-      </button>
+      {!isRegisterModalOpen && currentTab !== 'timer' && (
+        <button
+          onClick={() => setIsRegisterModalOpen(true)}
+          className="sm:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] right-4 z-40 btn-tactile rounded-full w-12 h-12 shadow-tactile flex items-center justify-center cursor-pointer transition-all active:scale-95"
+          title="Registrar Estudo"
+          aria-label="Registrar Estudo"
+        >
+          <Plus className="w-5 h-5 text-white shrink-0" />
+        </button>
+      )}
 
       {/* Modal Registrar Dia */}
       <ModalRegistroDia

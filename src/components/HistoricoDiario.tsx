@@ -282,7 +282,9 @@ export function HistoricoDiario({
               Nenhum registro ainda
             </h4>
             <p className="text-xs text-coffee-muted max-w-md mx-auto leading-relaxed">
-              Sua jornada rumo aos 180 dias começa agora! Clique no botão <strong>+ Registrar</strong> no cabeçalho para registrar seu primeiro estudo.
+              Sua jornada rumo aos 180 dias começa agora!{' '}
+              <span className="sm:hidden">Toque no botão <strong>+</strong> para registrar seu primeiro estudo.</span>
+              <span className="hidden sm:inline">Clique no botão <strong>+ Registrar</strong> no cabeçalho para registrar seu primeiro estudo.</span>
             </p>
           </div>
         ) : filteredHistory.length === 0 ? (

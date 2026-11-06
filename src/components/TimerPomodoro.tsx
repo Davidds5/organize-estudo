@@ -241,32 +241,40 @@ export function TimerPomodoro({
       {/* Card Principal do Pomodoro */}
       <div className="bg-card rounded-3xl p-6 sm:p-8 border border-surface-border shadow-sm text-center relative overflow-hidden">
         {/* Topo: Seleção de Aula e Ajustes */}
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-surface-border/60">
-          <div className="flex items-center gap-2 text-left min-w-0 flex-1">
-            <Layers className="w-4 h-4 text-terracotta flex-shrink-0" />
-            <div className="min-w-0">
-              <span className="text-[10px] font-bold text-coffee-muted uppercase tracking-wider block">
-                Aula em Foco:
-              </span>
-              <select
-                value={selectedTaskId}
-                onChange={(e) => setSelectedTaskId(e.target.value)}
-                className="bg-canvas border border-surface-border rounded-lg px-2 py-1 text-xs font-bold text-coffee focus:outline-none focus:border-terracotta max-w-[200px] sm:max-w-xs truncate"
-              >
-                <option value="">Foco Livre (Sem aula específica)</option>
-                {tasks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    Mês {t.month} • {t.title}
-                  </option>
-                ))}
-              </select>
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-surface-border/60 gap-2">
+          {mode === 'focus' ? (
+            <div className="flex items-center gap-2 text-left min-w-0 flex-1">
+              <Layers className="w-4 h-4 text-terracotta flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <span className="text-xs font-bold text-coffee-muted uppercase tracking-wider block">
+                  Aula em Foco:
+                </span>
+                <select
+                  value={selectedTaskId}
+                  onChange={(e) => setSelectedTaskId(e.target.value)}
+                  className="bg-canvas border border-surface-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-coffee focus:outline-none focus:border-terracotta w-full max-w-[240px] sm:max-w-xs truncate min-h-[38px] cursor-pointer"
+                >
+                  <option value="">Foco Livre (Sem aula específica)</option>
+                  {tasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Mês {t.month} • {t.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2 text-left min-w-0 flex-1 text-xs font-semibold text-emerald-800">
+              <Coffee className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <span className="truncate">Modo Descanso ativo. Relaxe e hidrate-se! ☕</span>
+            </div>
+          )}
 
           <button
             onClick={() => setIsConfigOpen(!isConfigOpen)}
-            className="btn-secondary-tactile p-2 rounded-xl text-coffee-muted hover:text-coffee"
+            className="btn-secondary-tactile p-2 rounded-xl text-coffee-muted hover:text-coffee min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
             title="Ajustar Minutos do Pomodoro"
+            aria-label="Ajustar Minutos do Pomodoro"
           >
             <Settings2 className="w-4 h-4" />
           </button>
@@ -307,56 +315,58 @@ export function TimerPomodoro({
           </p>
         </div>
 
-        {/* Botões Táteis de Ação */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        {/* Botões Táteis de Ação: Iniciar em largura total + botões de suporte */}
+        <div className="space-y-2.5 pt-2 max-w-md mx-auto w-full">
           {!isRunning ? (
             <button
               onClick={handleStart}
-              className={`btn-tactile px-8 py-3.5 rounded-2xl text-base font-extrabold flex items-center gap-2 ${
+              className={`btn-tactile w-full py-3.5 rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 min-h-[48px] cursor-pointer ${
                 mode !== 'focus' ? 'bg-emerald-600' : ''
               }`}
             >
               <Play className="w-5 h-5 fill-current" />
-              {mode === 'focus' ? 'Iniciar Foco' : 'Iniciar Descanso'}
+              <span>{mode === 'focus' ? 'Iniciar Foco' : 'Iniciar Descanso'}</span>
             </button>
           ) : (
             <button
               onClick={handlePause}
-              className="btn-tactile px-8 py-3.5 rounded-2xl text-base font-extrabold flex items-center gap-2 bg-[#8E3608]"
+              className="btn-tactile w-full py-3.5 rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 bg-[#8E3608] min-h-[48px] cursor-pointer"
             >
               <Pause className="w-5 h-5 fill-current" />
-              Pausar
+              <span>Pausar</span>
             </button>
           )}
 
-          <button
-            onClick={handleReset}
-            className="btn-secondary-tactile px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5"
-            title="Reiniciar"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reiniciar
-          </button>
-
-          <button
-            onClick={handleSkip}
-            className="btn-secondary-tactile px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5"
-            title="Pular para próximo modo"
-          >
-            <FastForward className="w-4 h-4" />
-            Pular
-          </button>
-
-          {mode === 'focus' && (
+          <div className={`grid gap-2 w-full ${mode === 'focus' ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <button
-              onClick={handleManualFinishFocus}
-              className="btn-secondary-tactile px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-emerald-800 border-emerald-300 bg-emerald-50 hover:border-emerald-500 flex items-center gap-1.5"
-              title="Concluir este bloco de foco agora e somar 30m no histórico"
+              onClick={handleReset}
+              className="btn-secondary-tactile px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
+              title="Reiniciar"
             >
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              Concluir (+{focusMin}m)
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reiniciar</span>
             </button>
-          )}
+
+            <button
+              onClick={handleSkip}
+              className="btn-secondary-tactile px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
+              title="Pular para próximo modo"
+            >
+              <FastForward className="w-3.5 h-3.5 shrink-0" />
+              <span>Pular</span>
+            </button>
+
+            {mode === 'focus' && (
+              <button
+                onClick={handleManualFinishFocus}
+                className="btn-secondary-tactile px-2 py-2.5 rounded-xl text-xs font-bold text-emerald-800 border-emerald-300 bg-emerald-50 hover:border-emerald-500 flex items-center justify-center gap-1 min-h-[44px] cursor-pointer"
+                title="Concluir este bloco de foco agora e somar no histórico"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span className="truncate">Concluir</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Contador de Ciclos Concluídos */}

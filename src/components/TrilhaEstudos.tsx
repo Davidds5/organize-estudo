@@ -475,75 +475,81 @@ export function TrilhaEstudos({
       {/* =========================================================================
           RESUMO ENXUTO DO MÊS ATUAL COM EDIÇÃO & DETALHES COMPLETOS
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base sm:text-lg font-extrabold text-coffee truncate">
-                {currentMonthData.title}
-              </h2>
-              {currentMonthData.weeks && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-canvas border border-surface-border text-coffee-muted">
-                  {currentMonthData.weeks}
-                </span>
-              )}
-              <button
-                onClick={() => setEditingMonthData({ ...currentMonthData })}
-                className="btn-secondary-tactile p-1.5 rounded-lg text-coffee-muted hover:text-coffee cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
-                title="Editar detalhes ou excluir este módulo"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {currentMonthData.subtitle && (
-              <p className="text-xs font-medium text-coffee-muted">
-                {currentMonthData.subtitle}
-              </p>
-            )}
-
-            {currentMonthData.focus && (
-              <p className="text-xs text-coffee/90 leading-snug">
-                <strong className="text-coffee">Foco:</strong> {currentMonthData.focus}
-              </p>
-            )}
-
-            {currentMonthData.milestone && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/20 rounded-lg text-[11px] font-semibold text-amber-950 mt-1">
-                <Target className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                <span>
-                  <strong className="text-amber-900">Marco:</strong> {currentMonthData.milestone}
-                </span>
-              </div>
+      <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-3.5">
+        {/* LINHA 1: TÍTULO COMPLETO (quebrando em até 2 linhas) + BOTÃO EDITAR */}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+            <h2 className="text-base sm:text-lg font-black text-coffee leading-snug line-clamp-2">
+              {currentMonthData.title}
+            </h2>
+            {currentMonthData.weeks && (
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-canvas border border-surface-border text-coffee-muted shrink-0">
+                {currentMonthData.weeks}
+              </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
-            {/* Botão de Modo Seleção em Lote */}
-            {totalCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelectionMode(!isSelectionMode);
-                  setSelectedTaskIds([]);
-                }}
-                className={`btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] ${
-                  isSelectionMode
-                    ? '!bg-terracotta/15 !text-terracotta !border-terracotta/40 font-extrabold'
-                    : ''
-                }`}
-                title="Ativar seleção múltipla de aulas"
-              >
-                <CheckSquare className="w-3.5 h-3.5" />
-                <span>{isSelectionMode ? 'Sair da Seleção' : 'Selecionar'}</span>
-              </button>
-            )}
+          <button
+            onClick={() => setEditingMonthData({ ...currentMonthData })}
+            className="btn-secondary-tactile p-2 rounded-xl text-coffee-muted hover:text-coffee cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
+            title="Editar detalhes ou excluir este módulo"
+            aria-label="Editar detalhes do módulo"
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+        </div>
 
-            {onBatchCompleteMonth && totalCount > 0 && !isSelectionMode && (
+        {/* LINHA 2: SUBTÍTULO, SEMANAS, FOCO E MARCO EM LARGURA TOTAL */}
+        <div className="w-full space-y-1.5 text-xs">
+          {currentMonthData.subtitle && (
+            <p className="font-semibold text-coffee-muted leading-relaxed">
+              {currentMonthData.subtitle}
+            </p>
+          )}
+
+          {currentMonthData.focus && (
+            <p className="text-coffee/90 leading-relaxed">
+              <strong className="text-coffee font-bold">Foco:</strong> {currentMonthData.focus}
+            </p>
+          )}
+
+          {currentMonthData.milestone && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl font-medium text-amber-950 mt-1">
+              <Target className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span className="leading-snug">
+                <strong className="text-amber-900 font-bold">Marco:</strong> {currentMonthData.milestone}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* LINHA 3: BOTÕES (Selecionar, Já Estudado, Nova Aula) EM GRID DE 3 COLUNAS */}
+        <div className="w-full pt-1">
+          <div className="grid grid-cols-3 gap-2">
+            {/* Botão 1: Selecionar */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSelectionMode(!isSelectionMode);
+                setSelectedTaskIds([]);
+              }}
+              className={`btn-secondary-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] text-center ${
+                isSelectionMode
+                  ? '!bg-terracotta/15 !text-terracotta !border-terracotta/40 font-extrabold'
+                  : ''
+              }`}
+              title="Ativar seleção múltipla de aulas"
+            >
+              <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{isSelectionMode ? 'Sair' : 'Selecionar'}</span>
+            </button>
+
+            {/* Botão 2: Já Estudado / Desmarcar */}
+            {onBatchCompleteMonth && (
               <button
                 type="button"
                 onClick={() => onBatchCompleteMonth(currentMonthData.month, completedCount < totalCount)}
-                className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+                className="btn-secondary-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer min-h-[44px] text-center"
                 title={
                   completedCount === totalCount
                     ? 'Reverter aulas deste módulo para pendente'
@@ -552,33 +558,32 @@ export function TrilhaEstudos({
               >
                 {completedCount === totalCount ? (
                   <>
-                    <RotateCcw className="w-3.5 h-3.5 text-coffee-muted" />
-                    <span className="hidden sm:inline">Desmarcar Mês</span>
-                    <span className="sm:hidden">Desmarcar</span>
+                    <RotateCcw className="w-3.5 h-3.5 text-coffee-muted shrink-0" />
+                    <span className="truncate">Desmarcar</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="hidden sm:inline">Marcar Mês como Estudado</span>
-                    <span className="sm:hidden">Já Estudado</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="truncate">Já Estudado</span>
                   </>
                 )}
               </button>
             )}
 
+            {/* Botão 3: Nova Aula */}
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="btn-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 flex-shrink-0 cursor-pointer whitespace-nowrap min-h-[40px]"
+              className="btn-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] cursor-pointer text-center"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Nova Aula</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Nova Aula</span>
             </button>
           </div>
         </div>
 
         {/* Barra de Progresso Enxuta */}
-        <div className="space-y-1">
-          <div className="flex justify-between text-[11px] font-bold">
+        <div className="space-y-1.5 pt-1">
+          <div className="flex justify-between text-xs font-bold">
             <span className="text-coffee-muted">Progresso do Módulo:</span>
             <span className="font-mono text-terracotta">
               {monthPercent}% ({completedCount}/{totalCount} concluídas)
