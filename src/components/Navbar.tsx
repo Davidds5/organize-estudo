@@ -278,7 +278,10 @@ export function Navbar({
       {/* =========================================================================
           BOTTOM NAVBAR - MOBILE FIRST FIXED BAR (5 ABAS PRINCIPAIS)
           ========================================================================= */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-1 sm:px-2 py-1.5 pb-safe shadow-lg">
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-1 py-1 pb-safe shadow-lg select-none"
+        aria-label="Navegação inferior mobile"
+      >
         <div className="flex items-center justify-around max-w-md mx-auto">
           {navItems.map((item) => {
             const isActive = currentTab === item.tab;
@@ -286,16 +289,27 @@ export function Navbar({
               <button
                 key={item.tab}
                 onClick={() => onSelectTab(item.tab)}
-                className={`flex flex-col items-center py-1 px-1 sm:px-2 rounded-xl transition-all cursor-pointer min-w-0 ${
+                className={`bottom-nav-item flex flex-col items-center justify-center py-1 px-1.5 rounded-xl min-h-[44px] min-w-[48px] cursor-pointer transition-colors ${
                   isActive
-                    ? 'text-terracotta font-bold scale-105'
-                    : 'text-coffee-muted font-medium'
+                    ? 'text-terracotta font-bold'
+                    : 'text-coffee-muted font-medium hover:text-coffee'
                 }`}
+                aria-current={isActive ? 'page' : undefined}
               >
-                <span className="w-5 h-5 flex items-center justify-center mb-0.5">
+                <span
+                  className={`w-5 h-5 flex items-center justify-center mb-0.5 transition-transform duration-150 ease-out ${
+                    isActive ? '-translate-y-[2px] scale-110 text-terracotta' : ''
+                  }`}
+                >
                   {item.icon}
                 </span>
-                <span className="text-[10px] leading-tight whitespace-nowrap">{item.label}</span>
+                <span
+                  className={`text-[10px] leading-tight whitespace-nowrap transition-colors duration-150 ${
+                    isActive ? 'font-extrabold text-terracotta' : 'font-semibold'
+                  }`}
+                >
+                  {item.label}
+                </span>
               </button>
             );
           })}

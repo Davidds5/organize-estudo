@@ -29,7 +29,10 @@ import {
   AlertTriangle,
   ArrowRight,
   Target,
+  MoreHorizontal,
+  Info,
 } from 'lucide-react';
+import { triggerHaptic } from '@/utils/haptics';
 
 interface TrilhaEstudosProps {
   tasks: StudyTask[];
@@ -86,6 +89,24 @@ export function TrilhaEstudos({
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [batchTargetMonth, setBatchTargetMonth] = useState<number>(months[0]?.month || 1);
+
+  // Estados de Cabeçalho Enxuto e Menus Táteis
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const actionsMenuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
+        setIsActionsMenuOpen(false);
+      }
+    }
+    if (isActionsMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isActionsMenuOpen]);
 
   // Modais de Edição / Criação
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -424,62 +445,67 @@ export function TrilhaEstudos({
       {/* =========================================================================
           CABEÇALHO: SELETOR DE MÓDULOS / MESES
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-bold text-coffee-muted uppercase tracking-wider">
+      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm font-black text-coffee uppercase tracking-wider truncate">
             Cronograma de Módulos:
           </span>
 
           <button
             onClick={() => setIsNewMonthModalOpen(true)}
-            className="btn-secondary-tactile px-2.5 py-1.5 rounded-lg text-xs font-bold text-terracotta flex items-center gap-1 cursor-pointer min-h-[36px]"
+            className="btn-secondary-tactile w-9 h-9 rounded-xl text-terracotta flex items-center justify-center cursor-pointer shrink-0 min-h-[44px] min-w-[44px]"
+            title="Criar Novo Módulo"
+            aria-label="Criar Novo Módulo"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Novo Módulo / Mês
+            <Plus className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Chips de Módulos */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {months.map((mod) => {
-            const isSelected = mod.month === currentMonthData.month;
-            const mTasks = tasks.filter((t) => t.month === mod.month);
-            const comp = mTasks.filter((t) => t.status === 'completed').length;
-            const tot = mTasks.length;
+        {/* Chips de Módulos com Scroll Horizontal e Indicador de Continuidade */}
+        <div className="relative">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none scroll-smooth">
+            {months.map((mod) => {
+              const isSelected = mod.month === currentMonthData.month;
+              const mTasks = tasks.filter((t) => t.month === mod.month);
+              const comp = mTasks.filter((t) => t.status === 'completed').length;
+              const tot = mTasks.length;
 
-            return (
-              <button
-                key={mod.month}
-                onClick={() => {
-                  setSelectedMonth(mod.month);
-                  if (isSelectionMode) setSelectedTaskIds([]);
-                }}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 cursor-pointer min-h-[40px] ${
-                  isSelected ? 'btn-tactile shadow-xs' : 'btn-secondary-tactile'
-                }`}
-              >
-                <span>{mod.title.split(':')[0] || `Mês ${mod.month}`}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-canvas text-coffee-muted'
+              return (
+                <button
+                  key={mod.month}
+                  onClick={() => {
+                    setSelectedMonth(mod.month);
+                    if (isSelectionMode) setSelectedTaskIds([]);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 cursor-pointer min-h-[44px] ${
+                    isSelected ? 'btn-tactile shadow-xs' : 'btn-secondary-tactile'
                   }`}
                 >
-                  {comp}/{tot}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{mod.title.split(':')[0] || `Mês ${mod.month}`}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-canvas text-coffee-muted'
+                    }`}
+                  >
+                    {comp}/{tot}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {/* Indicador sutil de que há mais abas à direita */}
+          <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-6 bg-gradient-to-l from-card to-transparent" />
         </div>
       </div>
 
       {/* =========================================================================
-          RESUMO ENXUTO DO MÊS ATUAL COM EDIÇÃO & DETALHES COMPLETOS
+          CABEÇALHO ENXUTO DO MÊS ATUAL (STICKY AO ROLAR A LISTA)
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-3.5">
-        {/* LINHA 1: TÍTULO COMPLETO (quebrando em até 2 linhas) + BOTÃO EDITAR */}
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-coffee leading-snug line-clamp-2">
+      <div className="sticky top-14 sm:top-16 z-20 bg-card/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs space-y-2.5">
+        {/* LINHA 1: TÍTULO DO MÓDULO + SEMANAS + TOGGLE DETALHES */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <h2 className="text-base sm:text-lg font-black text-coffee leading-tight truncate">
               {currentMonthData.title}
             </h2>
             {currentMonthData.weeks && (
@@ -489,102 +515,56 @@ export function TrilhaEstudos({
             )}
           </div>
 
-          <button
-            onClick={() => setEditingMonthData({ ...currentMonthData })}
-            className="btn-secondary-tactile p-2 rounded-xl text-coffee-muted hover:text-coffee cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
-            title="Editar detalhes ou excluir este módulo"
-            aria-label="Editar detalhes do módulo"
-          >
-            <Edit3 className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* LINHA 2: SUBTÍTULO, SEMANAS, FOCO E MARCO EM LARGURA TOTAL */}
-        <div className="w-full space-y-1.5 text-xs">
-          {currentMonthData.subtitle && (
-            <p className="font-semibold text-coffee-muted leading-relaxed">
-              {currentMonthData.subtitle}
-            </p>
-          )}
-
-          {currentMonthData.focus && (
-            <p className="text-coffee/90 leading-relaxed">
-              <strong className="text-coffee font-bold">Foco:</strong> {currentMonthData.focus}
-            </p>
-          )}
-
-          {currentMonthData.milestone && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl font-medium text-amber-950 mt-1">
-              <Target className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-              <span className="leading-snug">
-                <strong className="text-amber-900 font-bold">Marco:</strong> {currentMonthData.milestone}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* LINHA 3: BOTÕES (Selecionar, Já Estudado, Nova Aula) EM GRID DE 3 COLUNAS */}
-        <div className="w-full pt-1">
-          <div className="grid grid-cols-3 gap-2">
-            {/* Botão 1: Selecionar */}
+          {/* Toggle de Detalhes do Módulo (recolhido por padrão) */}
+          {(currentMonthData.subtitle || currentMonthData.focus || currentMonthData.milestone) && (
             <button
               type="button"
-              onClick={() => {
-                setIsSelectionMode(!isSelectionMode);
-                setSelectedTaskIds([]);
-              }}
-              className={`btn-secondary-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] text-center ${
-                isSelectionMode
-                  ? '!bg-terracotta/15 !text-terracotta !border-terracotta/40 font-extrabold'
-                  : ''
-              }`}
-              title="Ativar seleção múltipla de aulas"
+              onClick={() => setIsDetailsOpen(!isDetailsOpen)}
+              className="btn-secondary-tactile px-2.5 py-1 rounded-xl text-[11px] font-bold text-coffee-muted hover:text-coffee flex items-center gap-1 cursor-pointer shrink-0 min-h-[38px]"
+              title={isDetailsOpen ? 'Recolher detalhes do módulo' : 'Ver descrição, foco e marco'}
+              aria-expanded={isDetailsOpen}
             >
-              <CheckSquare className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{isSelectionMode ? 'Sair' : 'Selecionar'}</span>
+              <Info className="w-3.5 h-3.5 text-terracotta" />
+              <span className="hidden xs:inline">Detalhes</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  isDetailsOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
-
-            {/* Botão 2: Já Estudado / Desmarcar */}
-            {onBatchCompleteMonth && (
-              <button
-                type="button"
-                onClick={() => onBatchCompleteMonth(currentMonthData.month, completedCount < totalCount)}
-                className="btn-secondary-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer min-h-[44px] text-center"
-                title={
-                  completedCount === totalCount
-                    ? 'Reverter aulas deste módulo para pendente'
-                    : 'Marcar todas as aulas deste mês como já estudadas antes do app'
-                }
-              >
-                {completedCount === totalCount ? (
-                  <>
-                    <RotateCcw className="w-3.5 h-3.5 text-coffee-muted shrink-0" />
-                    <span className="truncate">Desmarcar</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="truncate">Já Estudado</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {/* Botão 3: Nova Aula */}
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="btn-tactile px-2 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] cursor-pointer text-center"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Nova Aula</span>
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* Barra de Progresso Enxuta */}
-        <div className="space-y-1.5 pt-1">
+        {/* BLOCO RECOLHIDO: DETALHES DO MÓDULO (EXPANDE AO TOCAR) */}
+        {isDetailsOpen && (
+          <div className="w-full space-y-1.5 text-xs bg-canvas/80 p-3 rounded-xl border border-surface-border/80 animate-in fade-in slide-in-from-top-1">
+            {currentMonthData.subtitle && (
+              <p className="font-semibold text-coffee-muted leading-relaxed">
+                {currentMonthData.subtitle}
+              </p>
+            )}
+
+            {currentMonthData.focus && (
+              <p className="text-coffee/90 leading-relaxed">
+                <strong className="text-coffee font-bold">Foco:</strong> {currentMonthData.focus}
+              </p>
+            )}
+
+            {currentMonthData.milestone && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl font-medium text-amber-950 mt-1">
+                <Target className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                <span className="leading-snug">
+                  <strong className="text-amber-900 font-bold">Marco:</strong> {currentMonthData.milestone}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* BARRA DE PROGRESSO ENXUTA */}
+        <div className="space-y-1">
           <div className="flex justify-between text-xs font-bold">
-            <span className="text-coffee-muted">Progresso do Módulo:</span>
+            <span className="text-coffee-muted font-medium">Progresso do Módulo:</span>
             <span className="font-mono text-terracotta">
               {monthPercent}% ({completedCount}/{totalCount} concluídas)
             </span>
@@ -596,6 +576,131 @@ export function TrilhaEstudos({
             />
           </div>
         </div>
+
+        {/* LINHA DE AÇÕES: NOVA AULA EM DESTAQUE + BUSCA + MENU ⋯ */}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          {/* Botão Nova Aula em Destaque (sem truncar) */}
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="btn-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Nova Aula</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            {/* Ícone de Busca que Expande */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(!isSearchOpen)}
+              className={`btn-secondary-tactile p-2 rounded-xl text-xs font-bold flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer ${
+                isSearchOpen || searchQuery
+                  ? '!border-terracotta !text-terracotta bg-terracotta/5'
+                  : 'text-coffee-muted hover:text-coffee'
+              }`}
+              title="Buscar aula ou tópico"
+              aria-label="Buscar aula ou tópico"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Menu "⋯" com Ações Secundárias */}
+            <div className="relative" ref={actionsMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
+                className="btn-secondary-tactile p-2 rounded-xl text-coffee font-bold flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer"
+                title="Mais opções do módulo"
+                aria-label="Mais opções do módulo"
+                aria-expanded={isActionsMenuOpen}
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </button>
+
+              {/* Popover Tátil do Menu ⋯ */}
+              {isActionsMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-card border border-surface-border rounded-2xl shadow-tactile p-1.5 z-50 animate-in fade-in slide-in-from-top-2 space-y-1">
+                  {/* Opção Selecionar (só se houver aulas) */}
+                  {totalCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        setIsSelectionMode(!isSelectionMode);
+                        setSelectedTaskIds([]);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-coffee hover:bg-canvas cursor-pointer min-h-[44px] text-left transition-colors"
+                    >
+                      <CheckSquare className="w-4 h-4 text-terracotta shrink-0" />
+                      <span>{isSelectionMode ? 'Sair do Modo Seleção' : 'Selecionar Aulas em Lote'}</span>
+                    </button>
+                  )}
+
+                  {/* Opção Já Estudado / Desmarcar (só se houver aulas) */}
+                  {onBatchCompleteMonth && totalCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        onBatchCompleteMonth(currentMonthData.month, completedCount < totalCount);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-coffee hover:bg-canvas cursor-pointer min-h-[44px] text-left transition-colors"
+                    >
+                      {completedCount === totalCount ? (
+                        <>
+                          <RotateCcw className="w-4 h-4 text-coffee-muted shrink-0" />
+                          <span>Desmarcar Mês Completo</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Marcar Mês como Estudado</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {/* Opção Editar Módulo */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      setEditingMonthData({ ...currentMonthData });
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-coffee hover:bg-canvas cursor-pointer min-h-[44px] text-left transition-colors"
+                  >
+                    <Edit3 className="w-4 h-4 text-coffee-muted shrink-0" />
+                    <span>Editar Detalhes do Módulo</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* CAMPO DE BUSCA (EXPANSÍVEL OU AUTOMÁTICO SE HOUVER 5+ AULAS) */}
+        {(isSearchOpen || searchQuery || totalCount >= 5) && (
+          <div className="relative pt-1 animate-in fade-in">
+            <Search className="w-4 h-4 text-coffee-faint absolute left-3 top-3.5 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Buscar aula ou tópico..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs text-coffee font-medium min-h-[40px]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-3 text-coffee-muted hover:text-coffee cursor-pointer p-0.5"
+                title="Limpar busca"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Barra de Ações em Lote quando modo de seleção estiver ativo */}
         {isSelectionMode && (
@@ -683,18 +788,6 @@ export function TrilhaEstudos({
             </div>
           </div>
         )}
-
-        {/* Campo de Busca Rápida */}
-        <div className="relative pt-1">
-          <Search className="w-4 h-4 text-coffee-faint absolute left-3 top-3.5 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Buscar aula ou tópico..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs text-coffee font-medium min-h-[40px]"
-          />
-        </div>
       </div>
 
       {/* =========================================================================
@@ -751,7 +844,9 @@ export function TrilhaEstudos({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          onToggleStatus(task.id, handleNextStatus(task.status));
+                          const nextSt = handleNextStatus(task.status);
+                          if (nextSt === 'completed') triggerHaptic(10);
+                          onToggleStatus(task.id, nextSt);
                         }}
                         className="flex-shrink-0 transition-transform active:scale-90 min-h-[44px] min-w-[44px] flex items-center justify-center -ml-2 cursor-pointer"
                         title="Mudar status"
@@ -810,7 +905,11 @@ export function TrilhaEstudos({
                   >
                     {!isSelectionMode && (
                       <span
-                        onClick={() => onToggleStatus(task.id, handleNextStatus(task.status))}
+                        onClick={() => {
+                          const nextSt = handleNextStatus(task.status);
+                          if (nextSt === 'completed') triggerHaptic(10);
+                          onToggleStatus(task.id, nextSt);
+                        }}
                         className={`hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold cursor-pointer transition-all ${
                           task.status === 'completed'
                             ? 'bg-emerald-700 text-white shadow-xs'

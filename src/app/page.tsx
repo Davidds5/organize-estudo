@@ -32,6 +32,7 @@ import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
+import { triggerHaptic } from '@/utils/haptics';
 
 export default function HomePage() {
   const router = useRouter();
@@ -324,6 +325,7 @@ export default function HomePage() {
   // HANDLERS DE HISTÓRICO COM PERSISTÊNCIA ONLINE & OTIMISTA
   // =========================================================================
   const handleSaveDayRecord = async (recordData: Omit<StudyDayRecord, 'id'>) => {
+    triggerHaptic(10);
     const tempId = `temp-${Date.now()}`;
     const newRecord: StudyDayRecord = {
       ...recordData,
@@ -463,6 +465,10 @@ export default function HomePage() {
   const handleToggleTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
     const target = state.tasks.find((t) => t.id === taskId);
     if (!target) return;
+
+    if (newStatus === 'completed') {
+      triggerHaptic(10);
+    }
 
     const updatedTask = {
       ...target,
@@ -1020,7 +1026,7 @@ export default function HomePage() {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 sm:pb-16">
+      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] sm:pb-16">
         {/* ABA 1: DASHBOARD (VISUAL LIMPO E MODERNO) */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">
@@ -1160,7 +1166,8 @@ export default function HomePage() {
       {!isRegisterModalOpen && currentTab !== 'timer' && (
         <button
           onClick={() => setIsRegisterModalOpen(true)}
-          className="sm:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] right-4 z-40 btn-tactile rounded-full w-12 h-12 shadow-tactile flex items-center justify-center cursor-pointer transition-all active:scale-95"
+          style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px) + 12px)' }}
+          className="sm:hidden fixed right-4 z-40 btn-tactile rounded-full w-12 h-12 shadow-tactile flex items-center justify-center cursor-pointer transition-all active:scale-95"
           title="Registrar Estudo"
           aria-label="Registrar Estudo"
         >

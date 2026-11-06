@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { triggerHaptic } from '@/utils/haptics';
 
 interface ModalRegistroDiaProps {
   isOpen: boolean;
@@ -43,6 +44,7 @@ export function ModalRegistroDia({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (hours <= 0) return;
+    triggerHaptic(10);
 
     const taskObj = tasks.find((t) => t.id === selectedTaskId);
     const finalTopic = topicInput.trim() || taskObj?.title || 'Estudo Focado';

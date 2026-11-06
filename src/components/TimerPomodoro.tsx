@@ -13,6 +13,7 @@ import {
   Settings2,
   CheckCircle2,
 } from 'lucide-react';
+import { triggerHaptic } from '@/utils/haptics';
 
 interface TimerPomodoroProps {
   tasks: StudyTask[];
@@ -85,6 +86,7 @@ export function TimerPomodoro({
           clearInterval(timerIntervalRef.current!);
           setIsRunning(false);
           playBeep();
+          triggerHaptic(15);
 
           if (mode === 'focus') {
             const newCycles = cyclesCompleted + 1;
@@ -158,6 +160,7 @@ export function TimerPomodoro({
 
   const handleManualFinishFocus = () => {
     if (mode !== 'focus') return;
+    triggerHaptic(15);
     setIsRunning(false);
     const newCycles = cyclesCompleted + 1;
     setCyclesCompleted(newCycles);
