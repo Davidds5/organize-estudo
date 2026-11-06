@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -26,6 +26,8 @@ interface ModoFocoFullscreenProps {
   mode: PomodoroMode;
   timeFormatted: string;
   progressPercent: number;
+  secondsRemaining?: number;
+  totalSeconds?: number;
   isRunning: boolean;
   cyclesCompleted: number;
   focusMin: number;
@@ -47,6 +49,7 @@ export function ModoFocoFullscreen({
   mode,
   timeFormatted,
   progressPercent,
+  secondsRemaining,
   isRunning,
   cyclesCompleted,
   focusMin,
@@ -68,7 +71,41 @@ export function ModoFocoFullscreen({
   const wakeLockRef = useRef<any>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Monitora orientação em tempo real via matchMedia sem afetar o timer
+  // Ângulo contínuo do ponteiro de segundos do relógio (varredura suave em 60fps)
+  const [secondAngle, setSecondAngle] = useState(0);
+  const animFrameRef = useRef<number | null>(null);
+
+  // Animação contínua e suave do ponteiro de segundos (como relógio mecânico/automático)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (!isRunning) {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      // Quando pausado, alinha o ponteiro com o segundo atual restante
+      if (typeof secondsRemaining === 'number') {
+        const secInMin = (60 - (secondsRemaining % 60)) % 60;
+        setSecondAngle(secInMin * 6);
+      }
+      return;
+    }
+
+    const updateHand = () => {
+      const now = Date.now();
+      // 60.000ms = 1 volta completa (360 graus)
+      // Produz uma varredura fluida a 60/120fps sem desvio de sincronia
+      const angle = ((now % 60000) / 60000) * 360;
+      setSecondAngle(angle);
+      animFrameRef.current = requestAnimationFrame(updateHand);
+    };
+
+    animFrameRef.current = requestAnimationFrame(updateHand);
+
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, [isOpen, isRunning, secondsRemaining]);
+
+  // Monitora orientação em tempo real via matchMedia sem travar nada
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mql = window.matchMedia('(orientation: landscape)');
@@ -150,7 +187,7 @@ export function ModoFocoFullscreen({
     }
   }, [isOpen]);
 
-  // Fullscreen API nativo com fallback suave para overlay (sem travar orientação)
+  // Fullscreen API nativo com fallback suave para overlay
   useEffect(() => {
     if (isOpen) {
       try {
@@ -159,9 +196,7 @@ export function ModoFocoFullscreen({
             containerRef.current.requestFullscreen ||
             (containerRef.current as any).webkitRequestFullscreen;
           if (req) {
-            req.call(containerRef.current).catch(() => {
-              // Fallback para overlay fixed normal no iOS
-            });
+            req.call(containerRef.current).catch(() => {});
           }
         }
       } catch {
@@ -176,7 +211,6 @@ export function ModoFocoFullscreen({
           // Silêncio
         }
       }
-      // Libera orientação da tela ao sair do modo foco
       try {
         if (typeof window !== 'undefined' && screen.orientation && 'unlock' in screen.orientation) {
           (screen.orientation as any).unlock?.();
@@ -197,7 +231,7 @@ export function ModoFocoFullscreen({
     };
   }, [isOpen]);
 
-  // Timer de inatividade de 5s para esmaecer controles
+  // Timer de inatividade: esmaece controles após 3s para deixar SÓ O CRONÔMETRO na tela
   const resetInactivityTimer = useCallback(() => {
     setControlsVisible(true);
     if (inactivityTimerRef.current) {
@@ -207,7 +241,7 @@ export function ModoFocoFullscreen({
     if (isRunning) {
       inactivityTimerRef.current = setTimeout(() => {
         setControlsVisible(false);
-      }, 5000);
+      }, 3000);
     }
   }, [isRunning]);
 
@@ -247,6 +281,38 @@ export function ModoFocoFullscreen({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isRunning, onClose, onStart, onPause, resetInactivityTimer]);
 
+  // Geração dos 60 marcadores (tiques) ao redor do mostrador do relógio
+  const dialTicks = useMemo(() => {
+    const ticks = [];
+    const center = 180;
+    const rOut = 158;
+    const count = 60;
+
+    for (let i = 0; i < count; i++) {
+      const isMajor = i % 5 === 0;
+      const length = isMajor ? 13 : 7;
+      const rIn = rOut - length;
+      const angleDeg = i * 6 - 90;
+      const angleRad = (angleDeg * Math.PI) / 180;
+
+      const x1 = center + rIn * Math.cos(angleRad);
+      const y1 = center + rIn * Math.sin(angleRad);
+      const x2 = center + rOut * Math.cos(angleRad);
+      const y2 = center + rOut * Math.sin(angleRad);
+
+      ticks.push({
+        index: i,
+        isMajor,
+        x1,
+        y1,
+        x2,
+        y2,
+        angleDeg: i * 6,
+      });
+    }
+    return ticks;
+  }, []);
+
   if (!isOpen) return null;
 
   // Background style
@@ -269,11 +335,17 @@ export function ModoFocoFullscreen({
     }
   }
 
-  // Raio do anel circular de progresso
-  const circleRadius = 140;
-  const strokeWidth = 8;
+  // Raio do anel de progresso Pomodoro
+  const circleRadius = 138;
+  const strokeWidth = 7;
   const circumference = 2 * Math.PI * circleRadius;
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
+
+  // Coordenadas da cabeça luminosa que percorre a ponta do progresso
+  const progressAngleDeg = (progressPercent / 100) * 360 - 90;
+  const progressAngleRad = (progressAngleDeg * Math.PI) / 180;
+  const headX = 180 + circleRadius * Math.cos(progressAngleRad);
+  const headY = 180 + circleRadius * Math.sin(progressAngleRad);
 
   return (
     <div
@@ -281,15 +353,17 @@ export function ModoFocoFullscreen({
       onMouseMove={resetInactivityTimer}
       onTouchStart={resetInactivityTimer}
       onClick={() => {
-        if (!controlsVisible) setControlsVisible(true);
+        if (!controlsVisible) {
+          setControlsVisible(true);
+        }
       }}
       data-orientation={isLandscape ? 'landscape' : 'portrait'}
-      className={`fixed inset-0 z-[100] min-h-[100dvh] h-[100dvh] select-none flex flex-col justify-between motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
+      className={`fixed inset-0 z-[100] min-h-[100dvh] h-[100dvh] w-screen select-none flex flex-col items-center justify-center motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
         isOled ? 'bg-[#050403] text-white' : 'bg-[#F6F4F0] text-coffee'
       }`}
       style={bgInlineStyle}
     >
-      {/* Camada de Overlay com Desfoque e Contraste Mínimo de 4.5:1 */}
+      {/* Camada de Overlay de Fundo */}
       {!isOled && (
         <div
           className={`absolute inset-0 pointer-events-none transition-all duration-300 ${
@@ -304,18 +378,20 @@ export function ModoFocoFullscreen({
       )}
 
       {/* =====================================================================
-          1. CABEÇALHO (MODO RETRATO)
+          1. HUD SUPERIOR FLUTUANTE (Auto-esmaece para deixar SÓ O RELÓGIO)
           ===================================================================== */}
       <header
-        className={`landscape:hidden relative z-10 w-full px-4 sm:px-8 pt-4 sm:pt-6 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`fixed top-0 left-0 right-0 z-30 px-4 sm:px-8 pt-3 sm:pt-4 transition-all duration-500 pointer-events-auto ${
+          controlsVisible
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 -translate-y-4 pointer-events-none'
         }`}
       >
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           {/* Badge de Modo */}
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition-all ${
                 mode === 'focus'
                   ? 'bg-terracotta text-white'
                   : mode === 'shortBreak'
@@ -325,12 +401,12 @@ export function ModoFocoFullscreen({
             >
               {mode === 'focus' ? (
                 <>
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   <span>Foco ({focusMin}m)</span>
                 </>
               ) : (
                 <>
-                  <Coffee className="w-4 h-4" />
+                  <Coffee className="w-3.5 h-3.5" />
                   <span>Descanso</span>
                 </>
               )}
@@ -339,7 +415,7 @@ export function ModoFocoFullscreen({
             {/* Nome da aula em foco */}
             {mode === 'focus' && selectedTaskTitle && (
               <span
-                className={`text-xs sm:text-sm font-semibold truncate max-w-[180px] sm:max-w-xs md:max-w-md ${
+                className={`text-xs sm:text-sm font-semibold truncate max-w-[160px] sm:max-w-xs md:max-w-md ${
                   isOled ? 'text-white/80' : 'text-coffee-muted'
                 }`}
                 title={selectedTaskTitle}
@@ -349,12 +425,16 @@ export function ModoFocoFullscreen({
             )}
           </div>
 
-          {/* Controles do Topo (Som, OLED, Fechar/Sair) */}
+          {/* Botões do Topo (Som, OLED, Fechar/Sair) */}
           <div className="flex items-center gap-2 shrink-0">
             {/* Toggle Som */}
             <button
-              onClick={onToggleSound}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSound();
+                resetInactivityTimer();
+              }}
+              className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[42px] min-w-[42px] flex items-center justify-center cursor-pointer ${
                 isOled
                   ? 'bg-white/10 hover:bg-white/20 text-white'
                   : 'btn-secondary-tactile text-coffee'
@@ -369,24 +449,31 @@ export function ModoFocoFullscreen({
               )}
             </button>
 
-            {/* Toggle Modo OLED / Noturno */}
+            {/* Toggle OLED */}
             <button
-              onClick={onToggleOled}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleOled();
+                resetInactivityTimer();
+              }}
+              className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[42px] min-w-[42px] flex items-center justify-center cursor-pointer ${
                 isOled
                   ? 'bg-white/10 hover:bg-white/20 text-amber-300'
                   : 'btn-secondary-tactile text-coffee'
               }`}
-              title={isOled ? 'Desativar modo OLED' : 'Ativar modo OLED (economiza bateria)'}
+              title={isOled ? 'Desativar modo OLED' : 'Ativar modo OLED'}
               aria-label="Alternar Modo OLED"
             >
               {isOled ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* Botão Sair / Minimizar Tela Cheia */}
+            {/* Botão Sair */}
             <button
-              onClick={onClose}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }}
+              className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[42px] min-w-[42px] flex items-center justify-center cursor-pointer ${
                 isOled
                   ? 'bg-terracotta text-white hover:bg-terracotta/90'
                   : 'btn-secondary-tactile text-coffee'
@@ -395,207 +482,289 @@ export function ModoFocoFullscreen({
               aria-label="Sair da tela cheia"
             >
               <Minimize2 className="w-4 h-4" />
-              <span className="hidden sm:inline ml-1.5 text-xs">Sair (Esc)</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* =====================================================================
-          2. CORPO PRINCIPAL
-          - Em Retrato: Timer centralizado verticalmente
-          - Em Paisagem: 2 Colunas (Timer à esquerda, Controles à direita)
+          2. HERÓI CENTRAL: O RELÓGIO ANIMADO (100% CENTRALIZADO)
+          Em Paisagem e Retrato, o cronômetro fica no centro absoluto da tela!
           ===================================================================== */}
-      <main className="relative z-10 flex-1 flex flex-col landscape:flex-row items-center justify-center landscape:justify-around px-4 sm:px-8 py-2 sm:py-6 overflow-hidden">
-        {/* COLUNA ESQUERDA (TIMER + ANEL DE PROGRESSO + FRASE) */}
-        <div className="relative flex flex-col items-center justify-center max-w-full">
-          {/* Anel SVG de Progresso */}
-          <div className="relative flex items-center justify-center">
-            <svg
-              className="w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] md:w-[420px] md:h-[420px] landscape:w-[220px] landscape:h-[220px] sm:landscape:w-[260px] sm:landscape:h-[260px] transform -rotate-90 pointer-events-none"
-              viewBox="0 0 320 320"
-            >
-              {/* Trilha de fundo */}
-              <circle
-                cx="160"
-                cy="160"
-                r={circleRadius}
-                fill="none"
-                stroke={isOled ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
-                strokeWidth={strokeWidth}
-              />
-              {/* Trilha preenchida com gradiente tátil */}
-              <circle
-                cx="160"
-                cy="160"
-                r={circleRadius}
-                fill="none"
-                stroke={
-                  mode === 'focus'
-                    ? isOled
-                      ? '#E66E28'
-                      : '#C85A17'
-                    : mode === 'shortBreak'
-                    ? '#059669'
-                    : '#8E3608'
-                }
-                strokeWidth={strokeWidth}
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                className="transition-all duration-500 ease-out"
-              />
-            </svg>
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full px-4 overflow-hidden">
+        {/* Mostrador Redondo do Relógio com Animação de Varredura */}
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isRunning) onPause();
+            else onStart();
+            resetInactivityTimer();
+          }}
+          className="relative flex items-center justify-center cursor-pointer select-none group active:scale-[0.98] transition-transform duration-150"
+          title={isRunning ? 'Clique no relógio para pausar' : 'Clique no relógio para iniciar'}
+        >
+          {/* SVG com o Mostrador Completo do Relógio */}
+          <svg
+            className="w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] md:w-[420px] md:h-[420px] landscape:w-[260px] landscape:h-[260px] sm:landscape:w-[320px] sm:landscape:h-[320px] md:landscape:w-[360px] md:landscape:h-[360px] pointer-events-none drop-shadow-lg"
+            viewBox="0 0 360 360"
+          >
+            <defs>
+              {/* Gradiente do Anel de Progresso Pomodoro */}
+              <linearGradient id="clockProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color={mode === 'focus' ? '#FFAE34' : '#34D399'} />
+                <stop offset="60%" stop-color={mode === 'focus' ? '#E26820' : '#10B981'} />
+                <stop offset="100%" stop-color={mode === 'focus' ? '#C85A17' : '#047857'} />
+              </linearGradient>
 
-            {/* Display de Tempo Central Gigante */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3">
-              <div
-                className={`font-black font-mono tabular-nums tracking-tighter leading-none ${
+              {/* Sombra de Brilho Suave do Relógio */}
+              <filter id="clockGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#FFAE34" flood-opacity="0.45" />
+              </filter>
+            </defs>
+
+            {/* Aro Externo Metálico/Tátil do Relógio */}
+            <circle
+              cx="180"
+              cy="180"
+              r="170"
+              fill={isOled ? '#0A0705' : '#FFFFFF'}
+              stroke={isOled ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)'}
+              strokeWidth="2"
+              className="transition-colors duration-500"
+            />
+
+            {/* Fundo interno do mostrador */}
+            <circle
+              cx="180"
+              cy="180"
+              r="158"
+              fill={isOled ? '#050403' : '#FAF8F5'}
+              stroke={isOled ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'}
+              strokeWidth="1"
+            />
+
+            {/* 60 Marcadores (Tiques) do Relógio */}
+            <g className="transition-opacity duration-300">
+              {dialTicks.map((tick) => {
+                const isPassed = (tick.angleDeg / 360) * 100 <= progressPercent;
+                return (
+                  <line
+                    key={tick.index}
+                    x1={tick.x1}
+                    y1={tick.y1}
+                    x2={tick.x2}
+                    y2={tick.y2}
+                    stroke={
+                      isPassed
+                        ? mode === 'focus'
+                          ? '#FFAE34'
+                          : '#10B981'
+                        : isOled
+                        ? tick.isMajor
+                          ? 'rgba(255, 255, 255, 0.35)'
+                          : 'rgba(255, 255, 255, 0.12)'
+                        : tick.isMajor
+                        ? 'rgba(40, 20, 10, 0.35)'
+                        : 'rgba(40, 20, 10, 0.12)'
+                    }
+                    strokeWidth={tick.isMajor ? 2.6 : 1.2}
+                    strokeLinecap="round"
+                    className="transition-colors duration-300"
+                  />
+                );
+              })}
+            </g>
+
+            {/* Trilha do Anel de Progresso Pomodoro */}
+            <circle
+              cx="180"
+              cy="180"
+              r={circleRadius}
+              fill="none"
+              stroke={isOled ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
+              strokeWidth={strokeWidth}
+            />
+
+            {/* Arco Preenchido de Progresso */}
+            <circle
+              cx="180"
+              cy="180"
+              r={circleRadius}
+              fill="none"
+              stroke="url(#clockProgressGrad)"
+              strokeWidth={strokeWidth}
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              transform="rotate(-90 180 180)"
+              className="transition-all duration-500 ease-out"
+            />
+
+            {/* Cabeça Luminosa na ponta do arco de progresso */}
+            {progressPercent > 0 && (
+              <circle
+                cx={headX}
+                cy={headY}
+                r="5.5"
+                fill={mode === 'focus' ? '#FFAE34' : '#34D399'}
+                stroke="#FFFFFF"
+                strokeWidth="2"
+                filter="url(#clockGlow)"
+              />
+            )}
+
+            {/* ===============================================================
+                PONTEIRO DE SEGUNDOS DO RELÓGIO COM VARREDURA CONTÍNUA
+                Gira como um relógio de verdade ("passando como se fosse um relógio")
+                =============================================================== */}
+            <g
+              transform={`rotate(${secondAngle} 180 180)`}
+              style={{ filter: 'drop-shadow(0px 2px 5px rgba(0,0,0,0.4))' }}
+            >
+              {/* Agulha principal de segundos (aponta para a marca) */}
+              <line
+                x1="180"
+                y1="180"
+                x2="180"
+                y2="44"
+                stroke={mode === 'focus' ? (isOled ? '#FF7A29' : '#C85A17') : '#059669'}
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              {/* Ponta da agulha com cor de contraste */}
+              <circle
+                cx="180"
+                cy="46"
+                r="3.5"
+                fill={mode === 'focus' ? '#FFAE34' : '#34D399'}
+              />
+
+              {/* Contrapeso traseiro da agulha */}
+              <line
+                x1="180"
+                y1="180"
+                x2="180"
+                y2="206"
+                stroke={mode === 'focus' ? (isOled ? '#E26820' : '#8E3608') : '#047857'}
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+              <circle
+                cx="180"
+                cy="206"
+                r="5"
+                fill={mode === 'focus' ? (isOled ? '#FFAE34' : '#C85A17') : '#10B981'}
+              />
+
+              {/* Pivô / Rebite Central do Relógio */}
+              <circle
+                cx="180"
+                cy="180"
+                r="7"
+                fill={isOled ? '#24140D' : '#FAF8F5'}
+                stroke={mode === 'focus' ? '#C85A17' : '#059669'}
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="180"
+                cy="180"
+                r="2.5"
+                fill={mode === 'focus' ? '#FFAE34' : '#10B981'}
+              />
+            </g>
+          </svg>
+
+          {/* Números Tabulares Gigantes no Centro do Mostrador */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3 pointer-events-none">
+            <div
+              className={`font-black font-mono tabular-nums tracking-tighter leading-none select-none transition-transform duration-150 ${
+                isOled
+                  ? mode === 'focus'
+                    ? 'text-white drop-shadow-[0_4px_24px_rgba(255,174,52,0.2)]'
+                    : 'text-emerald-400'
+                  : mode === 'focus'
+                  ? 'text-[#1F140E]'
+                  : mode === 'shortBreak'
+                  ? 'text-emerald-800'
+                  : 'text-[#8E3608]'
+              }`}
+              style={{
+                fontSize: 'clamp(3rem, 11vmin, 5.8rem)',
+              }}
+            >
+              {timeFormatted}
+            </div>
+
+            {/* Rótulo e Porcentagem */}
+            <div className="mt-1 flex items-center gap-1.5 font-mono text-[10px] sm:text-xs font-bold tracking-wider">
+              <span
+                className={`px-2 py-0.5 rounded-full ${
                   isOled
                     ? mode === 'focus'
-                      ? 'text-white'
-                      : 'text-emerald-400'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-emerald-500/20 text-emerald-300'
                     : mode === 'focus'
-                    ? 'text-[#1F140E]'
-                    : mode === 'shortBreak'
-                    ? 'text-emerald-800'
-                    : 'text-[#8E3608]'
-                }`}
-                style={{
-                  fontSize: 'clamp(3.4rem, 13vw, 7.5rem)',
-                }}
-              >
-                {timeFormatted}
-              </div>
-
-              {/* Rótulo do Progresso */}
-              <span
-                className={`mt-1.5 sm:mt-2 font-mono text-[11px] sm:text-xs font-bold tracking-wider ${
-                  isOled ? 'text-white/60' : 'text-coffee-muted'
+                    ? 'bg-terracotta/15 text-terracotta'
+                    : 'bg-emerald-700/15 text-emerald-800'
                 }`}
               >
                 {progressPercent}% CONCLUÍDO
               </span>
+              {isRunning && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
+              )}
             </div>
           </div>
-
-          {/* Frase Motivacional Segura (Texto Puro) */}
-          {prefs.motivationalQuote && (
-            <p
-              className={`mt-3 sm:mt-5 text-xs sm:text-sm font-medium tracking-wide text-center max-w-sm px-4 transition-opacity duration-300 ${
-                isOled ? 'text-white/70' : 'text-coffee-muted'
-              } ${controlsVisible ? 'opacity-100' : 'opacity-40'}`}
-            >
-              “{prefs.motivationalQuote}”
-            </p>
-          )}
-
-          {/* Alerta de Wake Lock não suportado (se aplicável) */}
-          {!wakeLockSupported && controlsVisible && (
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-amber-500 font-semibold">
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Dica: mantenha a tela ligada para não perder o ritmo.</span>
-            </div>
-          )}
         </div>
 
-        {/* =====================================================================
-            COLUNA DIREITA EM PAISAGEM (CONTROLES + STATUS + AÇÕES)
-            Aparece apenas quando a orientação for paisagem (landscape)
-            ===================================================================== */}
-        <div
-          className={`hidden landscape:flex flex-col justify-between w-full max-w-sm pl-6 py-2 transition-opacity duration-300 ${
-            controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          {/* Topo da coluna direita */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold shadow-xs ${
-                  mode === 'focus'
-                    ? 'bg-terracotta text-white'
-                    : mode === 'shortBreak'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#8E3608] text-white'
-                }`}
-              >
-                {mode === 'focus' ? (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Foco ({focusMin}m)</span>
-                  </>
-                ) : (
-                  <>
-                    <Coffee className="w-3.5 h-3.5" />
-                    <span>Descanso</span>
-                  </>
-                )}
-              </span>
+        {/* Dica discreta ao usuário quando os controles estão ocultos */}
+        {!controlsVisible && (
+          <p
+            className={`mt-3 text-[11px] font-medium tracking-wide text-center transition-opacity duration-500 animate-pulse ${
+              isOled ? 'text-white/40' : 'text-coffee-muted/60'
+            }`}
+          >
+            Toque na tela para abrir os controles
+          </p>
+        )}
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={onToggleSound}
-                  className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
-                    isOled
-                      ? 'bg-white/10 hover:bg-white/20 text-white'
-                      : 'btn-secondary-tactile text-coffee'
-                  }`}
-                  title={prefs.soundEnabled ? 'Silenciar tique' : 'Ativar som'}
-                  aria-label="Controle de Som do Pomodoro"
-                >
-                  {prefs.soundEnabled && prefs.soundType !== 'silence' ? (
-                    <Volume2 className="w-4 h-4" />
-                  ) : (
-                    <VolumeX className="w-4 h-4 opacity-60" />
-                  )}
-                </button>
-
-                <button
-                  onClick={onToggleOled}
-                  className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
-                    isOled
-                      ? 'bg-white/10 hover:bg-white/20 text-amber-300'
-                      : 'btn-secondary-tactile text-coffee'
-                  }`}
-                  title={isOled ? 'Desativar modo OLED' : 'Ativar modo OLED'}
-                  aria-label="Alternar Modo OLED"
-                >
-                  {isOled ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </button>
-
-                <button
-                  onClick={onClose}
-                  className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
-                    isOled
-                      ? 'bg-terracotta text-white hover:bg-terracotta/90'
-                      : 'btn-secondary-tactile text-coffee'
-                  }`}
-                  title="Sair do Modo Foco (Esc)"
-                  aria-label="Sair da tela cheia"
-                >
-                  <Minimize2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {mode === 'focus' && selectedTaskTitle && (
-              <p
-                className={`text-xs font-semibold truncate ${
-                  isOled ? 'text-white/80' : 'text-coffee-muted'
-                }`}
-              >
-                Aula: {selectedTaskTitle}
-              </p>
-            )}
+        {/* Alerta de Wake Lock não suportado (se aplicável) */}
+        {!wakeLockSupported && controlsVisible && (
+          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-amber-500 font-semibold">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Dica: mantenha a tela ligada para não perder o ritmo.</span>
           </div>
+        )}
+      </main>
 
-          {/* Botões de Ação na Coluna Direita Paisagem */}
-          <div className="space-y-2 py-3">
+      {/* =====================================================================
+          3. HUD INFERIOR FLUTUANTE (Auto-esmaece para deixar SÓ O RELÓGIO)
+          ===================================================================== */}
+      <footer
+        className={`fixed bottom-0 left-0 right-0 z-30 px-4 sm:px-8 pb-3 sm:pb-5 transition-all duration-500 pointer-events-auto ${
+          controlsVisible
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 translate-y-4 pointer-events-none'
+        }`}
+      >
+        <div className="max-w-md mx-auto flex flex-col items-center gap-2">
+          {/* Barra Flutuante de Ações Táteis */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full p-2 rounded-2xl backdrop-blur-md flex items-center justify-between gap-1.5 sm:gap-2 shadow-tactile border ${
+              isOled
+                ? 'bg-[#140D08]/90 border-white/10'
+                : 'bg-white/95 border-[#E6E2DC]'
+            }`}
+          >
+            {/* Botão Iniciar / Pausar Principal */}
             {!isRunning ? (
               <button
-                onClick={onStart}
-                className={`w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 min-h-[48px] shadow-tactile active:scale-98 transition-all cursor-pointer ${
+                onClick={() => {
+                  onStart();
+                  resetInactivityTimer();
+                }}
+                className={`flex-1 py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer active:scale-98 transition-all ${
                   mode === 'focus'
                     ? 'btn-tactile text-white'
                     : 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -606,166 +775,81 @@ export function ModoFocoFullscreen({
               </button>
             ) : (
               <button
-                onClick={onPause}
-                className="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 min-h-[48px] bg-[#8E3608] text-white shadow-tactile active:scale-98 transition-all cursor-pointer"
+                onClick={() => {
+                  onPause();
+                  resetInactivityTimer();
+                }}
+                className="flex-1 py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 min-h-[44px] bg-[#8E3608] text-white shadow-tactile active:scale-98 transition-all cursor-pointer"
               >
                 <Pause className="w-4 h-4 fill-current" />
-                <span>Pausar (Espaço)</span>
+                <span>Pausar</span>
               </button>
             )}
 
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                onClick={onReset}
-                className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all ${
-                  isOled
-                    ? 'bg-white/10 hover:bg-white/20 text-white'
-                    : 'btn-secondary-tactile text-coffee'
-                }`}
-                title="Reiniciar"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Reset</span>
-              </button>
+            {/* Reiniciar */}
+            <button
+              onClick={() => {
+                onReset();
+                resetInactivityTimer();
+              }}
+              className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] cursor-pointer transition-all ${
+                isOled
+                  ? 'bg-white/10 hover:bg-white/20 text-white'
+                  : 'btn-secondary-tactile text-coffee'
+              }`}
+              title="Reiniciar timer"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
 
-              <button
-                onClick={onSkip}
-                className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all ${
-                  isOled
-                    ? 'bg-white/10 hover:bg-white/20 text-white'
-                    : 'btn-secondary-tactile text-coffee'
-                }`}
-                title="Pular"
-              >
-                <FastForward className="w-3.5 h-3.5 shrink-0" />
-                <span>Pular</span>
-              </button>
+            {/* Pular */}
+            <button
+              onClick={() => {
+                onSkip();
+                resetInactivityTimer();
+              }}
+              className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] cursor-pointer transition-all ${
+                isOled
+                  ? 'bg-white/10 hover:bg-white/20 text-white'
+                  : 'btn-secondary-tactile text-coffee'
+              }`}
+              title="Pular para próximo modo"
+            >
+              <FastForward className="w-4 h-4" />
+            </button>
 
-              {mode === 'focus' ? (
-                <button
-                  onClick={onFinishFocus}
-                  className="p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white active:scale-98 cursor-pointer shadow-xs"
-                  title="Concluir"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Concluir</span>
-                </button>
-              ) : (
-                <div />
-              )}
-            </div>
+            {/* Concluir (se foco) */}
+            {mode === 'focus' && (
+              <button
+                onClick={() => {
+                  onFinishFocus();
+                  resetInactivityTimer();
+                }}
+                className="p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] bg-emerald-600 hover:bg-emerald-700 text-white active:scale-98 cursor-pointer shadow-xs"
+                title="Concluir bloco agora e registrar"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          {/* Ciclos na Coluna Direita Paisagem */}
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
-            <span className={`font-bold ${isOled ? 'text-white/80' : 'text-coffee'}`}>
+          {/* Ciclos e Frase Motivacional no Rodapé dos Controles */}
+          <div className="flex items-center justify-between w-full px-2 text-[11px] font-bold">
+            <span className={isOled ? 'text-white/70' : 'text-coffee-muted'}>
               Ciclos: {cyclesCompleted} 🍅
             </span>
-            <span className="font-mono font-bold text-terracotta">
-              {((cyclesCompleted * focusMin) / 60).toFixed(1)}h estudadas
-            </span>
-          </div>
-        </div>
-      </main>
-
-      {/* =====================================================================
-          3. RODAPÉ (MODO RETRATO)
-          Esmaece após 5s de inatividade enquanto o timer roda
-          ===================================================================== */}
-      <footer
-        className={`landscape:hidden relative z-10 w-full px-4 sm:px-8 pb-6 sm:pb-8 pt-2 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        <div className="max-w-xl mx-auto space-y-4">
-          {/* Botões de Ação Táteis */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full">
-            {/* Iniciar / Pausar Principal */}
-            {!isRunning ? (
-              <button
-                onClick={onStart}
-                className={`w-full sm:flex-1 py-4 px-6 rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 min-h-[52px] shadow-tactile active:scale-98 transition-all cursor-pointer ${
-                  mode === 'focus'
-                    ? 'btn-tactile text-white'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+            {prefs.motivationalQuote && (
+              <span
+                className={`truncate max-w-[200px] sm:max-w-xs font-medium italic ${
+                  isOled ? 'text-white/60' : 'text-coffee-muted'
                 }`}
+                title={prefs.motivationalQuote}
               >
-                <Play className="w-5 h-5 fill-current" />
-                <span>{mode === 'focus' ? 'Iniciar Foco' : 'Iniciar Descanso'}</span>
-              </button>
-            ) : (
-              <button
-                onClick={onPause}
-                className="w-full sm:flex-1 py-4 px-6 rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 min-h-[52px] bg-[#8E3608] text-white shadow-tactile active:scale-98 transition-all cursor-pointer"
-              >
-                <Pause className="w-5 h-5 fill-current" />
-                <span>Pausar (Espaço)</span>
-              </button>
-            )}
-
-            {/* Ações Secundárias */}
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                onClick={onReset}
-                className={`flex-1 sm:flex-none px-4 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[48px] min-w-[48px] cursor-pointer transition-all ${
-                  isOled
-                    ? 'bg-white/10 hover:bg-white/20 text-white'
-                    : 'btn-secondary-tactile text-coffee'
-                }`}
-                title="Reiniciar timer"
-              >
-                <RotateCcw className="w-4 h-4 shrink-0" />
-                <span className="sm:hidden">Reiniciar</span>
-              </button>
-
-              <button
-                onClick={onSkip}
-                className={`flex-1 sm:flex-none px-4 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[48px] min-w-[48px] cursor-pointer transition-all ${
-                  isOled
-                    ? 'bg-white/10 hover:bg-white/20 text-white'
-                    : 'btn-secondary-tactile text-coffee'
-                }`}
-                title="Pular para próximo modo"
-              >
-                <FastForward className="w-4 h-4 shrink-0" />
-                <span className="sm:hidden">Pular</span>
-              </button>
-
-              {mode === 'focus' && (
-                <button
-                  onClick={onFinishFocus}
-                  className="flex-1 sm:flex-none px-4 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white active:scale-98 cursor-pointer shadow-xs"
-                  title="Concluir bloco agora e registrar"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Concluir</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Ciclos de Hoje (🍅) */}
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10 sm:border-coffee/10">
-            <div className="flex items-center gap-2">
-              <span className={`font-bold ${isOled ? 'text-white/80' : 'text-coffee'}`}>
-                Ciclos Hoje:
+                “{prefs.motivationalQuote}”
               </span>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: Math.min(8, Math.max(4, cyclesCompleted + 1)) }).map((_, i) => (
-                  <span
-                    key={i}
-                    className={`text-sm ${
-                      i < cyclesCompleted ? 'opacity-100 scale-110' : 'opacity-25 grayscale'
-                    }`}
-                  >
-                    🍅
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <span className={`font-mono font-bold ${isOled ? 'text-terracotta' : 'text-terracotta'}`}>
-              {cyclesCompleted} ciclos ({((cyclesCompleted * focusMin) / 60).toFixed(1)}h)
+            )}
+            <span className="font-mono text-terracotta">
+              {((cyclesCompleted * focusMin) / 60).toFixed(1)}h estudadas
             </span>
           </div>
         </div>

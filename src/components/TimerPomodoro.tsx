@@ -641,6 +641,8 @@ export function TimerPomodoro({
         mode={mode}
         timeFormatted={timeFormatted}
         progressPercent={progressPercent}
+        secondsRemaining={secondsRemaining}
+        totalSeconds={getInitialSeconds(mode)}
         isRunning={isRunning}
         cyclesCompleted={cyclesCompleted}
         focusMin={focusMin}
