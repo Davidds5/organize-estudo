@@ -94,3 +94,4 @@ export function ModalDicaDistracoes({ isOpen, onClose }: ModalDicaDistracoesProp
     </div>
   );
 }
+

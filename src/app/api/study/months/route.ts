@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { studyMonthSchema, deleteMonthSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET() {
   const session = await getSession();
   if (!session) {
@@ -15,7 +18,16 @@ export async function GET() {
     orderBy: { month: "asc" },
   });
 
-  return NextResponse.json({ months });
+  return NextResponse.json(
+    { months },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        Pragma: "no-cache",
+        Expires: "0",
+      },
+    }
+  );
 }
 
 export async function PUT(request: Request) {

@@ -89,62 +89,68 @@ export default function HomePage() {
 
         if (isMounted) setUser(currentUser);
 
-        // 3. Busca registros, tarefas e meses do banco de dados com tolerância a falhas
+        // 3. Busca registros, tarefas e meses do banco de dados com tolerância a falhas e sem cache agressivo
         const [recordsRes, tasksRes, monthsRes] = await Promise.all([
-          fetch('/api/study/records').catch(() => null),
-          fetch('/api/study/tasks').catch(() => null),
-          fetch('/api/study/months').catch(() => null),
+          fetch('/api/study/records', { cache: 'no-store' }).catch(() => null),
+          fetch('/api/study/tasks', { cache: 'no-store' }).catch(() => null),
+          fetch('/api/study/months', { cache: 'no-store' }).catch(() => null),
         ]);
 
-        const recordsData = recordsRes && recordsRes.ok ? await recordsRes.json() : { records: [] };
-        const tasksData = tasksRes && tasksRes.ok ? await tasksRes.json() : { tasks: [] };
-        const monthsData = monthsRes && monthsRes.ok ? await monthsRes.json() : { months: [] };
+        const recordsData = recordsRes && recordsRes.ok ? await recordsRes.json() : null;
+        const tasksData = tasksRes && tasksRes.ok ? await tasksRes.json() : null;
+        const monthsData = monthsRes && monthsRes.ok ? await monthsRes.json() : null;
 
         if (isMounted) {
-          const dbRecords: StudyDayRecord[] = (recordsData.records || []).map((r: any) => ({
-            id: r.id,
-            date: r.date,
-            hours: r.hours,
-            topics: r.topics || [],
-            dayType: r.dayType,
-            rating: r.rating,
-            notes: r.notes || '',
-            taskId: r.taskId,
-            taskTitle: r.taskTitle,
-          }));
+          const dbRecords: StudyDayRecord[] = recordsData
+            ? (recordsData.records || []).map((r: any) => ({
+                id: r.id,
+                date: r.date,
+                hours: r.hours,
+                topics: r.topics || [],
+                dayType: r.dayType,
+                rating: r.rating,
+                notes: r.notes || '',
+                taskId: r.taskId,
+                taskTitle: r.taskTitle,
+              }))
+            : localState.history || [];
 
-          const dbTasks: StudyTask[] = (tasksData.tasks || []).map((t: any) => ({
-            id: t.id,
-            month: t.month,
-            week: t.week,
-            category: t.category,
-            title: t.title,
-            description: t.description || '',
-            status: t.status,
-            order: t.order,
-            estimatedHours: t.estimatedHours,
-            spentHours: t.spentHours,
-            link: t.link || undefined,
-            notes: t.notes || undefined,
-            subtasks: t.subtasks || [],
-            completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
-            isCustom: t.isCustom,
-          }));
+          const dbTasks: StudyTask[] = tasksData
+            ? (tasksData.tasks || []).map((t: any) => ({
+                id: t.id,
+                month: t.month,
+                week: t.week,
+                category: t.category,
+                title: t.title,
+                description: t.description || '',
+                status: t.status,
+                order: t.order,
+                estimatedHours: t.estimatedHours,
+                spentHours: t.spentHours,
+                link: t.link || undefined,
+                notes: t.notes || undefined,
+                subtasks: t.subtasks || [],
+                completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
+                isCustom: t.isCustom,
+              }))
+            : localState.tasks || [];
 
-          const dbMonths: MonthModule[] = (monthsData.months || []).map((m: any) => ({
-            month: m.month,
-            title: m.title,
-            subtitle: m.subtitle || '',
-            weeks: m.weeks || '',
-            focus: m.focus || '',
-            milestone: m.milestone || '',
-          }));
+          const dbMonths: MonthModule[] = monthsData
+            ? (monthsData.months || []).map((m: any) => ({
+                month: m.month,
+                title: m.title,
+                subtitle: m.subtitle || '',
+                weeks: m.weeks || '',
+                focus: m.focus || '',
+                milestone: m.milestone || '',
+              }))
+            : localState.months || [];
 
           setState((prev) => ({
             ...prev,
             history: dbRecords,
-            tasks: dbTasks.length > 0 ? dbTasks : prev.tasks,
-            months: dbMonths.length > 0 ? dbMonths : prev.months,
+            tasks: tasksData ? dbTasks : prev.tasks,
+            months: monthsData ? dbMonths : prev.months,
             settings: {
               ...prev.settings,
               baseDays: currentUser.baseDays ?? prev.settings.baseDays ?? 0,
@@ -153,8 +159,8 @@ export default function HomePage() {
             },
           }));
 
-          // Busca ranking real do banco
-          fetch('/api/leaderboard')
+          // Busca ranking real do banco sem cache
+          fetch('/api/leaderboard', { cache: 'no-store' })
             .then((r) => r.json())
             .then((d) => {
               if (d.ok && Array.isArray(d.leaderboard) && isMounted) {
@@ -182,9 +188,18 @@ export default function HomePage() {
 
     loadData();
 
+    // Sincroniza automaticamente quando o usuário abre ou volta para a aba no celular/PC
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       isMounted = false;
       clearTimeout(fallbackTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [router]);
 

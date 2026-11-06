@@ -5,6 +5,9 @@ import { studyRecordSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const updateRecordSchema = studyRecordSchema.partial().extend({
   id: z.string().min(1),
 });
@@ -20,7 +23,16 @@ export async function GET() {
     orderBy: { date: "desc" },
   });
 
-  return NextResponse.json({ records });
+  return NextResponse.json(
+    { records },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        Pragma: "no-cache",
+        Expires: "0",
+      },
+    }
+  );
 }
 
 export async function POST(request: Request) {

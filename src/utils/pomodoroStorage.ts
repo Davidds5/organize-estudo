@@ -317,3 +317,4 @@ export async function processAndOptimizeImage(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+

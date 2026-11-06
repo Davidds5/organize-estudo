@@ -225,3 +225,4 @@ class PomodoroAudioManager {
 
 // Instância singleton para uso em toda a aplicação
 export const pomodoroAudio = new PomodoroAudioManager();
+
