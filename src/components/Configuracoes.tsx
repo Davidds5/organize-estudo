@@ -27,6 +27,7 @@ interface ConfiguracoesProps {
   isBackupWarning: boolean;
   onExportBackup: () => void;
   onUpdateUser?: (updated: Partial<AuthUser>) => Promise<void>;
+  onResetCurriculum?: () => Promise<void>;
 }
 
 export function Configuracoes({
@@ -38,6 +39,7 @@ export function Configuracoes({
   isBackupWarning,
   onExportBackup,
   onUpdateUser,
+  onResetCurriculum,
 }: ConfiguracoesProps) {
   // Parâmetros de Jornada
   const [seedDays, setSeedDays] = useState(user?.baseDays ?? appState.settings.baseDays ?? appState.settings.seedCompletedDays ?? 0);
@@ -51,6 +53,10 @@ export function Configuracoes({
   const [timezone, setTimezone] = useState(user?.timezone || 'America/Sao_Paulo');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileAlert, setProfileAlert] = useState(false);
+
+  // Modal Restaurar Trilha Padrão
+  const [isResetCurriculumModalOpen, setIsResetCurriculumModalOpen] = useState(false);
+  const [resetCurriculumLoading, setResetCurriculumLoading] = useState(false);
 
   // Exclusão de Conta
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -420,14 +426,11 @@ export function Configuracoes({
               Restaura a trilha dos 6 meses e aulas recomendadas da comunidade.
             </p>
             <button
-              onClick={() => {
-                if (confirm('Tem certeza que deseja restaurar as aulas para o padrão inicial?')) {
-                  onResetData();
-                }
-              }}
-              className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold text-red-800 border-red-300 hover:border-red-500 flex items-center gap-1.5 bg-white cursor-pointer"
+              type="button"
+              onClick={() => setIsResetCurriculumModalOpen(true)}
+              className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs font-bold text-red-800 border-red-300 hover:border-red-500 flex items-center gap-1.5 bg-white cursor-pointer min-h-[44px]"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-terracotta" />
               Restaurar Trilha Padrão
             </button>
           </div>
@@ -526,6 +529,57 @@ export function Configuracoes({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação: Restaurar Trilha Padrão */}
+      {isResetCurriculumModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-card max-w-md w-full rounded-2xl border border-surface-border p-6 shadow-tactile space-y-4">
+            <div className="w-10 h-10 rounded-full bg-terracotta/10 text-terracotta flex items-center justify-center border border-terracotta/20">
+              <RotateCcw size={20} />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold text-coffee">
+                Restaurar Trilha Padrão de 6 Meses?
+              </h3>
+              <p className="text-xs text-coffee-muted mt-1 leading-relaxed">
+                Atenção: Restaurar a trilha padrão irá recriar os 6 módulos recomendados e as 30 aulas estruturadas. Seus registros históricos de estudo e horas NÃO serão apagados.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">
+              <button
+                type="button"
+                disabled={resetCurriculumLoading}
+                onClick={() => setIsResetCurriculumModalOpen(false)}
+                className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer min-h-[44px]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={resetCurriculumLoading}
+                onClick={async () => {
+                  setResetCurriculumLoading(true);
+                  try {
+                    if (onResetCurriculum) {
+                      await onResetCurriculum();
+                    } else {
+                      onResetData();
+                    }
+                    setIsResetCurriculumModalOpen(false);
+                  } finally {
+                    setResetCurriculumLoading(false);
+                  }
+                }}
+                className="btn-tactile px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer min-h-[44px]"
+              >
+                {resetCurriculumLoading ? 'Restaurando...' : 'Confirmar e Restaurar'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -261,23 +261,21 @@ export function GraficosEstudo({
                 return (
                   <div
                     key={user.id}
-                    className={`interactive-item p-3 sm:p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
-                      user.isCurrentUser
-                        ? 'bg-terracotta/5 border-terracotta/30 shadow-xs'
-                        : 'bg-canvas/50 border-surface-border'
-                    }`}
+                    className={`interactive-item p-3 sm:p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${user.isCurrentUser
+                      ? 'bg-terracotta/5 border-terracotta/30 shadow-xs'
+                      : 'bg-canvas/50 border-surface-border'
+                      }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-7 h-7 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
-                          rank === 1
-                            ? 'bg-terracotta text-white shadow-xs'
-                            : rank === 2
+                        className={`w-7 h-7 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 ${rank === 1
+                          ? 'bg-terracotta text-white shadow-xs'
+                          : rank === 2
                             ? 'bg-slate-300 text-slate-800'
                             : rank === 3
-                            ? 'bg-amber-600/30 text-amber-900'
-                            : 'bg-canvas border border-surface-border text-coffee-muted'
-                        }`}
+                              ? 'bg-amber-600/30 text-amber-900'
+                              : 'bg-canvas border border-surface-border text-coffee-muted'
+                          }`}
                       >
                         #{rank}
                       </div>

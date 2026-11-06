@@ -54,3 +54,4 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Erro ao atualizar aulas do mês" }, { status: 500 });
   }
 }
+

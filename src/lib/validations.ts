@@ -133,12 +133,27 @@ export const studyTaskSchema = z
 
 export const studyMonthSchema = z
   .object({
-    month: z.number().int().min(1).max(12),
+    month: z.number().int().min(1).max(24),
     title: z.string().trim().min(1).max(150),
     subtitle: z.string().max(250).optional().nullable(),
     weeks: z.string().max(100).optional().nullable(),
     focus: z.string().max(2000).optional().nullable(),
     milestone: z.string().max(2000).optional().nullable(),
+  })
+  .strict();
+
+export const deleteMonthSchema = z
+  .object({
+    month: z.number().int().min(1).max(24),
+    moveToMonth: z.number().int().min(1).max(24).optional().nullable(),
+  })
+  .strict();
+
+export const batchTaskActionSchema = z
+  .object({
+    taskIds: z.array(z.string().min(1)).min(1).max(200),
+    action: z.enum(["delete", "move", "complete", "incomplete"]),
+    targetMonth: z.number().int().min(1).max(24).optional().nullable(),
   })
   .strict();
 

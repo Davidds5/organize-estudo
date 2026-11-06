@@ -48,7 +48,7 @@ export default function HomePage() {
 
   // Sistema de Toast com Desfazer
   const [toast, setToast] = useState<ToastItem | null>(null);
-  const lastDeletedItemRef = useRef<{ type: 'history' | 'task'; data: any } | null>(null);
+  const lastDeletedItemRef = useRef<{ type: 'history' | 'task' | 'month'; data: any } | null>(null);
 
   // =========================================================================
   // CARREGAMENTO INICIAL: AUTH & DADOS DO BANCO + LOCAL
@@ -700,11 +700,185 @@ export default function HomePage() {
     }
   };
 
-  const handleAddMonth = (newMonth: MonthModule) => {
+  const handleAddMonth = async (newMonth: MonthModule) => {
     setState((prev) => ({
       ...prev,
       months: [...prev.months, newMonth],
     }));
+
+    try {
+      await fetch('/api/study/months', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newMonth),
+      });
+    } catch (err) {
+      console.error('Erro ao salvar novo mês no servidor:', err);
+    }
+  };
+
+  const handleDeleteMonth = async (monthNumber: number, moveToMonth?: number) => {
+    const monthToDelete = state.months.find((m) => m.month === monthNumber);
+    if (!monthToDelete) return;
+
+    const tasksInMonth = state.tasks.filter((t) => t.month === monthNumber);
+
+    lastDeletedItemRef.current = {
+      type: 'month',
+      data: {
+        month: monthToDelete,
+        tasks: tasksInMonth,
+        moveToMonth,
+      },
+    };
+
+    // Atualização otimista no estado
+    setState((prev) => ({
+      ...prev,
+      months: prev.months.filter((m) => m.month !== monthNumber),
+      tasks: moveToMonth
+        ? prev.tasks.map((t) => (t.month === monthNumber ? { ...t, month: moveToMonth } : t))
+        : prev.tasks.filter((t) => t.month !== monthNumber),
+    }));
+
+    // Chamada à API
+    try {
+      await fetch('/api/study/months', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          month: monthNumber,
+          moveToMonth,
+        }),
+      });
+    } catch (err) {
+      console.error('Erro ao excluir módulo no servidor:', err);
+    }
+
+    // Toast de Desfazer por 8 segundos
+    setToast({
+      id: `toast-${Date.now()}`,
+      message: `Módulo "${monthToDelete.title}" excluído.`,
+      actionLabel: 'Desfazer',
+      durationMs: 8000,
+      onAction: async () => {
+        if (lastDeletedItemRef.current?.type === 'month') {
+          const { month: restoredMonth, tasks: restoredTasks, moveToMonth: prevMoveTo } =
+            lastDeletedItemRef.current.data;
+
+          setState((prev) => ({
+            ...prev,
+            months: [...prev.months, restoredMonth].sort((a, b) => a.month - b.month),
+            tasks: prevMoveTo
+              ? prev.tasks.map((t) =>
+                  restoredTasks.some((rt: any) => rt.id === t.id)
+                    ? { ...t, month: restoredMonth.month }
+                    : t
+                )
+              : [...prev.tasks, ...restoredTasks],
+          }));
+
+          try {
+            await fetch('/api/study/months/restore', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                month: restoredMonth,
+                tasks: prevMoveTo ? [] : restoredTasks,
+              }),
+            });
+          } catch (err) {
+            console.error('Erro ao desfazer exclusão do módulo:', err);
+          }
+          lastDeletedItemRef.current = null;
+        }
+      },
+    });
+  };
+
+  const handleBatchTaskAction = async (
+    taskIds: string[],
+    action: 'delete' | 'move' | 'complete' | 'incomplete',
+    targetMonth?: number
+  ) => {
+    if (taskIds.length === 0) return;
+
+    // Atualização otimista
+    setState((prev) => {
+      let updatedTasks = [...prev.tasks];
+      if (action === 'delete') {
+        updatedTasks = updatedTasks.filter((t) => !taskIds.includes(t.id));
+      } else if (action === 'move' && targetMonth) {
+        updatedTasks = updatedTasks.map((t) =>
+          taskIds.includes(t.id) ? { ...t, month: targetMonth } : t
+        );
+      } else if (action === 'complete') {
+        const nowIso = new Date().toISOString();
+        updatedTasks = updatedTasks.map((t) =>
+          taskIds.includes(t.id) ? { ...t, status: 'completed' as TaskStatus, completedAt: nowIso } : t
+        );
+      } else if (action === 'incomplete') {
+        updatedTasks = updatedTasks.map((t) =>
+          taskIds.includes(t.id) ? { ...t, status: 'pending' as TaskStatus, completedAt: undefined } : t
+        );
+      }
+      return { ...prev, tasks: updatedTasks };
+    });
+
+    try {
+      const res = await fetch('/api/study/tasks/batch-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskIds, action, targetMonth }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Erro ao executar ação em lote');
+      }
+
+      const msg =
+        action === 'delete'
+          ? `${taskIds.length} aulas excluídas.`
+          : action === 'move'
+          ? `${taskIds.length} aulas movidas para o Módulo ${targetMonth}.`
+          : action === 'complete'
+          ? `${taskIds.length} aulas marcadas como concluídas.`
+          : `${taskIds.length} aulas marcadas como pendentes.`;
+
+      setToast({
+        id: `toast-${Date.now()}`,
+        message: msg,
+        durationMs: 4000,
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Erro ao processar ação em lote.');
+    }
+  };
+
+  const handleResetCurriculum = async () => {
+    try {
+      const res = await fetch('/api/study/reset-curriculum', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Erro ao restaurar trilha');
+      }
+
+      setState((prev) => ({
+        ...prev,
+        months: data.months || [],
+        tasks: data.tasks || [],
+      }));
+
+      setToast({
+        id: `toast-${Date.now()}`,
+        message: 'Trilha padrão de 6 meses restaurada com sucesso!',
+        durationMs: 5000,
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Erro ao restaurar trilha padrão.');
+    }
   };
 
   // =========================================================================
@@ -943,6 +1117,9 @@ export default function HomePage() {
             onToggleSubtask={handleToggleSubtask}
             onEditMonth={handleEditMonth}
             onAddMonth={handleAddMonth}
+            onDeleteMonth={handleDeleteMonth}
+            onBatchTaskAction={handleBatchTaskAction}
+            onResetCurriculum={handleResetCurriculum}
           />
         )}
 
@@ -992,6 +1169,7 @@ export default function HomePage() {
             isBackupWarning={isBackupWarning}
             onExportBackup={handleExportBackup}
             onUpdateUser={handleUpdateUser}
+            onResetCurriculum={handleResetCurriculum}
           />
         )}
       </main>
