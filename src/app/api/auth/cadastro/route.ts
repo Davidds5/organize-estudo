@@ -56,6 +56,8 @@ export async function POST(request: Request) {
           baseDays: isAdmin ? 26 : 0,
           showInRanking: false,
           targetDays: 180,
+          acceptedTermsAt: new Date(),
+          termsVersion: "2026-11-06",
         },
       });
 

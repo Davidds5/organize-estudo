@@ -22,6 +22,8 @@ model User {
   targetDays    Int       @default(180)
   baseDays      Int       @default(0)        // Dias já estudados antes do app (soma ao placar)
   tokenVersion  Int       @default(1)        // Versão do token para invalidação global de sessão (Logout / Reset de Senha)
+  acceptedTermsAt DateTime?                  // Data/hora de consentimento dos Termos e Privacidade
+  termsVersion    String?                    // Versão dos Termos aceitos (ex: "2026-11-06")
   migratedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

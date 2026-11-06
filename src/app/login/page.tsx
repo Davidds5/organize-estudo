@@ -157,9 +157,13 @@ function LoginForm() {
         </div>
       </div>
 
-      {/* Footer / Privacy */}
+      {/* Footer / Privacy & Termos */}
       <div className="max-w-md w-full mx-auto pb-4 text-center">
-        <div className="flex items-center justify-center gap-4 text-xs text-stone/60">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-stone/60">
+          <Link href="/termos" className="hover:text-accent hover:underline">
+            Termos de Uso
+          </Link>
+          <span>•</span>
           <Link href="/privacidade" className="hover:text-accent hover:underline flex items-center gap-1">
             <ShieldCheck size={13} />
             Privacidade & LGPD

@@ -54,6 +54,9 @@ export const signupSchema = z
     password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").max(72, "Senha não pode exceder 72 bytes"),
     startTemplate: z.enum(["standard", "empty"]).default("standard"),
     timezone: z.string().default("America/Sao_Paulo"),
+    acceptedTerms: z.literal(true, {
+      message: "É obrigatório aceitar os Termos de Uso e a Política de Privacidade para prosseguir.",
+    }),
   })
   .strict();
 

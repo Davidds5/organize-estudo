@@ -15,3 +15,4 @@ export function triggerHaptic(duration = 10) {
     }
   }
 }
+

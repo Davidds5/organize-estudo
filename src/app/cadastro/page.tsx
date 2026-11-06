@@ -11,12 +11,19 @@ export default function CadastroPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [startTemplate, setStartTemplate] = useState<"standard" | "empty">("standard");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!acceptedTerms) {
+      setError("Você deve ler e aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -29,6 +36,7 @@ export default function CadastroPage() {
           email,
           password,
           startTemplate,
+          acceptedTerms: true,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo",
         }),
       });
@@ -214,9 +222,40 @@ export default function CadastroPage() {
               </div>
             </div>
 
+            {/* Checkbox Obrigatório de Termos e Privacidade */}
+            <div className="pt-2">
+              <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone/90 leading-relaxed select-none">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#A25E35] shrink-0"
+                />
+                <span>
+                  Li e aceito os{" "}
+                  <Link
+                    href="/termos"
+                    target="_blank"
+                    className="font-bold text-accent hover:underline"
+                  >
+                    Termos de Uso
+                  </Link>{" "}
+                  e a{" "}
+                  <Link
+                    href="/privacidade"
+                    target="_blank"
+                    className="font-bold text-accent hover:underline"
+                  >
+                    Política de Privacidade
+                  </Link>.
+                </span>
+              </label>
+            </div>
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !acceptedTerms}
               className="btn-tactile w-full py-3 text-sm font-bold flex items-center justify-center gap-2 mt-6 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
@@ -243,7 +282,11 @@ export default function CadastroPage() {
 
       {/* Footer */}
       <div className="max-w-lg w-full mx-auto pb-4 text-center">
-        <div className="flex items-center justify-center gap-4 text-xs text-stone/60">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-stone/60">
+          <Link href="/termos" className="hover:text-accent hover:underline">
+            Termos de Uso
+          </Link>
+          <span>•</span>
           <Link href="/privacidade" className="hover:text-accent hover:underline flex items-center gap-1">
             <ShieldCheck size={13} />
             Privacidade & LGPD

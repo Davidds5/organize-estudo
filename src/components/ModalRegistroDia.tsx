@@ -109,11 +109,10 @@ export function ModalRegistroDia({
                   key={h}
                   type="button"
                   onClick={() => setHours(h)}
-                  className={`py-2 rounded-xl text-xs font-mono font-bold transition-all ${
-                    hours === h
-                      ? 'btn-tactile text-white shadow-xs'
-                      : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-                  }`}
+                  className={`py-2 rounded-xl text-xs font-mono font-bold transition-all ${hours === h
+                    ? 'btn-tactile text-white shadow-xs'
+                    : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                    }`}
                 >
                   {h}h
                 </button>
@@ -196,18 +195,16 @@ export function ModalRegistroDia({
                       <button
                         type="button"
                         onClick={() => setDayType('trabalho')}
-                        className={`py-1 text-[11px] font-bold rounded ${
-                          dayType === 'trabalho' ? 'btn-tactile text-white' : 'text-coffee-muted'
-                        }`}
+                        className={`py-1 text-[11px] font-bold rounded ${dayType === 'trabalho' ? 'btn-tactile text-white' : 'text-coffee-muted'
+                          }`}
                       >
                         Trab
                       </button>
                       <button
                         type="button"
                         onClick={() => setDayType('folga')}
-                        className={`py-1 text-[11px] font-bold rounded ${
-                          dayType === 'folga' ? 'btn-tactile text-white' : 'text-coffee-muted'
-                        }`}
+                        className={`py-1 text-[11px] font-bold rounded ${dayType === 'folga' ? 'btn-tactile text-white' : 'text-coffee-muted'
+                          }`}
                       >
                         Folga
                       </button>
@@ -229,11 +226,10 @@ export function ModalRegistroDia({
                         key={s}
                         type="button"
                         onClick={() => setRating(s)}
-                        className={`py-1 text-xs font-mono font-bold rounded border ${
-                          rating === s
-                            ? 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-canvas text-coffee-muted border-surface-border'
-                        }`}
+                        className={`py-1 text-xs font-mono font-bold rounded border ${rating === s
+                          ? 'bg-amber-500 text-white border-amber-500'
+                          : 'bg-canvas text-coffee-muted border-surface-border'
+                          }`}
                       >
                         {s}
                       </button>

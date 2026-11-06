@@ -245,6 +245,15 @@ export function Navbar({
                     )}
 
                     <Link
+                      href="/termos"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-coffee hover:bg-canvas rounded-xl transition-colors text-left"
+                    >
+                      <BookOpen size={14} className="text-coffee-muted" />
+                      Termos de Uso
+                    </Link>
+
+                    <Link
                       href="/privacidade"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-coffee hover:bg-canvas rounded-xl transition-colors text-left"

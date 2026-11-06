@@ -107,6 +107,8 @@ export interface AuthUser {
   timezone: string;
   showInRanking: boolean;
   targetDays: number;
+  acceptedTermsAt?: string | null;
+  termsVersion?: string | null;
   migratedAt?: string | null;
   createdAt?: string;
 }

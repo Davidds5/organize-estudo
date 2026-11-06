@@ -16,6 +16,8 @@ import {
   User,
   Globe,
   Lock,
+  Trophy,
+  BookOpen,
 } from 'lucide-react';
 
 interface ConfiguracoesProps {
@@ -51,6 +53,7 @@ export function Configuracoes({
   // Perfil
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [timezone, setTimezone] = useState(user?.timezone || 'America/Sao_Paulo');
+  const [showInRanking, setShowInRanking] = useState(user?.showInRanking ?? false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileAlert, setProfileAlert] = useState(false);
 
@@ -90,7 +93,7 @@ export function Configuracoes({
     if (!onUpdateUser) return;
     setProfileSaving(true);
     try {
-      await onUpdateUser({ displayName, timezone });
+      await onUpdateUser({ displayName, timezone, showInRanking });
       setProfileAlert(true);
       setTimeout(() => setProfileAlert(false), 2500);
     } catch {
@@ -251,6 +254,27 @@ export function Configuracoes({
                   <option value="Atlantic/Noronha">Fernando de Noronha (GMT-2)</option>
                   <option value="Europe/Lisbon">Europa / Lisboa (GMT+0 / GMT+1)</option>
                 </select>
+              </div>
+
+              {/* Toggle de Participação no Ranking Público */}
+              <div className="space-y-2 sm:col-span-2 pt-3 border-t border-surface-border/60">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <label className="font-bold text-coffee flex items-center gap-1.5 cursor-pointer text-xs sm:text-sm">
+                      <Trophy size={14} className="text-amber-600" />
+                      Participar do Ranking Público da Comunidade
+                    </label>
+                    <p className="text-[11px] text-coffee-muted leading-relaxed">
+                      Ao ativar, seu <strong>apelido público ({displayName || user.displayName || 'você'})</strong>, horas acumuladas na semana e sequência de dias aparecem na aba <em>Progresso</em> para outros colegas da turma Clovin DEV. Suas anotações, diário e matérias específicas continuam 100% privadas. Você pode desativar e sair do ranking a qualquer momento.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showInRanking}
+                    onChange={(e) => setShowInRanking(e.target.checked)}
+                    className="w-5 h-5 mt-1 rounded text-terracotta cursor-pointer accent-[#A25E35] shrink-0"
+                  />
+                </div>
               </div>
             </div>
 
@@ -583,6 +607,46 @@ export function Configuracoes({
           </div>
         </div>
       )}
+
+      {/* =========================================================================
+          DOCUMENTOS LEGAIS & TRANSPARÊNCIA (LGPD)
+          ========================================================================= */}
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-terracotta" />
+          <h2 className="text-base sm:text-lg font-bold text-coffee">
+            Termos de Uso & Política de Privacidade (LGPD)
+          </h2>
+        </div>
+
+        <p className="text-xs text-coffee-muted leading-relaxed">
+          O OrganizeEstudo trata seus dados com respeito e transparência, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Consulte nossos documentos completos ou acesse os canais de solicitação:
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href="/termos"
+            target="_blank"
+            className="btn-secondary-tactile px-3.5 py-2 rounded-xl text-xs font-bold text-coffee flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-coffee-muted" />
+            Termos de Uso
+          </a>
+
+          <a
+            href="/privacidade"
+            target="_blank"
+            className="btn-secondary-tactile px-3.5 py-2 rounded-xl text-xs font-bold text-coffee flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-terracotta" />
+            Política de Privacidade
+          </a>
+        </div>
+
+        <div className="pt-2 border-t border-surface-border/60 text-[11px] text-coffee-faint">
+          <span>Versão dos documentos: 06 de novembro de 2026 • Controlador: David Silva</span>
+        </div>
+      </div>
     </div>
   );
 }

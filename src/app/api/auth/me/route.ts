@@ -21,6 +21,8 @@ export async function GET() {
       timezone: true,
       showInRanking: true,
       targetDays: true,
+      acceptedTermsAt: true,
+      termsVersion: true,
       migratedAt: true,
       createdAt: true,
     },
