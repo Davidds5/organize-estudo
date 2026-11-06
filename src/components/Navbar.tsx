@@ -99,7 +99,7 @@ export function Navbar({
           TOP NAVBAR - ESTRUTURA BLINDADA EM 3 ZONAS
           ========================================================================= */}
       <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-surface-border">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 lg:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 landscape:h-12 flex items-center justify-between gap-2 lg:gap-4 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]">
           
           {/* ZONA 1: Logo + Nome + Selo 180D (Esquerda, Shrink-0) */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
@@ -288,7 +288,7 @@ export function Navbar({
           BOTTOM NAVBAR - MOBILE FIRST FIXED BAR (5 ABAS PRINCIPAIS)
           ========================================================================= */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-1 py-1 pb-safe shadow-lg select-none"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-1 py-1 landscape:py-0.5 pb-safe shadow-lg select-none pl-[max(0.25rem,env(safe-area-inset-left))] pr-[max(0.25rem,env(safe-area-inset-right))] transition-all"
         aria-label="Navegação inferior mobile"
       >
         <div className="flex items-center justify-around max-w-md mx-auto">
@@ -298,7 +298,7 @@ export function Navbar({
               <button
                 key={item.tab}
                 onClick={() => onSelectTab(item.tab)}
-                className={`bottom-nav-item flex flex-col items-center justify-center py-1 px-1.5 rounded-xl min-h-[44px] min-w-[48px] cursor-pointer transition-colors ${
+                className={`bottom-nav-item flex flex-col items-center justify-center py-1 landscape:py-0.5 px-1.5 rounded-xl min-h-[44px] landscape:min-h-[40px] min-w-[48px] cursor-pointer transition-colors ${
                   isActive
                     ? 'text-terracotta font-bold'
                     : 'text-coffee-muted font-medium hover:text-coffee'

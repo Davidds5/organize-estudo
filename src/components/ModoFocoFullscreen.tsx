@@ -64,8 +64,34 @@ export function ModoFocoFullscreen({
   const containerRef = useRef<HTMLDivElement>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [wakeLockSupported, setWakeLockSupported] = useState(true);
+  const [isLandscape, setIsLandscape] = useState(false);
   const wakeLockRef = useRef<any>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Monitora orientação em tempo real via matchMedia sem afetar o timer
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia('(orientation: landscape)');
+    setIsLandscape(mql.matches);
+
+    const handleOrientationChange = (e: MediaQueryListEvent) => {
+      setIsLandscape(e.matches);
+    };
+
+    if ('addEventListener' in mql) {
+      mql.addEventListener('change', handleOrientationChange);
+    } else {
+      (mql as any).addListener(handleOrientationChange);
+    }
+
+    return () => {
+      if ('removeEventListener' in mql) {
+        mql.removeEventListener('change', handleOrientationChange);
+      } else {
+        (mql as any).removeListener(handleOrientationChange);
+      }
+    };
+  }, []);
 
   // Solicitar Wake Lock para manter a tela acesa
   const requestWakeLock = useCallback(async () => {
@@ -124,7 +150,7 @@ export function ModoFocoFullscreen({
     }
   }, [isOpen]);
 
-  // Fullscreen API nativo com fallback suave para overlay
+  // Fullscreen API nativo com fallback suave para overlay (sem travar orientação)
   useEffect(() => {
     if (isOpen) {
       try {
@@ -150,7 +176,25 @@ export function ModoFocoFullscreen({
           // Silêncio
         }
       }
+      // Libera orientação da tela ao sair do modo foco
+      try {
+        if (typeof window !== 'undefined' && screen.orientation && 'unlock' in screen.orientation) {
+          (screen.orientation as any).unlock?.();
+        }
+      } catch {
+        // Silêncio
+      }
     }
+
+    return () => {
+      try {
+        if (typeof window !== 'undefined' && screen.orientation && 'unlock' in screen.orientation) {
+          (screen.orientation as any).unlock?.();
+        }
+      } catch {
+        // Silêncio
+      }
+    };
   }, [isOpen]);
 
   // Timer de inatividade de 5s para esmaecer controles
@@ -239,7 +283,8 @@ export function ModoFocoFullscreen({
       onClick={() => {
         if (!controlsVisible) setControlsVisible(true);
       }}
-      className={`fixed inset-0 z-[100] select-none flex flex-col justify-between motion-reduce:transition-none transition-colors duration-500 overflow-hidden ${
+      data-orientation={isLandscape ? 'landscape' : 'portrait'}
+      className={`fixed inset-0 z-[100] min-h-[100dvh] h-[100dvh] select-none flex flex-col justify-between motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
         isOled ? 'bg-[#050403] text-white' : 'bg-[#F6F4F0] text-coffee'
       }`}
       style={bgInlineStyle}

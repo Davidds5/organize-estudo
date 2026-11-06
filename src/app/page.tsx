@@ -1041,7 +1041,7 @@ export default function HomePage() {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] sm:pb-16">
+      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] landscape:pb-[calc(72px+env(safe-area-inset-bottom,16px))] sm:pb-16 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
         {/* ABA 1: DASHBOARD (VISUAL LIMPO E MODERNO) */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">

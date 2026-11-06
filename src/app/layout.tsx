@@ -26,8 +26,7 @@ export const viewport: Viewport = {
   themeColor: '#A25E35',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -45,7 +44,7 @@ export default function RootLayout({
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className="bg-canvas text-coffee min-h-screen selection:bg-terracotta/20 selection:text-terracotta">
+      <body className="bg-canvas text-coffee min-h-screen min-h-[100dvh] selection:bg-terracotta/20 selection:text-terracotta pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]">
         {children}
       </body>
     </html>
