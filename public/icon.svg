@@ -1,16 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="128" fill="#F7F3EE"/>
-  <rect x="32" y="32" width="448" height="448" rx="96" fill="url(#grad)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="grad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#C85A17"/>
-      <stop offset="100%" stop-color="#A25265"/>
+    <!-- Gradiente de Fundo Squircle Clovin Tátil -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E26820"/>
+      <stop offset="45%" stop-color="#C85A17"/>
+      <stop offset="100%" stop-color="#722604"/>
     </linearGradient>
-  </defs>
-  <!-- Símbolo de Livro / Estudo & Alvo 180D -->
-  <path d="M140 180C140 160 170 150 256 170C342 150 372 160 372 180V350C372 350 336 336 256 350C176 336 140 350 140 350V180Z" fill="#FAF6F0" opacity="0.95"/>
-  <path d="M256 170V350" stroke="#8E3608" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="256" cy="220" r="28" fill="#C85A17"/>
-  <text x="256" y="228" font-family="system-ui, sans-serif" font-size="22" font-weight="900" fill="#FAF6F0" text-anchor="middle">180</text>
-</svg>
 
+    <!-- Gradiente da Chama Externa (Ouro Âmbar para Terracota) -->
+    <linearGradient id="flameOuter" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#FFAE34"/>
+      <stop offset="50%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#FFF3D6"/>
+    </linearGradient>
+
+    <!-- Gradiente do Núcleo da Chama -->
+    <linearGradient id="flameCore" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#C85A17"/>
+      <stop offset="70%" stop-color="#E26820"/>
+      <stop offset="100%" stop-color="#FFBC58"/>
+    </linearGradient>
+
+    <!-- Sombra suave tátil -->
+    <filter id="tactileShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#3D1302" flood-opacity="0.45"/>
+    </filter>
+    
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#FFAE34" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Fundo Squircle com Cantos Curvos Suaves (Área Segura Maskable) -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" filter="url(#tactileShadow)"/>
+  
+  <!-- Borda interna tátil de alto relevo -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="4"/>
+
+  <!-- Base: Livro Aberto / Páginas do Segundo Cérebro -->
+  <g transform="translate(0, 15)">
+    <!-- Páginas Esquerdas e Direitas em Linho Quente -->
+    <path d="M120 340 C175 320, 225 328, 256 345 C287 328, 337 320, 392 340 C392 355, 337 335, 256 355 C175 335, 120 355, 120 340 Z" fill="#FAF6F0" opacity="0.95"/>
+    <path d="M130 320 C180 304, 225 312, 256 328 C287 312, 332 304, 382 320 C382 332, 332 316, 256 336 C180 316, 130 332, 130 320 Z" fill="#F3ECE2" opacity="0.85"/>
+    <!-- Costura Central do Livro -->
+    <line x1="256" y1="326" x2="256" y2="355" stroke="#722604" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Chama Principal (Energia, Foco & Consistência) -->
+  <g filter="url(#glow)">
+    <!-- Corpo Externo da Chama -->
+    <path d="M256 95
+             C272 135, 310 165, 326 205
+             C345 250, 336 295, 305 324
+             C290 338, 272 344, 256 344
+             C240 344, 222 338, 207 324
+             C176 295, 167 250, 186 205
+             C202 165, 240 135, 256 95 Z"
+          fill="url(#flameOuter)"/>
+
+    <!-- Núcleo Interno da Chama com Nuance de Fogo Vivo -->
+    <path d="M256 160
+             C266 188, 292 210, 302 238
+             C314 270, 304 298, 282 316
+             C272 324, 264 326, 256 326
+             C248 326, 240 324, 230 316
+             C208 298, 198 270, 210 238
+             C220 210, 246 188, 256 160 Z"
+          fill="url(#flameCore)"/>
+
+    <!-- Gota de Luz Central / Brilho Máximo -->
+    <path d="M256 220
+             C261 236, 275 250, 280 266
+             C286 284, 278 300, 266 308
+             C262 311, 259 312, 256 312
+             C253 312, 250 311, 246 308
+             C234 300, 226 284, 232 266
+             C237 250, 251 236, 256 220 Z"
+          fill="#FFF9EE"/>
+  </g>
+
+  <!-- Selo "180D" Gravado com Alta Legibilidade no Rodapé -->
+  <g transform="translate(256, 412)">
+    <!-- Pill Badge Tátil de Fundo -->
+    <rect x="-62" y="-19" width="124" height="38" rx="12" fill="#24140D" fill-opacity="0.88"/>
+    <rect x="-62" y="-19" width="124" height="38" rx="12" fill="none" stroke="#FFAE34" stroke-opacity="0.6" stroke-width="2"/>
+    <text x="0" y="7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="900" fill="#FAF6F0" text-anchor="middle" letter-spacing="2">
+      180D
+    </text>
+  </g>
+
+  <!-- Partículas Sutis de Foco / Faíscas no Topo -->
+  <circle cx="210" cy="120" r="5" fill="#FFE299" opacity="0.9"/>
+  <circle cx="305" cy="140" r="6" fill="#FFE299" opacity="0.9"/>
+  <circle cx="335" cy="190" r="4" fill="#FFAE34" opacity="0.8"/>
+  <circle cx="175" cy="180" r="4" fill="#FFAE34" opacity="0.8"/>
+</svg>
