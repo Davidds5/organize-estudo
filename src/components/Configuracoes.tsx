@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { AppState, StudySettings, AuthUser } from '@/types';
 import {
   Download,
@@ -60,6 +60,27 @@ export function Configuracoes({
   // Modal Restaurar Trilha Padrão
   const [isResetCurriculumModalOpen, setIsResetCurriculumModalOpen] = useState(false);
   const [resetCurriculumLoading, setResetCurriculumLoading] = useState(false);
+  const [restorePreview, setRestorePreview] = useState<{
+    missingMonthsCount: number;
+    missingTasksCount: number;
+    existingTasksCount: number;
+    userEditedCount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isResetCurriculumModalOpen) {
+      fetch('/api/study/reset-curriculum')
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.ok && d.summary) {
+            setRestorePreview(d.summary);
+          }
+        })
+        .catch(() => {});
+    } else {
+      setRestorePreview(null);
+    }
+  }, [isResetCurriculumModalOpen]);
 
   // Exclusão de Conta
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -307,14 +328,27 @@ export function Configuracoes({
           Você tem total controle e soberania sobre seus dados (em conformidade com a LGPD). Baixe uma cópia integral do seu histórico ou restaure um backup anterior:
         </p>
 
+        {isBackupWarning && (
+          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-900 text-xs flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold block">Lembrete semanal de segurança:</span>
+              <span className="text-amber-800 text-[11px]">
+                Faz mais de 7 dias desde o seu último backup (ou ele ainda não foi realizado). Baixe uma cópia JSON agora para manter seus estudos sempre protegidos.
+              </span>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <a
             href="/api/user/export-data"
-            className="btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer inline-flex"
+            onClick={() => onExportBackup()}
+            className="btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer inline-flex shadow-xs"
             download
           >
             <Download className="w-4 h-4" />
-            Exportar Meus Dados em JSON
+            Backup Agora (Exportar JSON)
           </a>
 
           <button
@@ -567,11 +601,24 @@ export function Configuracoes({
 
             <div>
               <h3 className="text-lg font-bold text-coffee">
-                Restaurar Trilha Padrão de 6 Meses?
+                Restaurar Trilha Padrão (Modo 100% Aditivo)?
               </h3>
               <p className="text-xs text-coffee-muted mt-1 leading-relaxed">
-                Atenção: Restaurar a trilha padrão irá recriar os 6 módulos recomendados e as 30 aulas estruturadas. Seus registros históricos de estudo e horas NÃO serão apagados.
+                Esta ação é <strong>estritamente aditiva</strong>: ela apenas preenche módulos e aulas padrão que estejam ausentes na sua conta.
               </p>
+
+              <div className="mt-3 p-3 bg-canvas border border-surface-border rounded-xl text-xs space-y-1.5 text-left">
+                <span className="font-bold text-coffee block">Resumo do Impacto Seguro:</span>
+                <p className="text-coffee-muted text-[11px]">
+                  • Módulos que serão adicionados: <strong className="text-coffee">{restorePreview ? restorePreview.missingMonthsCount : 'Calculando...'}</strong>
+                </p>
+                <p className="text-coffee-muted text-[11px]">
+                  • Aulas que serão adicionadas: <strong className="text-coffee">{restorePreview ? restorePreview.missingTasksCount : 'Calculando...'}</strong>
+                </p>
+                <p className="text-emerald-800 font-semibold text-[11px] pt-1 border-t border-surface-border/60">
+                  ✓ Suas aulas criadas/editadas, histórico de estudos, notas e horas gastas NÃO serão alterados.
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">

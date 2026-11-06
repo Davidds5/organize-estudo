@@ -70,7 +70,9 @@ model StudyTask {
   notes          String?        @db.Text
   completedAt    DateTime?
   isCustom       Boolean        @default(false)
+  userEdited     Boolean        @default(false)
   createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
 
   subtasks       StudySubtask[]
 
@@ -98,6 +100,9 @@ model StudyMonth {
   weeks     String?
   focus     String?  @db.Text
   milestone String?  @db.Text
+  userEdited Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([userId, month])
   @@map("study_months")

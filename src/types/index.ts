@@ -32,6 +32,8 @@ export interface StudyTask {
   subtasks?: TaskSubtask[];
   completedAt?: string;
   isCustom?: boolean;
+  userEdited?: boolean;
+  updatedAt?: string;
 }
 
 export interface StudyDayRecord {
@@ -54,6 +56,8 @@ export interface MonthModule {
   focus: string;
   milestone: string;
   isBuffer?: boolean;
+  userEdited?: boolean;
+  updatedAt?: string;
 }
 
 export interface PomodoroConfig {

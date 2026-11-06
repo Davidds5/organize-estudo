@@ -77,6 +77,7 @@ export async function POST(request: Request) {
         ...taskData,
         order: nextOrder,
         isCustom: true,
+        userEdited: true,
         subtasks: subtasks && subtasks.length > 0
           ? {
               create: subtasks.map((st) => ({
@@ -156,6 +157,7 @@ export async function PUT(request: Request) {
         where: { id },
         data: {
           ...taskUpdates,
+          userEdited: true,
           completedAt:
             taskUpdates.status === "completed" && existing.status !== "completed"
               ? new Date()

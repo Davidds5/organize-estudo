@@ -62,45 +62,57 @@ export async function POST(request: Request) {
       });
 
       if (startTemplate === "standard") {
-        // Criar os 6 meses padrão
-        for (const m of DEFAULT_MONTH_MODULES) {
-          await tx.studyMonth.create({
-            data: {
-              userId: newUser.id,
-              month: m.month,
-              title: m.title,
-              subtitle: m.subtitle,
-              weeks: m.weeks,
-              focus: m.focus,
-              milestone: m.milestone,
-            },
-          });
-        }
+        // Garantia de segurança: seed e template só executam quando a conta não tem módulos nem aulas
+        const existingMonthCount = await tx.studyMonth.count({
+          where: { userId: newUser.id },
+        });
+        const existingTaskCount = await tx.studyTask.count({
+          where: { userId: newUser.id },
+        });
 
-        // Criar as aulas e subtarefas padrão
-        for (const t of DEFAULT_TASKS_SEED) {
-          await tx.studyTask.create({
-            data: {
-              userId: newUser.id,
-              month: t.month,
-              week: t.week,
-              category: t.category,
-              title: t.title,
-              description: t.description,
-              status: t.status,
-              order: t.order,
-              estimatedHours: t.estimatedHours,
-              spentHours: t.spentHours,
-              subtasks: t.subtasks?.length
-                ? {
-                    create: t.subtasks.map((st) => ({
-                      title: st.title,
-                      completed: st.completed,
-                    })),
-                  }
-                : undefined,
-            },
-          });
+        if (existingMonthCount === 0 && existingTaskCount === 0) {
+          // Criar os 6 meses padrão
+          for (const m of DEFAULT_MONTH_MODULES) {
+            await tx.studyMonth.create({
+              data: {
+                userId: newUser.id,
+                month: m.month,
+                title: m.title,
+                subtitle: m.subtitle,
+                weeks: m.weeks,
+                focus: m.focus,
+                milestone: m.milestone,
+                userEdited: false,
+              },
+            });
+          }
+
+          // Criar as aulas e subtarefas padrão
+          for (const t of DEFAULT_TASKS_SEED) {
+            await tx.studyTask.create({
+              data: {
+                userId: newUser.id,
+                month: t.month,
+                week: t.week,
+                category: t.category,
+                title: t.title,
+                description: t.description,
+                status: t.status,
+                order: t.order,
+                estimatedHours: t.estimatedHours,
+                spentHours: t.spentHours,
+                userEdited: false,
+                subtasks: t.subtasks?.length
+                  ? {
+                      create: t.subtasks.map((st) => ({
+                        title: st.title,
+                        completed: st.completed,
+                      })),
+                    }
+                  : undefined,
+              },
+            });
+          }
         }
       }
 

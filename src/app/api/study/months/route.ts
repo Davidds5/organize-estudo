@@ -69,6 +69,7 @@ export async function PUT(request: Request) {
         weeks: weeks ?? null,
         focus: focus ?? null,
         milestone: milestone ?? null,
+        userEdited: true,
       },
       create: {
         userId: session.userId,
@@ -78,6 +79,7 @@ export async function PUT(request: Request) {
         weeks: weeks ?? null,
         focus: focus ?? null,
         milestone: milestone ?? null,
+        userEdited: true,
       },
     });
 

@@ -343,10 +343,10 @@ export function TrilhaEstudos({
               </div>
               <div>
                 <h4 className="text-base font-extrabold text-coffee">
-                  Restaurar Trilha Padrão de 6 Meses?
+                  Restaurar Trilha Padrão (Modo 100% Aditivo)?
                 </h4>
                 <p className="text-xs text-coffee-muted mt-1 leading-relaxed">
-                  Isso irá recriar os 6 módulos recomendados e as 30 aulas estruturadas. Seus registros históricos de estudo e horas diárias NÃO serão apagados.
+                  Isso irá adicionar os módulos e aulas recomendados que estão ausentes. Suas aulas criadas, editadas, anotações e horas de estudo NÃO serão alteradas.
                 </p>
               </div>
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-surface-border">
