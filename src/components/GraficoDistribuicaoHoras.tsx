@@ -478,7 +478,7 @@ export function GraficoDistribuicaoHoras({
         <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
             <span className="font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#A25265]" />
+              <Sparkles className="w-3.5 h-3.5 text-terracotta" />
               Média por Dia Ativo
             </span>
             <span className="text-[11px] font-mono font-medium text-coffee-muted">
@@ -616,7 +616,7 @@ export function GraficoDistribuicaoHoras({
                   y1={averageYCoord}
                   x2={svgWidth - padRight}
                   y2={averageYCoord}
-                  stroke="#A25265"
+                  stroke="#8E3608"
                   strokeDasharray="3 3"
                   strokeWidth="1.5"
                   opacity="0.9"
@@ -624,7 +624,7 @@ export function GraficoDistribuicaoHoras({
                 <text
                   x={svgWidth - padRight + 6}
                   y={averageYCoord - 4}
-                  className="font-mono font-bold text-[9px] fill-[#A25265] select-none"
+                  className="font-mono font-bold text-[9px] fill-[#8E3608] select-none"
                 >
                   Méd {avgHoursPerStudiedDay}h
                 </text>

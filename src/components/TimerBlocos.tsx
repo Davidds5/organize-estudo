@@ -277,7 +277,7 @@ export function TimerBlocos({
           ) : (
             <button
               onClick={handlePause}
-              className="btn-tactile px-6 sm:px-8 py-3 rounded-2xl text-sm sm:text-base font-extrabold flex items-center gap-2 bg-[#A25265]"
+              className="btn-tactile px-6 sm:px-8 py-3 rounded-2xl text-sm sm:text-base font-extrabold flex items-center gap-2 bg-[#8E3608]"
             >
               <Pause className="w-5 h-5 fill-current" />
               Pausar

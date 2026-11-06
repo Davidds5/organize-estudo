@@ -787,16 +787,21 @@ export function calculateStats(state: AppState) {
 
   if (currentStreak > maxStreak) maxStreak = currentStreak;
 
-  // Projeção de Término
-  const studyDaysLast7 = last7Days.filter((d) => d.hours > 0).length;
-  const studyDaysPerWeek = Math.max(2, studyDaysLast7 > 0 ? studyDaysLast7 : 5);
-  const calendarDaysNeeded = Math.ceil((remainingDays / studyDaysPerWeek) * 7);
+  // Projeção de Término: mostra "--" quando houver menos de 3 dias com registro real
+  let projectedDateStr = '--';
+  if (distinctDaysLogged >= 3 && remainingDays > 0) {
+    const studyDaysLast7 = last7Days.filter((d) => d.hours > 0).length;
+    const studyDaysPerWeek = Math.max(2, studyDaysLast7 > 0 ? studyDaysLast7 : 5);
+    const calendarDaysNeeded = Math.ceil((remainingDays / studyDaysPerWeek) * 7);
 
-  const projectedDate = new Date();
-  projectedDate.setDate(projectedDate.getDate() + calendarDaysNeeded);
-  const projectedDateStr = formatDateBr(
-    `${projectedDate.getFullYear()}-${String(projectedDate.getMonth() + 1).padStart(2, '0')}-${String(projectedDate.getDate()).padStart(2, '0')}`
-  );
+    const projectedDate = new Date();
+    projectedDate.setDate(projectedDate.getDate() + calendarDaysNeeded);
+    projectedDateStr = formatDateBr(
+      `${projectedDate.getFullYear()}-${String(projectedDate.getMonth() + 1).padStart(2, '0')}-${String(projectedDate.getDate()).padStart(2, '0')}`
+    );
+  } else if (remainingDays === 0) {
+    projectedDateStr = 'Concluído! 🏆';
+  }
 
   // Status das Tarefas
   const totalTasks = state.tasks.length;

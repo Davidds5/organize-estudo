@@ -167,7 +167,7 @@ export function HistoricoDiario({
 
         <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-surface-border">
           <span className="text-[11px] text-coffee-faint font-medium block">Média por Sessão:</span>
-          <div className="text-2xl font-extrabold text-[#A25265] font-mono tabular-nums mt-0.5">
+          <div className="text-2xl font-extrabold text-[#8E3608] font-mono tabular-nums mt-0.5">
             {avgHoursPerSession}h
           </div>
           <span className="text-[10px] text-coffee-muted">a cada lançamento</span>

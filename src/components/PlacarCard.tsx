@@ -91,7 +91,7 @@ export function PlacarCard({
 
             <div className="bg-canvas/80 p-3 sm:p-3.5 rounded-2xl border border-surface-border">
               <div className="flex items-center gap-1.5 text-xs text-coffee-faint mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#A25265]" />
+                <Sparkles className="w-3.5 h-3.5 text-terracotta" />
                 <span>Progresso</span>
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-terracotta font-mono tabular-nums">
@@ -124,7 +124,7 @@ export function PlacarCard({
 
           <div className="w-full h-3.5 bg-canvas rounded-full overflow-hidden p-0.5 border border-surface-border">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#C85A17] to-[#A25265] transition-all duration-700 ease-out shadow-inner"
+              className="h-full rounded-full bg-gradient-to-r from-[#C85A17] to-[#8E3608] transition-all duration-700 ease-out shadow-inner"
               style={{ width: `${Math.max(3, progressPercent)}%` }}
             />
           </div>
@@ -140,7 +140,7 @@ export function PlacarCard({
               <span className="text-[10px] uppercase font-bold text-terracotta tracking-wider block">
                 Marco Atual:
               </span>
-              <p className="text-xs sm:text-sm font-bold text-coffee truncate">
+              <p className="text-xs sm:text-sm font-bold text-coffee line-clamp-2 leading-snug">
                 {currentMilestone}
               </p>
             </div>

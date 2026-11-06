@@ -160,7 +160,7 @@ export default function HomePage() {
                 setState((prev) => ({ ...prev, leaderboard: d.leaderboard }));
               }
             })
-            .catch(() => {});
+            .catch(() => { });
 
           // 4. Verifica se deve exibir banner para migrar dados locais
           const localMigrationKey = `migrated_to_${currentUser.id}`;
@@ -289,13 +289,31 @@ export default function HomePage() {
   const stats = calculateStats(state);
   const isBackupWarning = isBackupWarningNeeded(state.settings.lastBackupDate);
 
-  // Próximo tópico prioritário
-  const priorityTask =
-    state.tasks.find((t) => t.status === 'in_progress') ||
-    state.tasks.find((t) => t.status === 'pending');
-  const priorityTopicTitle = priorityTask
-    ? `${priorityTask.title}`
-    : 'Todas as tarefas do módulo concluídas!';
+  // 1. Marco Atual e Próximo Foco vindos da MESMA fonte (primeira aula não concluída da trilha)
+  const sortedTasks = [...state.tasks].sort(
+    (a, b) => a.month - b.month || (a.order ?? 0) - (b.order ?? 0)
+  );
+  const firstUncompletedTask = sortedTasks.find((t) => t.status !== 'completed');
+  const targetMonthNum = firstUncompletedTask
+    ? firstUncompletedTask.month
+    : (state.settings.currentMonth || 1);
+  const targetMonthData =
+    state.months.find((m) => m.month === targetMonthNum) ||
+    state.months[0] || {
+      month: targetMonthNum,
+      title: `Mês ${targetMonthNum}`,
+      milestone: 'Constância e evolução',
+    };
+
+  const currentMilestoneText = firstUncompletedTask
+    ? `Mês ${firstUncompletedTask.month}: ${targetMonthData.title} • ${targetMonthData.milestone || firstUncompletedTask.title}`
+    : 'Jornada Concluída! Todas as metas atingidas 🏆';
+
+  const priorityTopicTitle = firstUncompletedTask
+    ? `Mês ${firstUncompletedTask.month} • ${firstUncompletedTask.title}`
+    : 'Todas as tarefas da trilha concluídas!';
+
+  const priorityTask = firstUncompletedTask;
 
   // =========================================================================
   // HANDLERS DE HISTÓRICO COM PERSISTÊNCIA ONLINE & OTIMISTA
@@ -313,10 +331,10 @@ export default function HomePage() {
       updatedTasks = state.tasks.map((t) =>
         t.id === recordData.taskId
           ? {
-              ...t,
-              spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(1)),
-              status: t.status === 'pending' ? 'in_progress' : t.status,
-            }
+            ...t,
+            spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(1)),
+            status: t.status === 'pending' ? 'in_progress' : t.status,
+          }
           : t
       );
     }
@@ -324,10 +342,10 @@ export default function HomePage() {
     const updatedLeaderboard = state.leaderboard.map((u) =>
       u.isCurrentUser
         ? {
-            ...u,
-            hoursThisWeek: Number((u.hoursThisWeek + recordData.hours).toFixed(1)),
-            hoursTotal: Number((u.hoursTotal + recordData.hours).toFixed(1)),
-          }
+          ...u,
+          hoursThisWeek: Number((u.hoursThisWeek + recordData.hours).toFixed(1)),
+          hoursTotal: Number((u.hoursTotal + recordData.hours).toFixed(1)),
+        }
         : u
     );
 
@@ -465,6 +483,37 @@ export default function HomePage() {
       } catch (err) {
         console.error('Erro ao atualizar status da tarefa:', err);
       }
+    }
+  };
+
+  const handleBatchCompleteMonth = async (monthNumber: number, markCompleted: boolean) => {
+    const newStatus: TaskStatus = markCompleted ? 'completed' : 'pending';
+    const nowIso = new Date().toISOString();
+
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) =>
+        t.month === monthNumber
+          ? {
+              ...t,
+              status: newStatus,
+              completedAt: markCompleted ? nowIso : undefined,
+            }
+          : t
+      ),
+    }));
+
+    try {
+      await fetch('/api/study/tasks/batch', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          month: monthNumber,
+          status: newStatus,
+        }),
+      });
+    } catch (err) {
+      console.error('Erro ao atualizar aulas do mês em lote:', err);
     }
   };
 
@@ -738,13 +787,6 @@ export default function HomePage() {
     downloadAnchor.remove();
   };
 
-  const currentMonthData =
-    state.months.find((m) => m.month === state.settings.currentMonth) || state.months[0] || {
-      month: 1,
-      title: 'Módulo 1',
-      milestone: 'Início dos estudos',
-    };
-
   return (
     <div className="min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden">
       {/* Top Navbar com perfil do usuário logado */}
@@ -809,7 +851,7 @@ export default function HomePage() {
               completedDays={stats.totalCompletedDays}
               remainingDays={stats.remainingDays}
               progressPercent={stats.progressPercent}
-              currentMilestone={`${currentMonthData.title} • ${currentMonthData.milestone}`}
+              currentMilestone={currentMilestoneText}
               isBackupWarning={isBackupWarning}
               onExportBackup={handleExportBackup}
               currentStreak={stats.currentStreak}
@@ -853,14 +895,14 @@ export default function HomePage() {
                 className="interactive-card bg-card p-4 rounded-2xl border border-surface-border shadow-xs cursor-pointer flex items-center justify-between"
               >
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-[#A25265] uppercase">
+                  <span className="text-[10px] font-mono font-bold text-terracotta uppercase">
                     Dia • Semana • Mês
                   </span>
                   <h3 className="text-sm font-bold text-coffee mt-0.5">
-                    Gráficos & Ranking
+                    Progresso & Ranking
                   </h3>
                   <p className="text-[11px] text-coffee-muted mt-0.5">
-                    Veja sua colocação na turma.
+                    Gráficos e colocação na turma.
                   </p>
                 </div>
                 <div className="text-2xl">🏆</div>
@@ -893,6 +935,7 @@ export default function HomePage() {
             tasks={state.tasks}
             months={state.months}
             onToggleStatus={handleToggleTaskStatus}
+            onBatchCompleteMonth={handleBatchCompleteMonth}
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}

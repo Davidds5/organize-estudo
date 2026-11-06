@@ -24,12 +24,14 @@ import {
   Briefcase,
   Sparkles,
   BookOpen,
+  RotateCcw,
 } from 'lucide-react';
 
 interface TrilhaEstudosProps {
   tasks: StudyTask[];
   months: MonthModule[];
   onToggleStatus: (taskId: string, newStatus: TaskStatus) => void;
+  onBatchCompleteMonth?: (monthNumber: number, markCompleted: boolean) => void;
   onAddTask: (task: Omit<StudyTask, 'id'>) => void;
   onEditTask: (task: StudyTask) => void;
   onDeleteTask: (taskId: string) => void;
@@ -41,20 +43,21 @@ interface TrilhaEstudosProps {
 }
 
 const CATEGORY_LABELS: Record<CategoryType, { label: string; color: string; icon: any }> = {
-  javascript: { label: 'JavaScript', color: 'bg-amber-100 text-amber-900 border-amber-200', icon: Code2 },
-  typescript: { label: 'TypeScript', color: 'bg-blue-100 text-blue-900 border-blue-200', icon: FileCode },
-  nextjs: { label: 'Next.js', color: 'bg-stone-200 text-stone-900 border-stone-300', icon: Layers },
-  java: { label: 'Java', color: 'bg-orange-100 text-orange-900 border-orange-200', icon: Coffee },
-  devops: { label: 'DevOps', color: 'bg-teal-100 text-teal-900 border-teal-200', icon: Terminal },
-  carreira: { label: 'Carreira', color: 'bg-rose-100 text-rose-900 border-rose-200', icon: Briefcase },
-  buffer: { label: '🌿 Buffer', color: 'bg-emerald-100 text-emerald-900 border-emerald-200', icon: Sparkles },
-  geral: { label: 'Geral', color: 'bg-purple-100 text-purple-900 border-purple-200', icon: BookOpen },
+  javascript: { label: 'JavaScript', color: 'bg-amber-100 text-amber-950 border-amber-300 font-bold', icon: Code2 },
+  typescript: { label: 'TypeScript', color: 'bg-blue-100 text-blue-950 border-blue-300 font-bold', icon: FileCode },
+  nextjs: { label: 'Next.js', color: 'bg-stone-200 text-stone-950 border-stone-400 font-bold', icon: Layers },
+  java: { label: 'Java', color: 'bg-orange-100 text-orange-950 border-orange-300 font-bold', icon: Coffee },
+  devops: { label: 'DevOps', color: 'bg-teal-100 text-teal-950 border-teal-300 font-bold', icon: Terminal },
+  carreira: { label: 'Carreira', color: 'bg-rose-100 text-rose-950 border-rose-300 font-bold', icon: Briefcase },
+  buffer: { label: '🌿 Buffer', color: 'bg-emerald-100 text-emerald-950 border-emerald-300 font-bold', icon: Sparkles },
+  geral: { label: 'Geral', color: 'bg-purple-100 text-purple-950 border-purple-300 font-bold', icon: BookOpen },
 };
 
 export function TrilhaEstudos({
   tasks,
   months,
   onToggleStatus,
+  onBatchCompleteMonth,
   onAddTask,
   onEditTask,
   onDeleteTask,
@@ -239,13 +242,42 @@ export function TrilhaEstudos({
             </p>
           </div>
 
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="btn-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 flex-shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Nova Aula
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
+            {onBatchCompleteMonth && totalCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onBatchCompleteMonth(selectedMonth, completedCount < totalCount)}
+                className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                title={
+                  completedCount === totalCount
+                    ? 'Reverter aulas deste módulo para pendente'
+                    : 'Marcar todas as aulas deste mês como já estudadas antes do app'
+                }
+              >
+                {completedCount === totalCount ? (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5 text-coffee-muted" />
+                    <span className="hidden sm:inline">Desmarcar Mês</span>
+                    <span className="sm:hidden">Desmarcar</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="hidden sm:inline">Marcar Mês como Estudado</span>
+                    <span className="sm:hidden">Já Estudado</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="btn-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 flex-shrink-0 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nova Aula</span>
+            </button>
+          </div>
         </div>
 
         {/* Barra de Progresso Enxuta */}
@@ -256,7 +288,7 @@ export function TrilhaEstudos({
           </div>
           <div className="w-full h-2 bg-canvas rounded-full overflow-hidden border border-surface-border">
             <div
-              className="h-full bg-gradient-to-r from-terracotta to-[#A25265] rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-terracotta to-[#8E3608] rounded-full transition-all duration-500"
               style={{ width: `${Math.max(2, monthPercent)}%` }}
             />
           </div>
@@ -316,17 +348,17 @@ export function TrilhaEstudos({
                     </button>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${catInfo.color}`}>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-lg border shadow-2xs ${catInfo.color}`}>
                           {catInfo.label}
                         </span>
                         {task.estimatedHours && (
-                          <span className="text-[10px] font-mono text-coffee-faint">
+                          <span className="text-xs font-mono font-semibold text-coffee-muted">
                             {task.spentHours || 0}h / {task.estimatedHours}h
                           </span>
                         )}
                         {subtasks.length > 0 && (
-                          <span className="text-[10px] font-mono font-bold bg-canvas text-coffee-muted px-1.5 py-0.2 rounded border border-surface-border">
+                          <span className="text-xs font-mono font-bold bg-canvas text-coffee px-2 py-0.5 rounded-lg border border-surface-border">
                             {completedSubCount}/{subtasks.length}
                           </span>
                         )}
@@ -344,16 +376,17 @@ export function TrilhaEstudos({
                   </div>
 
                   {/* Ações Rápidas */}
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
                     <span
                       onClick={() => onToggleStatus(task.id, handleNextStatus(task.status))}
-                      className={`hidden xs:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                      className={`hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold cursor-pointer transition-all ${
                         task.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-700 text-white shadow-xs'
                           : task.status === 'in_progress'
-                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                          : 'bg-canvas text-coffee-muted border border-surface-border'
+                          ? 'bg-amber-600 text-white shadow-xs border border-amber-700'
+                          : 'bg-stone-200 text-stone-900 border border-stone-300 font-bold'
                       }`}
+                      title="Alternar status da aula"
                     >
                       {task.status === 'completed' ? '✓ Feito' : task.status === 'in_progress' ? '⏳ Ativo' : '○ Pend'}
                     </span>

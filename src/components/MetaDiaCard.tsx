@@ -110,7 +110,7 @@ export function MetaDiaCard({
             className={`h-full rounded-full transition-all duration-500 ${
               isGoalReached
                 ? 'bg-emerald-600'
-                : 'bg-gradient-to-r from-terracotta to-mauve'
+                : 'bg-gradient-to-r from-[#C85A17] to-[#8E3608]'
             }`}
             style={{ width: `${Math.max(3, progressToday)}%` }}
           />
@@ -128,7 +128,7 @@ export function MetaDiaCard({
             <span className="text-[10px] font-bold text-terracotta uppercase tracking-wider">
               Próximo Foco / Aula:
             </span>
-            <p className="text-xs sm:text-sm font-bold text-coffee truncate">
+            <p className="text-xs sm:text-sm font-bold text-coffee line-clamp-1 sm:line-clamp-2 leading-snug">
               {priorityTopic}
             </p>
           </div>

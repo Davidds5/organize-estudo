@@ -230,7 +230,7 @@ export function TimerPomodoro({
           }}
           className={`hidden xs:flex flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all items-center justify-center gap-1.5 ${
             mode === 'longBreak'
-              ? 'btn-tactile bg-[#A25265] shadow-xs'
+              ? 'btn-tactile bg-[#8E3608] shadow-xs'
               : 'text-coffee-muted hover:text-coffee'
           }`}
         >
@@ -281,7 +281,7 @@ export function TimerPomodoro({
                   ? 'text-[#1F140E]'
                   : mode === 'shortBreak'
                   ? 'text-emerald-700'
-                  : 'text-[#A25265]'
+                  : 'text-[#8E3608]'
               }`}
             >
               {timeFormatted}
@@ -292,7 +292,7 @@ export function TimerPomodoro({
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
                   mode === 'focus'
-                    ? 'bg-gradient-to-r from-terracotta to-[#A25265]'
+                    ? 'bg-gradient-to-r from-[#C85A17] to-[#8E3608]'
                     : 'bg-emerald-600'
                 }`}
                 style={{ width: `${progressPercent}%` }}
@@ -322,7 +322,7 @@ export function TimerPomodoro({
           ) : (
             <button
               onClick={handlePause}
-              className="btn-tactile px-8 py-3.5 rounded-2xl text-base font-extrabold flex items-center gap-2 bg-[#A25265]"
+              className="btn-tactile px-8 py-3.5 rounded-2xl text-base font-extrabold flex items-center gap-2 bg-[#8E3608]"
             >
               <Pause className="w-5 h-5 fill-current" />
               Pausar

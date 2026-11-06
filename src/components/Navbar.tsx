@@ -83,7 +83,7 @@ export function Navbar({
     },
     {
       tab: 'metricas',
-      label: 'Ranking',
+      label: 'Progresso',
       icon: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
     },
     {
@@ -103,7 +103,7 @@ export function Navbar({
           
           {/* ZONA 1: Logo + Nome + Selo 180D (Esquerda, Shrink-0) */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-[#C85A17] to-[#A25265] flex items-center justify-center text-white shadow-xs shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-[#C85A17] to-[#8E3608] flex items-center justify-center text-white shadow-xs shrink-0">
               <Flame className="w-5 h-5 text-[#FAF6F0]" />
             </div>
 
@@ -278,7 +278,7 @@ export function Navbar({
       {/* =========================================================================
           BOTTOM NAVBAR - MOBILE FIRST FIXED BAR (5 ABAS PRINCIPAIS)
           ========================================================================= */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-2 py-1.5 pb-safe shadow-lg">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-surface-border px-1 sm:px-2 py-1.5 pb-safe shadow-lg">
         <div className="flex items-center justify-around max-w-md mx-auto">
           {navItems.map((item) => {
             const isActive = currentTab === item.tab;
@@ -286,7 +286,7 @@ export function Navbar({
               <button
                 key={item.tab}
                 onClick={() => onSelectTab(item.tab)}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+                className={`flex flex-col items-center py-1 px-1 sm:px-2 rounded-xl transition-all cursor-pointer min-w-0 ${
                   isActive
                     ? 'text-terracotta font-bold scale-105'
                     : 'text-coffee-muted font-medium'

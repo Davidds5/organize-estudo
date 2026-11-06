@@ -10,6 +10,7 @@ import {
   Check,
   X,
   Sparkles,
+  BarChart3,
 } from 'lucide-react';
 import { GraficoDistribuicaoHoras } from './GraficoDistribuicaoHoras';
 
@@ -28,6 +29,7 @@ export function GraficosEstudo({
   offTargetHours = 4.0,
   onStartPomodoro,
 }: GraficosEstudoProps) {
+  const [subTab, setSubTab] = useState<'todos' | 'graficos' | 'ranking'>('todos');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -47,45 +49,121 @@ export function GraficosEstudo({
 
   return (
     <div className="space-y-6">
-      {/* =========================================================================
-          SEÇÃO 1: GRÁFICO REDESENHADO DE DISTRIBUIÇÃO DE HORAS (CLOVIN TÁTIL)
-          ========================================================================= */}
-      <GraficoDistribuicaoHoras
-        history={history}
-        workTargetHours={workTargetHours}
-        offTargetHours={offTargetHours}
-        onStartPomodoro={onStartPomodoro}
-      />
+      {/* Sub-abas de Navegação em Progresso (Clovin Tátil) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-border/80 pb-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-coffee tracking-tight">
+            Progresso & Métricas
+          </h1>
+          <p className="text-xs text-coffee-muted">
+            Distribuição de horas de estudo e classificação na turma Clovin DEV.
+          </p>
+        </div>
+
+        <div className="flex items-center bg-[#F7F3EE] p-1 rounded-2xl border border-coffee/10 gap-1 text-xs font-bold self-start sm:self-auto overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setSubTab('todos')}
+            className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              subTab === 'todos' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
+            }`}
+          >
+            Visão Geral
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('graficos')}
+            className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              subTab === 'graficos' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
+            }`}
+          >
+            Gráficos
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('ranking')}
+            className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              subTab === 'ranking' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
+            }`}
+          >
+            Ranking da Comunidade
+          </button>
+        </div>
+      </div>
 
       {/* =========================================================================
-          SEÇÃO 2: RANKING / LEADERBOARD DOS ALUNOS (COMUNIDADE CLOVIN DEV)
+          SEÇÃO 1: GRÁFICOS DE ESTUDO (CLOVIN TÁTIL)
           ========================================================================= */}
-      <div className="bg-card rounded-3xl p-5 sm:p-7 border border-surface-border shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {(subTab === 'todos' || subTab === 'graficos') && (
+        <section className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
-              <Trophy className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-terracotta/15 text-terracotta flex items-center justify-center font-bold shrink-0">
+              <BarChart3 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
-                Ranking de Estudos • Comunidade Clovin DEV
-              </h3>
+              <h2 className="text-base sm:text-lg font-black text-coffee">
+                Gráficos
+              </h2>
               <p className="text-xs text-coffee-muted">
-                Participação opt-in: apenas alunos reais com ranking ativado nas configurações.
+                Distribuição por período, consistência semanal e cumprimento de metas diárias.
               </p>
             </div>
           </div>
 
-          <button
-            onClick={() => setIsInviteOpen(true)}
-            className="btn-secondary-tactile px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-terracotta" />
-            Convidar Colega
-          </button>
-        </div>
+          <GraficoDistribuicaoHoras
+            history={history}
+            workTargetHours={workTargetHours}
+            offTargetHours={offTargetHours}
+            onStartPomodoro={onStartPomodoro}
+          />
+        </section>
+      )}
 
-        {/* Estado Vazio Amigável Quando Não Há Participantes */}
+      {/* =========================================================================
+          SEÇÃO 2: RANKING DA COMUNIDADE (COMUNIDADE CLOVIN DEV)
+          ========================================================================= */}
+      {(subTab === 'todos' || subTab === 'ranking') && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-800 flex items-center justify-center font-bold shrink-0">
+              <Trophy className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-coffee">
+                Ranking da Comunidade
+              </h2>
+              <p className="text-xs text-coffee-muted">
+                Participação opt-in: constância e horas reais dos alunos Clovin DEV.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-card rounded-3xl p-5 sm:p-7 border border-surface-border shadow-sm space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <Trophy className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
+                    Classificação Semanal • Comunidade Clovin DEV
+                  </h3>
+                  <p className="text-xs text-coffee-muted">
+                    Apenas alunos com ranking ativado nas configurações.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setIsInviteOpen(true)}
+                className="btn-secondary-tactile px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-center cursor-pointer whitespace-nowrap"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-terracotta" />
+                Convidar Colega
+              </button>
+            </div>
+
+            {/* Estado Vazio Amigável Quando Não Há Participantes */}
         {sortedLeaderboard.length === 0 ? (
           <div className="py-10 px-4 text-center space-y-3 bg-canvas/40 rounded-2xl border border-dashed border-surface-border">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center mx-auto text-2xl">
@@ -244,6 +322,8 @@ export function GraficosEstudo({
           </>
         )}
       </div>
+        </section>
+      )}
 
       {/* Modal Convidar Colega */}
       {isInviteOpen && (
