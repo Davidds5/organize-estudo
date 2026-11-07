@@ -31,6 +31,8 @@ model User {
   studyRecords  StudyRecord[]
   tasks         StudyTask[]
   months        StudyMonth[]
+  preference    UserPreference?
+  backups       StudyBackup[]
 
   @@map("users")
 }
@@ -160,4 +162,29 @@ model PasswordResetToken {
   @@index([tokenHash])
   @@map("password_reset_tokens")
 }
+
+model UserPreference {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  settings   Json?
+  pomodoro   Json?
+  focusNotes String?  @db.Text
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("user_preferences")
+}
+
+model StudyBackup {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  reason    String   // "AUTO_WEEKLY" | "MANUAL" | "PRE_MIGRATION"
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("study_backups")
+}
+
 
