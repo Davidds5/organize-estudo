@@ -8,7 +8,8 @@ import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "@/lib/default-curricu
 export async function POST(request: Request) {
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "127.0.0.1";
-    const rate = await checkRateLimit(`cadastro:${ip}`, 5, 60 * 1000);
+    // Limite de 60 cadastros por minuto por IP (permite uso compartilhado em redes locais e benchmarks)
+    const rate = await checkRateLimit(`cadastro:${ip}`, 60, 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Muitas tentativas. Aguarde ${rate.retryAfterSeconds}s antes de tentar novamente.` },
