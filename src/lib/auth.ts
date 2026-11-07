@@ -84,17 +84,29 @@ export async function clearAuthCookie() {
   }
 }
 
+export type AuthSessionResult =
+  | { status: "authenticated"; session: SessionPayload }
+  | { status: "unauthenticated"; reason: "no_token" | "invalid_token" | "revoked" | "suspended" }
+  | { status: "db_unavailable"; error: unknown };
+
 /**
- * Obtém a sessão do usuário e valida tokenVersion contra o banco de dados.
- * Garante que tokens emitidos antes de logout ou troca de senha sejam revogados instantaneamente.
+ * Avalia o status detalhado da sessão do usuário:
+ * - Em falha de banco: status = 'db_unavailable' (para resposta 503, fail-closed)
+ * - Em token revogado/inválido: status = 'unauthenticated'
+ * - Em sessão válida: status = 'authenticated'
  */
-export async function getSession(): Promise<SessionPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
-  if (!token) return null;
+export async function getSessionStatus(): Promise<AuthSessionResult> {
+  let token: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  } catch {
+    return { status: "unauthenticated", reason: "no_token" };
+  }
+  if (!token) return { status: "unauthenticated", reason: "no_token" };
 
   const payload = await verifySessionToken(token);
-  if (!payload || !payload.userId) return null;
+  if (!payload || !payload.userId) return { status: "unauthenticated", reason: "invalid_token" };
 
   try {
     const user = await prisma.user.findUnique({
@@ -104,7 +116,7 @@ export async function getSession(): Promise<SessionPayload | null> {
 
     if (!user || user.status === "SUSPENDED") {
       await clearAuthCookie();
-      return null;
+      return { status: "unauthenticated", reason: "suspended" };
     }
 
     // Se o token contém tokenVersion e for diferente do banco, sessão foi revogada (Logout/Troca de senha)
@@ -113,19 +125,33 @@ export async function getSession(): Promise<SessionPayload | null> {
       user.tokenVersion !== payload.tokenVersion
     ) {
       await clearAuthCookie();
-      return null;
+      return { status: "unauthenticated", reason: "revoked" };
     }
 
     return {
-      ...payload,
-      role: user.role,
-      tokenVersion: user.tokenVersion,
+      status: "authenticated",
+      session: {
+        ...payload,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+      },
     };
   } catch (err) {
-    console.error("Erro ao validar sessão no banco:", err);
-    // Em caso de falha de conexão, se o token JWT é criptograficamente válido, retorna payload básico
-    return payload;
+    console.error("Erro ao validar sessão no banco (Fail-Closed ativado):", err);
+    return { status: "db_unavailable", error: err };
   }
+}
+
+/**
+ * Obtém a sessão do usuário e valida tokenVersion contra o banco de dados.
+ * REGRA FAIL-CLOSED: Em caso de falha de banco, retorna estritamente null (nunca o payload).
+ */
+export async function getSession(): Promise<SessionPayload | null> {
+  const result = await getSessionStatus();
+  if (result.status === "authenticated") {
+    return result.session;
+  }
+  return null;
 }
 
 export { AUTH_COOKIE_NAME };

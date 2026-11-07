@@ -78,7 +78,13 @@ export default function HomePage() {
         const userRes = await fetch('/api/auth/me', { signal: controller.signal }).catch(() => null);
         clearTimeout(timeoutId);
 
-        if (!userRes || !userRes.ok) {
+        if (userRes && userRes.status === 503) {
+          // Servidor com erro de banco temporário: PRESERVA dados locais, NÃO desloga
+          console.warn("Servidor temporariamente indisponível (503). Preservando estado local.");
+          return;
+        }
+
+        if (!userRes || userRes.status === 401) {
           window.location.href = '/login';
           return;
         }

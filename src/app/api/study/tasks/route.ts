@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyTaskSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -14,29 +14,45 @@ const updateTaskSchema = studyTaskSchema.partial().extend({
 });
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) {
+  const authStatus = await getSessionStatus();
+  if (authStatus.status === "db_unavailable") {
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
+  if (authStatus.status !== "authenticated") {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const tasks = await prisma.studyTask.findMany({
-    where: { userId: session.userId },
-    include: {
-      subtasks: true,
-    },
-    orderBy: { order: "asc" },
-  });
+  const session = authStatus.session;
 
-  return NextResponse.json(
-    { tasks },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-        Pragma: "no-cache",
-        Expires: "0",
+  try {
+    const tasks = await prisma.studyTask.findMany({
+      where: { userId: session.userId },
+      include: {
+        subtasks: true,
       },
-    }
-  );
+      orderBy: { order: "asc" },
+    });
+
+    return NextResponse.json(
+      { tasks },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
+  } catch (err) {
+    console.error("Erro no GET /api/study/tasks:", err);
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
 }
 
 export async function POST(request: Request) {

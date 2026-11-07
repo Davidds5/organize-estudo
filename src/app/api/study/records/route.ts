@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyRecordSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -13,26 +13,42 @@ const updateRecordSchema = studyRecordSchema.partial().extend({
 });
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) {
+  const authStatus = await getSessionStatus();
+  if (authStatus.status === "db_unavailable") {
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
+  if (authStatus.status !== "authenticated") {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const records = await prisma.studyRecord.findMany({
-    where: { userId: session.userId },
-    orderBy: { date: "desc" },
-  });
+  const session = authStatus.session;
 
-  return NextResponse.json(
-    { records },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-        Pragma: "no-cache",
-        Expires: "0",
-      },
-    }
-  );
+  try {
+    const records = await prisma.studyRecord.findMany({
+      where: { userId: session.userId },
+      orderBy: { date: "desc" },
+    });
+
+    return NextResponse.json(
+      { records },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
+  } catch (err) {
+    console.error("Erro no GET /api/study/records:", err);
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
 }
 
 export async function POST(request: Request) {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyMonthSchema, deleteMonthSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -8,26 +8,42 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) {
+  const authStatus = await getSessionStatus();
+  if (authStatus.status === "db_unavailable") {
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
+  if (authStatus.status !== "authenticated") {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const months = await prisma.studyMonth.findMany({
-    where: { userId: session.userId },
-    orderBy: { month: "asc" },
-  });
+  const session = authStatus.session;
 
-  return NextResponse.json(
-    { months },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-        Pragma: "no-cache",
-        Expires: "0",
-      },
-    }
-  );
+  try {
+    const months = await prisma.studyMonth.findMany({
+      where: { userId: session.userId },
+      orderBy: { month: "asc" },
+    });
+
+    return NextResponse.json(
+      { months },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
+  } catch (err) {
+    console.error("Erro no GET /api/study/months:", err);
+    return NextResponse.json(
+      { error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+      { status: 503, headers: { "Retry-After": "10" } }
+    );
+  }
 }
 
 export async function PUT(request: Request) {
