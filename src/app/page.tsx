@@ -33,10 +33,13 @@ import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
+import { syncQueue } from '@/lib/sync-queue';
+import { DEFAULT_MONTH_MODULES } from '@/lib/default-curriculum';
 
 export default function HomePage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const isDataLoadedRef = useRef(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
@@ -89,75 +92,115 @@ export default function HomePage() {
 
         if (isMounted) setUser(currentUser);
 
-        // 3. Busca registros, tarefas e meses do banco de dados com tolerância a falhas e sem cache agressivo
-        const [recordsRes, tasksRes, monthsRes] = await Promise.all([
+        // 3. Busca registros, tarefas, meses e preferências do usuário do banco de dados sem cache agressivo
+        const [recordsRes, tasksRes, monthsRes, prefsRes] = await Promise.all([
           fetch('/api/study/records', { cache: 'no-store' }).catch(() => null),
           fetch('/api/study/tasks', { cache: 'no-store' }).catch(() => null),
           fetch('/api/study/months', { cache: 'no-store' }).catch(() => null),
+          fetch('/api/user/preferences', { cache: 'no-store' }).catch(() => null),
         ]);
 
         const recordsData = recordsRes && recordsRes.ok ? await recordsRes.json() : null;
         const tasksData = tasksRes && tasksRes.ok ? await tasksRes.json() : null;
         const monthsData = monthsRes && monthsRes.ok ? await monthsRes.json() : null;
+        const prefsData = prefsRes && prefsRes.ok ? await prefsRes.json() : null;
 
         if (isMounted) {
-          const dbRecords: StudyDayRecord[] = recordsData
-            ? (recordsData.records || []).map((r: any) => ({
-                id: r.id,
-                date: r.date,
-                hours: r.hours,
-                topics: r.topics || [],
-                dayType: r.dayType,
-                rating: r.rating,
-                notes: r.notes || '',
-                taskId: r.taskId,
-                taskTitle: r.taskTitle,
-              }))
-            : localState.history || [];
+          const hasServerTasks = Boolean(tasksData && Array.isArray(tasksData.tasks) && tasksData.tasks.length > 0);
+          const hasLocalTasks = Boolean(localState.tasks && localState.tasks.length > 0);
 
-          const dbTasks: StudyTask[] = tasksData
-            ? (tasksData.tasks || []).map((t: any) => ({
-                id: t.id,
-                month: t.month,
-                week: t.week,
-                category: t.category,
-                title: t.title,
-                description: t.description || '',
-                status: t.status,
-                order: t.order,
-                estimatedHours: t.estimatedHours,
-                spentHours: t.spentHours,
-                link: t.link || undefined,
-                notes: t.notes || undefined,
-                subtasks: t.subtasks || [],
-                completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
-                isCustom: t.isCustom,
-              }))
-            : localState.tasks || [];
+          let finalTasks: StudyTask[] = localState.tasks || [];
+          if (hasServerTasks) {
+            finalTasks = tasksData.tasks.map((t: any) => ({
+              id: t.id,
+              month: t.month,
+              week: t.week,
+              category: t.category,
+              title: t.title,
+              description: t.description || '',
+              status: t.status,
+              order: t.order,
+              estimatedHours: t.estimatedHours,
+              spentHours: t.spentHours,
+              link: t.link || undefined,
+              notes: t.notes || undefined,
+              subtasks: t.subtasks || [],
+              completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
+              isCustom: t.isCustom,
+            }));
+          } else if (hasLocalTasks) {
+            // Servidor vazio mas aparelho tem tarefas locais: PRESERVAR e solicitar envio seguro
+            finalTasks = localState.tasks;
+            setShowMigrationBanner(true);
+          }
 
-          const dbMonths: MonthModule[] = monthsData
-            ? (monthsData.months || []).map((m: any) => ({
+          const hasServerRecords = Boolean(recordsData && Array.isArray(recordsData.records) && recordsData.records.length > 0);
+          const hasLocalRecords = Boolean(localState.history && localState.history.length > 0);
+
+          let finalRecords: StudyDayRecord[] = localState.history || [];
+          if (hasServerRecords) {
+            finalRecords = recordsData.records.map((r: any) => ({
+              id: r.id,
+              date: r.date,
+              hours: r.hours,
+              topics: r.topics || [],
+              dayType: r.dayType,
+              rating: r.rating,
+              notes: r.notes || '',
+              taskId: r.taskId,
+              taskTitle: r.taskTitle,
+            }));
+          } else if (hasLocalRecords) {
+            finalRecords = localState.history;
+            setShowMigrationBanner(true);
+          }
+
+          const serverMonths: MonthModule[] = monthsData && Array.isArray(monthsData.months)
+            ? monthsData.months.map((m: any) => ({
                 month: m.month,
                 title: m.title,
                 subtitle: m.subtitle || '',
                 weeks: m.weeks || '',
                 focus: m.focus || '',
                 milestone: m.milestone || '',
+                userEdited: m.userEdited,
               }))
-            : localState.months || [];
+            : [];
+
+          // Mescla protetiva de módulos: dados do banco têm prioridade absoluta.
+          // Se o banco tiver apenas o Mês 1 (caso da conta do David), preserva meses 2 a 6
+          const finalMonths: MonthModule[] = DEFAULT_MONTH_MODULES.map((defaultM) => {
+            const fromDb = serverMonths.find((sm) => sm.month === defaultM.month);
+            if (fromDb) return fromDb;
+            const fromLocal = (localState.months || []).find((lm) => lm.month === defaultM.month);
+            return fromLocal || defaultM;
+          });
+
+          for (const extraSm of serverMonths) {
+            if (!finalMonths.some((fm) => fm.month === extraSm.month)) {
+              finalMonths.push(extraSm);
+            }
+          }
+
+          const serverSettings = prefsData?.preference?.settings || {};
+          const serverFocusNotes = prefsData?.preference?.focusNotes;
 
           setState((prev) => ({
             ...prev,
-            history: dbRecords,
-            tasks: tasksData ? dbTasks : prev.tasks,
-            months: monthsData ? dbMonths : prev.months,
+            history: finalRecords,
+            tasks: finalTasks,
+            months: finalMonths,
+            quickSummary: serverFocusNotes !== undefined && serverFocusNotes !== null ? serverFocusNotes : prev.quickSummary,
             settings: {
               ...prev.settings,
+              ...serverSettings,
               baseDays: currentUser.baseDays ?? prev.settings.baseDays ?? 0,
               seedCompletedDays: currentUser.baseDays ?? prev.settings.baseDays ?? 0,
               totalTargetDays: currentUser.targetDays || 180,
             },
           }));
+
+          isDataLoadedRef.current = true;
 
           // Busca ranking real do banco sem cache
           fetch('/api/leaderboard', { cache: 'no-store' })
@@ -203,9 +246,13 @@ export default function HomePage() {
     };
   }, [router]);
 
-  // Salva backup local silencioso
+  // Salva backup local silencioso com blindagem estrita contra sobrescrita destrutiva
   useEffect(() => {
-    if (mounted) {
+    if (mounted && isDataLoadedRef.current) {
+      const currentLocal = loadAppState();
+      if (state.tasks.length === 0 && currentLocal.tasks && currentLocal.tasks.length > 0) {
+        return;
+      }
       saveAppState(state);
     }
   }, [state, mounted]);
@@ -273,10 +320,25 @@ export default function HomePage() {
   };
 
   const handleLogout = async () => {
+    if (syncQueue.hasPending()) {
+      setToast({
+        id: `toast-logout-${Date.now()}`,
+        message: 'Aguarde: salvando alterações pendentes na nuvem antes de sair...',
+        durationMs: 4000,
+      });
+      await syncQueue.flush();
+    }
+
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/login';
-    } catch {
+    } finally {
+      // Limpeza segura de dados locais após confirmação de logout no servidor
+      try {
+        localStorage.removeItem('organize_estudo_data_v3');
+        localStorage.removeItem('organize_estudo_pomodoro_prefs_v1');
+      } catch {
+        // Ignora erro
+      }
       window.location.href = '/login';
     }
   };
@@ -378,25 +440,18 @@ export default function HomePage() {
       leaderboard: updatedLeaderboard,
     }));
 
-    // Disparo para o banco de dados
-    try {
-      const res = await fetch('/api/study/records', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(recordData),
+    const result = await syncQueue.execute('/api/study/records', 'POST', recordData, 'Salvar Registro');
+    if (result.ok && result.data?.record) {
+      setState((prev) => ({
+        ...prev,
+        history: prev.history.map((r) => (r.id === tempId ? { ...r, id: result.data.record.id } : r)),
+      }));
+    } else if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Atenção: falha ao sincronizar registro na nuvem.',
+        durationMs: 5000,
       });
-
-      const data = await res.json();
-      if (res.ok && data.record) {
-        setState((prev) => ({
-          ...prev,
-          history: prev.history.map((r) => (r.id === tempId ? { ...r, id: data.record.id } : r)),
-        }));
-      } else if (!res.ok) {
-        alert(`Atenção: ${data.error || 'Erro ao sincronizar registro com o servidor'}`);
-      }
-    } catch (err) {
-      console.error('Erro ao salvar registro no servidor:', err);
     }
   };
 
@@ -406,14 +461,13 @@ export default function HomePage() {
       history: prev.history.map((r) => (r.id === updatedRecord.id ? updatedRecord : r)),
     }));
 
-    try {
-      await fetch('/api/study/records', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedRecord),
+    const result = await syncQueue.execute('/api/study/records', 'PUT', updatedRecord, 'Editar Registro');
+    if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao sincronizar edição do registro.',
+        durationMs: 5000,
       });
-    } catch (err) {
-      console.error('Erro ao atualizar registro no servidor:', err);
     }
   };
 
@@ -430,10 +484,13 @@ export default function HomePage() {
 
     // Se não começar com 'temp-', dispara exclusão no banco
     if (!id.startsWith('temp-')) {
-      try {
-        await fetch(`/api/study/records?id=${id}`, { method: 'DELETE' });
-      } catch (err) {
-        console.error('Erro ao excluir no servidor:', err);
+      const result = await syncQueue.execute(`/api/study/records?id=${id}`, 'DELETE', undefined, 'Excluir Registro');
+      if (!result.ok) {
+        setToast({
+          id: `toast-err-${Date.now()}`,
+          message: result.error || 'Erro ao excluir registro no servidor.',
+          durationMs: 5000,
+        });
       }
     }
 
@@ -450,24 +507,16 @@ export default function HomePage() {
           }));
 
           // Restaura no banco
-          try {
-            await fetch('/api/study/records', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                date: restored.date,
-                hours: restored.hours,
-                topics: restored.topics,
-                dayType: restored.dayType,
-                rating: restored.rating,
-                notes: restored.notes,
-                taskId: restored.taskId,
-                taskTitle: restored.taskTitle,
-              }),
-            });
-          } catch (err) {
-            console.error('Erro ao restaurar registro:', err);
-          }
+          await syncQueue.execute('/api/study/records', 'POST', {
+            date: restored.date,
+            hours: restored.hours,
+            topics: restored.topics,
+            dayType: restored.dayType,
+            rating: restored.rating,
+            notes: restored.notes,
+            taskId: restored.taskId,
+            taskTitle: restored.taskTitle,
+          }, 'Restaurar Registro');
           lastDeletedItemRef.current = null;
         }
       },
@@ -496,19 +545,29 @@ export default function HomePage() {
       tasks: prev.tasks.map((task) => (task.id === taskId ? updatedTask : task)),
     }));
 
-    if (!taskId.startsWith('task-temp-')) {
-      try {
-        await fetch('/api/study/tasks', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: taskId,
-            status: newStatus,
-          }),
-        });
-      } catch (err) {
-        console.error('Erro ao atualizar status da tarefa:', err);
+    const result = await syncQueue.execute(
+      '/api/study/tasks',
+      'PUT',
+      { id: taskId, status: newStatus },
+      `Atualizar Aula: ${target.title}`
+    );
+
+    if (result.ok && result.data?.task) {
+      const persistedId = result.data.task.id;
+      if (persistedId !== taskId) {
+        setState((prev) => ({
+          ...prev,
+          tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, id: persistedId } : t)),
+        }));
       }
+    } else if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao atualizar aula no servidor.',
+        actionLabel: 'Tentar de novo',
+        onAction: () => handleToggleTaskStatus(taskId, newStatus),
+        durationMs: 6000,
+      });
     }
   };
 
@@ -529,17 +588,18 @@ export default function HomePage() {
       ),
     }));
 
-    try {
-      await fetch('/api/study/tasks/batch', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          month: monthNumber,
-          status: newStatus,
-        }),
+    const result = await syncQueue.execute(
+      '/api/study/tasks/batch',
+      'PATCH',
+      { month: monthNumber, status: newStatus },
+      'Atualizar Aulas em Lote'
+    );
+    if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao atualizar aulas em lote no servidor.',
+        durationMs: 5000,
       });
-    } catch (err) {
-      console.error('Erro ao atualizar aulas do mês em lote:', err);
     }
   };
 
@@ -554,21 +614,18 @@ export default function HomePage() {
       tasks: [newTask, ...prev.tasks],
     }));
 
-    try {
-      const res = await fetch('/api/study/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(taskData),
+    const result = await syncQueue.execute('/api/study/tasks', 'POST', taskData, 'Criar Aula');
+    if (result.ok && result.data?.task) {
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => (t.id === tempId ? { ...t, id: result.data.task.id } : t)),
+      }));
+    } else if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao salvar nova aula na nuvem.',
+        durationMs: 5000,
       });
-      const data = await res.json();
-      if (res.ok && data.task) {
-        setState((prev) => ({
-          ...prev,
-          tasks: prev.tasks.map((t) => (t.id === tempId ? { ...t, id: data.task.id } : t)),
-        }));
-      }
-    } catch (err) {
-      console.error('Erro ao criar tarefa no servidor:', err);
     }
   };
 
@@ -578,16 +635,18 @@ export default function HomePage() {
       tasks: prev.tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)),
     }));
 
-    if (!updatedTask.id.startsWith('task-temp-')) {
-      try {
-        await fetch('/api/study/tasks', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatedTask),
-        });
-      } catch (err) {
-        console.error('Erro ao salvar alteração da aula:', err);
-      }
+    const result = await syncQueue.execute('/api/study/tasks', 'PUT', updatedTask, 'Editar Aula');
+    if (result.ok && result.data?.task && result.data.task.id !== updatedTask.id) {
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => (t.id === updatedTask.id ? { ...t, id: result.data.task.id } : t)),
+      }));
+    } else if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao salvar alteração da aula.',
+        durationMs: 5000,
+      });
     }
   };
 
@@ -603,10 +662,13 @@ export default function HomePage() {
     }));
 
     if (!taskId.startsWith('task-temp-')) {
-      try {
-        await fetch(`/api/study/tasks?id=${taskId}`, { method: 'DELETE' });
-      } catch (err) {
-        console.error('Erro ao excluir aula no servidor:', err);
+      const result = await syncQueue.execute(`/api/study/tasks?id=${taskId}`, 'DELETE', undefined, 'Excluir Aula');
+      if (!result.ok) {
+        setToast({
+          id: `toast-err-${Date.now()}`,
+          message: result.error || 'Erro ao excluir aula no servidor.',
+          durationMs: 5000,
+        });
       }
     }
 
@@ -622,15 +684,7 @@ export default function HomePage() {
             tasks: [...prev.tasks, restored],
           }));
 
-          try {
-            await fetch('/api/study/tasks', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(restored),
-            });
-          } catch (err) {
-            console.error('Erro ao restaurar aula:', err);
-          }
+          await syncQueue.execute('/api/study/tasks', 'POST', restored, 'Restaurar Aula');
           lastDeletedItemRef.current = null;
         }
       },
@@ -666,20 +720,17 @@ export default function HomePage() {
       tasks: updatedTasks,
     }));
 
-    try {
-      await fetch('/api/study/tasks/reorder', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [
-            { id: targetTask.id, order: otherOrder },
-            { id: otherTask.id, order: targetOrder },
-          ],
-        }),
-      });
-    } catch (err) {
-      console.error('Erro ao reordenar tarefas no servidor:', err);
-    }
+    await syncQueue.execute(
+      '/api/study/tasks/reorder',
+      'POST',
+      {
+        items: [
+          { id: targetTask.id, order: otherOrder },
+          { id: otherTask.id, order: targetOrder },
+        ],
+      },
+      'Reordenar Aulas'
+    );
   };
 
   const handleToggleSubtask = async (taskId: string, subtaskId: string) => {
@@ -695,18 +746,12 @@ export default function HomePage() {
       tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, subtasks } : t)),
     }));
 
-    try {
-      await fetch('/api/study/tasks', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: taskId,
-          subtasks,
-        }),
-      });
-    } catch (err) {
-      console.error('Erro ao atualizar subtarefa no servidor:', err);
-    }
+    await syncQueue.execute(
+      '/api/study/tasks',
+      'PUT',
+      { id: taskId, subtasks },
+      'Atualizar Subtarefa'
+    );
   };
 
   const handleEditMonth = async (updatedMonth: MonthModule) => {
@@ -715,14 +760,13 @@ export default function HomePage() {
       months: prev.months.map((m) => (m.month === updatedMonth.month ? updatedMonth : m)),
     }));
 
-    try {
-      await fetch('/api/study/months', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedMonth),
+    const result = await syncQueue.execute('/api/study/months', 'PUT', updatedMonth, 'Editar Módulo');
+    if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao sincronizar módulo no servidor.',
+        durationMs: 5000,
       });
-    } catch (err) {
-      console.error('Erro ao atualizar mês no servidor:', err);
     }
   };
 
@@ -732,14 +776,13 @@ export default function HomePage() {
       months: [...prev.months, newMonth],
     }));
 
-    try {
-      await fetch('/api/study/months', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newMonth),
+    const result = await syncQueue.execute('/api/study/months', 'PUT', newMonth, 'Adicionar Módulo');
+    if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao salvar novo módulo no servidor.',
+        durationMs: 5000,
       });
-    } catch (err) {
-      console.error('Erro ao salvar novo mês no servidor:', err);
     }
   };
 
@@ -768,17 +811,22 @@ export default function HomePage() {
     }));
 
     // Chamada à API
-    try {
-      await fetch('/api/study/months', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          month: monthNumber,
-          moveToMonth,
-        }),
+    const result = await syncQueue.execute(
+      '/api/study/months',
+      'DELETE',
+      {
+        month: monthNumber,
+        moveToMonth,
+      },
+      'Excluir Módulo'
+    );
+
+    if (!result.ok) {
+      setToast({
+        id: `toast-err-${Date.now()}`,
+        message: result.error || 'Erro ao excluir módulo no servidor.',
+        durationMs: 5000,
       });
-    } catch (err) {
-      console.error('Erro ao excluir módulo no servidor:', err);
     }
 
     // Toast de Desfazer por 8 segundos
@@ -939,6 +987,7 @@ export default function HomePage() {
         pomodoroConfig: newConfig,
       },
     }));
+    syncQueue.execute('/api/user/preferences', 'PUT', { pomodoro: newConfig }, 'Configurações Pomodoro');
   };
 
   // =========================================================================
@@ -946,10 +995,12 @@ export default function HomePage() {
   // =========================================================================
   const handleUpdateQuickSummary = (summary: string) => {
     setState((prev) => ({ ...prev, quickSummary: summary }));
+    syncQueue.execute('/api/user/preferences', 'PUT', { focusNotes: summary }, 'Notas de Foco');
   };
 
   const handleUpdateSettings = (newSettings: StudySettings) => {
     setState((prev) => ({ ...prev, settings: newSettings }));
+    syncQueue.execute('/api/user/preferences', 'PUT', { settings: newSettings }, 'Parâmetros de Estudo');
   };
 
   const handleImportState = (importedState: AppState) => {
