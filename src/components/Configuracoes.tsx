@@ -18,6 +18,8 @@ import {
   Lock,
   Trophy,
   BookOpen,
+  Cloud,
+  Database,
 } from 'lucide-react';
 
 interface ConfiguracoesProps {
@@ -88,6 +90,79 @@ export function Configuracoes({
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Snapshots de Backup na Nuvem (Últimos 7)
+  const [cloudBackups, setCloudBackups] = useState<
+    { id: string; reason: string; createdAt: string; summary: { recordsCount: number; tasksCount: number; monthsCount: number } }[]
+  >([]);
+  const [loadingBackups, setLoadingBackups] = useState(false);
+  const [creatingBackup, setCreatingBackup] = useState(false);
+  const [restoringBackupId, setRestoringBackupId] = useState<string | null>(null);
+  const [backupSuccessMsg, setBackupSuccessMsg] = useState<string | null>(null);
+
+  const fetchCloudBackups = async () => {
+    setLoadingBackups(true);
+    try {
+      const res = await fetch('/api/study/backups');
+      if (res.ok) {
+        const data = await res.json();
+        setCloudBackups(data.backups || []);
+      }
+    } catch {
+      // Ignora erro de rede
+    } finally {
+      setLoadingBackups(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCloudBackups();
+  }, []);
+
+  const handleCreateCloudBackup = async () => {
+    setCreatingBackup(true);
+    try {
+      const res = await fetch('/api/study/backups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'MANUAL' }),
+      });
+      if (res.ok) {
+        setBackupSuccessMsg('Snapshot de backup gerado com sucesso no servidor!');
+        setTimeout(() => setBackupSuccessMsg(null), 3500);
+        await fetchCloudBackups();
+      }
+    } catch {
+      alert('Erro ao criar backup na nuvem.');
+    } finally {
+      setCreatingBackup(false);
+    }
+  };
+
+  const handleRestoreCloudBackup = async (backupId: string) => {
+    if (!confirm('Deseja restaurar este ponto de backup? A restauração funciona em modo aditivo e não apaga seus dados atuais.')) {
+      return;
+    }
+    setRestoringBackupId(backupId);
+    try {
+      const res = await fetch('/api/study/backups/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backupId }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Backup restaurado com sucesso! ${data.summary.tasksRestored} aulas e ${data.summary.recordsRestored} registros sincronizados.`);
+        window.location.reload();
+      } else {
+        alert(data.error || 'Erro ao restaurar backup');
+      }
+    } catch {
+      alert('Erro ao restaurar backup na nuvem.');
+    } finally {
+      setRestoringBackupId(null);
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -367,6 +442,90 @@ export function Configuracoes({
             className="hidden"
           />
         </div>
+      </div>
+
+      {/* =========================================================================
+          PONTOS DE RESTAURAÇÃO / BACKUP AUTOMÁTICO NA NUVEM (ÚLTIMOS 7)
+          ========================================================================= */}
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Cloud className="w-5 h-5 text-terracotta" />
+            <h2 className="text-base sm:text-lg font-bold text-coffee">
+              Snapshots de Backup na Nuvem (Servidor Postgres)
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={handleCreateCloudBackup}
+            disabled={creatingBackup}
+            className="btn-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Database className="w-3.5 h-3.5" />
+            {creatingBackup ? 'Criando Snapshot...' : 'Criar Ponto de Backup Agora'}
+          </button>
+        </div>
+
+        <p className="text-xs text-coffee-muted">
+          O sistema mantém automaticamente até 7 snapshots históricos do seu progresso na nuvem. Você pode restaurar qualquer ponto anterior sem perder dados adicionados recentemente (modo aditivo):
+        </p>
+
+        {backupSuccessMsg && (
+          <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{backupSuccessMsg}</span>
+          </div>
+        )}
+
+        {loadingBackups ? (
+          <div className="py-6 flex items-center justify-center gap-2 text-xs text-coffee-muted">
+            <div className="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" />
+            <span>Carregando snapshots da nuvem...</span>
+          </div>
+        ) : cloudBackups.length === 0 ? (
+          <div className="py-4 px-3 bg-canvas rounded-xl border border-surface-border text-center text-xs text-coffee-muted">
+            Nenhum snapshot de backup criado ainda. Clique no botão acima para criar seu primeiro ponto de restauração.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {cloudBackups.map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center justify-between p-3 bg-canvas rounded-xl border border-surface-border hover:border-terracotta/30 transition-all text-xs"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-coffee">
+                      {new Date(b.createdAt).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-terracotta/10 text-terracotta border border-terracotta/20">
+                      {b.reason}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-coffee-muted mt-0.5">
+                    {b.summary.tasksCount} aulas · {b.summary.recordsCount} registros · {b.summary.monthsCount} módulos
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleRestoreCloudBackup(b.id)}
+                  disabled={restoringBackupId === b.id}
+                  className="btn-secondary-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-coffee hover:text-terracotta flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3 h-3 text-terracotta" />
+                  {restoringBackupId === b.id ? 'Restaurando...' : 'Restaurar'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* =========================================================================
