@@ -1,4 +1,5 @@
-import { StudyTask, MonthModule, INITIAL_TASKS_SEED, DEFAULT_MONTH_MODULES } from "@/lib/storage";
+import type { StudyTask, MonthModule } from "@/types";
+import { INITIAL_TASKS_SEED, DEFAULT_MONTH_MODULES } from "@/lib/storage";
 
 function normalizeTitle(title: string): string {
   return (title || "").trim().toLowerCase();
@@ -94,7 +95,7 @@ export function mergeTasksSafely(
   // Ordena por mês e por ordem original
   return result.sort((a, b) => {
     if (a.month !== b.month) return a.month - b.month;
-    return a.order - b.order;
+    return (a.order ?? 0) - (b.order ?? 0);
   });
 }
 
