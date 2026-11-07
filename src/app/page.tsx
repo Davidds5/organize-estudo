@@ -236,11 +236,29 @@ export default function HomePage() {
 
     loadData();
 
-    // Sincroniza automaticamente quando o usuário abre ou volta para a aba no celular/PC
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        loadData();
+    let lastVisibilitySyncTime = 0;
+
+    // Sincroniza com segurança quando o usuário volta para a aba no celular/PC
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState !== 'visible') return;
+
+      const now = Date.now();
+      // 1. Limita a frequência: no mínimo 60s entre verificações de visibilidade
+      if (now - lastVisibilitySyncTime < 60000) {
+        return;
       }
+
+      // 2. Se houver operações na fila, descarrega primeiro antes de buscar dados
+      if (syncQueue.hasPending()) {
+        const flushed = await syncQueue.processQueue();
+        if (!flushed) {
+          // Se ainda houver itens pendentes, não busca para não sobrescrever edições do usuário
+          return;
+        }
+      }
+
+      lastVisibilitySyncTime = Date.now();
+      await loadData();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
