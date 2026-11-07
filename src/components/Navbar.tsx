@@ -16,8 +16,11 @@ import {
   ShieldCheck,
   Shield,
   ChevronDown,
+  CloudCheck,
+  RefreshCw,
 } from 'lucide-react';
 import { AuthUser } from '@/types';
+import { syncQueue, SyncStatus } from '@/lib/sync-queue';
 
 export type TabType = 'dashboard' | 'trilha' | 'timer' | 'metricas' | 'historico' | 'config';
 
@@ -43,7 +46,16 @@ export function Navbar({
   onLogout,
 }: NavbarProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [pendingCount, setPendingCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return syncQueue.subscribe((status, count) => {
+      setSyncStatus(status);
+      setPendingCount(count);
+    });
+  }, []);
 
   const percent = ((completedDays / totalDays) * 100).toFixed(0);
 
@@ -166,6 +178,45 @@ export function Navbar({
 
           {/* ZONA 3: Status & Ações & Perfil (Direita, Shrink-0, whitespace-nowrap) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Pill de Status de Sincronização na Nuvem */}
+            {syncStatus !== 'idle' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (syncStatus === 'error') {
+                    syncQueue.processQueue();
+                  }
+                }}
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-bold border transition-all ${
+                  syncStatus === 'saving'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-800'
+                    : syncStatus === 'saved'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800'
+                    : 'bg-red-500/10 border-red-500/30 text-red-800 hover:bg-red-500/20 cursor-pointer animate-pulse'
+                }`}
+                title={syncStatus === 'error' ? 'Falha de rede. Clique para sincronizar agora.' : 'Status de sincronização'}
+              >
+                {syncStatus === 'saving' && (
+                  <>
+                    <div className="w-2.5 h-2.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                    <span className="hidden xs:inline">Salvando...</span>
+                  </>
+                )}
+                {syncStatus === 'saved' && (
+                  <>
+                    <CloudCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="hidden xs:inline">Salvo ✓</span>
+                  </>
+                )}
+                {syncStatus === 'error' && (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span>{pendingCount > 0 ? `${pendingCount} pendente(s)` : 'Tentar de novo'}</span>
+                  </>
+                )}
+              </button>
+            )}
+
             {/* Pill de Dias & Horas (Sem quebra em nenhuma tela) */}
             <div className="flex items-center gap-1.5 bg-canvas px-2 sm:px-2.5 py-1.5 rounded-xl border border-surface-border text-xs shrink-0 whitespace-nowrap">
               <Calendar className="w-3.5 h-3.5 text-terracotta shrink-0" />
