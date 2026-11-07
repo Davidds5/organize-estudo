@@ -4,6 +4,7 @@ import { signupSchema } from "@/lib/validations";
 import { hashPassword, signSessionToken, setAuthCookie } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "@/lib/default-curriculum";
+import { INITIAL_TASKS_SEED } from "@/lib/storage";
 
 export async function POST(request: Request) {
   try {
@@ -99,7 +100,12 @@ export async function POST(request: Request) {
           }> = [];
 
           for (const t of DEFAULT_TASKS_SEED) {
-            const taskId = crypto.randomUUID();
+            const tmpl = INITIAL_TASKS_SEED.find(
+              (item) => item.month === t.month && item.week === t.week && item.order === t.order
+            );
+            const templateKey = tmpl ? tmpl.id : `task_m${t.month}_w${t.week}_ord${t.order}`;
+            const taskId = `${templateKey}_${newUser.id}`;
+
             tasksData.push({
               id: taskId,
               userId: newUser.id,
@@ -116,9 +122,10 @@ export async function POST(request: Request) {
             });
 
             if (t.subtasks && t.subtasks.length > 0) {
-              for (const st of t.subtasks) {
+              for (let idx = 0; idx < t.subtasks.length; idx++) {
+                const st = t.subtasks[idx];
                 subtasksData.push({
-                  id: crypto.randomUUID(),
+                  id: `sub_${taskId}_${idx + 1}`,
                   taskId,
                   title: st.title,
                   completed: st.completed,
@@ -165,6 +172,12 @@ export async function POST(request: Request) {
       },
     });
   } catch (err: unknown) {
+    if ((err as any)?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Este e-mail já está cadastrado." },
+        { status: 409 }
+      );
+    }
     console.error("Erro no cadastro:", err);
     return NextResponse.json(
       { error: "Erro interno no servidor ao realizar cadastro." },

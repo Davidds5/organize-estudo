@@ -259,16 +259,37 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "ID da aula não informado" }, { status: 400 });
     }
 
-    const existing = await prisma.studyTask.findFirst({
-      where: { id, userId: session.userId },
+    let existing = await prisma.studyTask.findFirst({
+      where: {
+        userId: session.userId,
+        OR: [
+          { id },
+          { id: `${id}_${session.userId}` },
+        ],
+      },
     });
 
-    if (!existing) {
-      return NextResponse.json({ error: "Aula não encontrada" }, { status: 404 });
+    let templateKey: string | null = null;
+
+    if (existing) {
+      templateKey = getTaskTemplateKey(existing);
+      await prisma.studyTask.delete({
+        where: { id: existing.id },
+      });
+    } else {
+      // Aula ainda não persistida no banco (ex: conta empty ou aula padrão não alterada)
+      templateKey = getTaskTemplateKey({ id });
+      if (!templateKey) {
+        const tmpl = INITIAL_TASKS_SEED.find((t) => t.id === id || id.startsWith(`${t.id}_`));
+        if (tmpl) templateKey = tmpl.id;
+      }
+
+      if (!templateKey) {
+        return NextResponse.json({ error: "Aula não encontrada" }, { status: 404 });
+      }
     }
 
     // Registra a chave do template excluído para nunca ressuscitar na mesclagem automática
-    const templateKey = getTaskTemplateKey(existing);
     if (templateKey) {
       const pref = await prisma.userPreference.findUnique({
         where: { userId: session.userId },
@@ -292,10 +313,6 @@ export async function DELETE(request: Request) {
         });
       }
     }
-
-    await prisma.studyTask.delete({
-      where: { id },
-    });
 
     return NextResponse.json({
       ok: true,

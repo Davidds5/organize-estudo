@@ -3,7 +3,16 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 
-const AUTH_COOKIE_NAME = "auth-token";
+export const AUTH_COOKIE_NAME = "auth-token";
+
+export async function getAuthToken(): Promise<string | undefined> {
+  try {
+    const cookieStore = await cookies();
+    return cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  } catch {
+    return undefined;
+  }
+}
 
 export function getSecretKey() {
   const secret = process.env.AUTH_SECRET;
@@ -154,4 +163,4 @@ export async function getSession(): Promise<SessionPayload | null> {
   return null;
 }
 
-export { AUTH_COOKIE_NAME };
+

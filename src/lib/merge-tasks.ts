@@ -33,6 +33,13 @@ export function getTaskTemplateKey(task: {
     if (tmpl) return tmpl.id;
   }
 
+  // 3. Se não for customizada e possuir título idêntico a uma tarefa do template (ex: reordenada pelo usuário)
+  if (!task.isCustom && task.title) {
+    const cleanTitle = task.title.trim().toLowerCase();
+    const tmpl = INITIAL_TASKS_SEED.find((t) => t.title.trim().toLowerCase() === cleanTitle);
+    if (tmpl) return tmpl.id;
+  }
+
   return null;
 }
 
@@ -109,11 +116,22 @@ export function mergeTasksSafely(
     const matchingServer = safeServer.find((s) => isSameTask(s, local));
 
     if (matchingServer) {
-      const localTime = local.completedAt ? new Date(local.completedAt).getTime() : 0;
-      const serverTime = matchingServer.completedAt ? new Date(matchingServer.completedAt).getTime() : 0;
+      const localTime = (local as any).updatedAt
+        ? new Date((local as any).updatedAt).getTime()
+        : local.completedAt
+        ? new Date(local.completedAt).getTime()
+        : 0;
 
-      // Se servidor tiver atualização mais recente ou igual, mescla com dados do servidor
-      if (serverTime >= localTime) {
+      const serverTime = (matchingServer as any).updatedAt
+        ? new Date((matchingServer as any).updatedAt).getTime()
+        : matchingServer.completedAt
+        ? new Date(matchingServer.completedAt).getTime()
+        : 0;
+
+      // Se o usuário editou localmente e o servidor não tem uma edição estritamente mais recente, preserva o local
+      const keepLocal = local.userEdited && serverTime <= localTime;
+
+      if (!keepLocal && serverTime > localTime) {
         result.push({
           ...local,
           ...matchingServer,
@@ -128,8 +146,10 @@ export function mergeTasksSafely(
         });
       } else {
         result.push({
+          ...matchingServer,
           ...local,
-          templateKey: localTemplateKey || undefined,
+          id: matchingServer.id || local.id,
+          templateKey: localTemplateKey || getTaskTemplateKey(matchingServer) || undefined,
         });
       }
     } else {

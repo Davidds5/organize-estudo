@@ -34,7 +34,7 @@ import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
 import { syncQueue } from '@/lib/sync-queue';
-import { mergeTasksSafely, mergeMonthsSafely } from '@/lib/merge-tasks';
+import { mergeTasksSafely, mergeMonthsSafely, getTaskTemplateKey } from '@/lib/merge-tasks';
 
 export default function HomePage() {
   const router = useRouter();
@@ -84,8 +84,14 @@ export default function HomePage() {
           return;
         }
 
-        if (!userRes || userRes.status === 401) {
+        if (userRes && userRes.status === 401) {
           window.location.href = '/login';
+          return;
+        }
+
+        if (!userRes) {
+          // Falha de rede ou timeout: PRESERVA dados locais, NÃO expulsa o usuário
+          console.warn("Falha de rede ao consultar /api/auth/me. Preservando estado local.");
           return;
         }
 
@@ -703,9 +709,16 @@ export default function HomePage() {
 
     lastDeletedItemRef.current = { type: 'task', data: itemToDelete };
 
+    const tKey = getTaskTemplateKey(itemToDelete);
     setState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((t) => t.id !== taskId),
+      settings: tKey
+        ? {
+            ...prev.settings,
+            deletedTemplateKeys: Array.from(new Set([...(prev.settings.deletedTemplateKeys || []), tKey])),
+          }
+        : prev.settings,
     }));
 
     if (!taskId.startsWith('task-temp-')) {
