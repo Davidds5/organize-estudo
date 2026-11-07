@@ -42,82 +42,102 @@ export async function POST(request: Request) {
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const isAdmin = Boolean(adminEmail && email.toLowerCase() === adminEmail);
 
-    // Cria o usuário e faz o seed padrão se solicitado
-    const user = await prisma.$transaction(async (tx) => {
-      const newUser = await tx.user.create({
-        data: {
-          name,
-          displayName,
-          email,
-          passwordHash,
-          timezone,
-          role: isAdmin ? "ADMIN" : "USER",
-          status: "ACTIVE",
-          baseDays: isAdmin ? 26 : 0,
-          showInRanking: false,
-          targetDays: 180,
-          acceptedTermsAt: new Date(),
-          termsVersion: "2026-11-06",
-        },
-      });
-
-      if (startTemplate === "standard") {
-        // Garantia de segurança: seed e template só executam quando a conta não tem módulos nem aulas
-        const existingMonthCount = await tx.studyMonth.count({
-          where: { userId: newUser.id },
-        });
-        const existingTaskCount = await tx.studyTask.count({
-          where: { userId: newUser.id },
+    // Cria o usuário e faz o seed padrão se solicitado usando createMany em lote
+    const user = await prisma.$transaction(
+      async (tx) => {
+        const newUser = await tx.user.create({
+          data: {
+            name,
+            displayName,
+            email,
+            passwordHash,
+            timezone,
+            role: isAdmin ? "ADMIN" : "USER",
+            status: "ACTIVE",
+            baseDays: isAdmin ? 26 : 0,
+            showInRanking: false,
+            targetDays: 180,
+            acceptedTermsAt: new Date(),
+            termsVersion: "2026-11-06",
+          },
         });
 
-        if (existingMonthCount === 0 && existingTaskCount === 0) {
-          // Criar os 6 meses padrão
-          for (const m of DEFAULT_MONTH_MODULES) {
-            await tx.studyMonth.create({
-              data: {
-                userId: newUser.id,
-                month: m.month,
-                title: m.title,
-                subtitle: m.subtitle,
-                weeks: m.weeks,
-                focus: m.focus,
-                milestone: m.milestone,
-                userEdited: false,
-              },
+        if (startTemplate === "standard") {
+          // Prepara todos os dados em memória para inserção atômica em lote (createMany)
+          const monthsData = DEFAULT_MONTH_MODULES.map((m) => ({
+            userId: newUser.id,
+            month: m.month,
+            title: m.title,
+            subtitle: m.subtitle,
+            weeks: m.weeks,
+            focus: m.focus,
+            milestone: m.milestone,
+            userEdited: false,
+          }));
+
+          const tasksData: Array<{
+            id: string;
+            userId: string;
+            month: number;
+            week: number;
+            category: string;
+            title: string;
+            description: string;
+            status: string;
+            order: number;
+            estimatedHours: number;
+            spentHours: number;
+            userEdited: boolean;
+          }> = [];
+
+          const subtasksData: Array<{
+            id: string;
+            taskId: string;
+            title: string;
+            completed: boolean;
+          }> = [];
+
+          for (const t of DEFAULT_TASKS_SEED) {
+            const taskId = crypto.randomUUID();
+            tasksData.push({
+              id: taskId,
+              userId: newUser.id,
+              month: t.month,
+              week: t.week,
+              category: t.category,
+              title: t.title,
+              description: t.description,
+              status: t.status,
+              order: t.order,
+              estimatedHours: t.estimatedHours,
+              spentHours: t.spentHours,
+              userEdited: false,
             });
+
+            if (t.subtasks && t.subtasks.length > 0) {
+              for (const st of t.subtasks) {
+                subtasksData.push({
+                  id: crypto.randomUUID(),
+                  taskId,
+                  title: st.title,
+                  completed: st.completed,
+                });
+              }
+            }
           }
 
-          // Criar as aulas e subtarefas padrão
-          for (const t of DEFAULT_TASKS_SEED) {
-            await tx.studyTask.create({
-              data: {
-                userId: newUser.id,
-                month: t.month,
-                week: t.week,
-                category: t.category,
-                title: t.title,
-                description: t.description,
-                status: t.status,
-                order: t.order,
-                estimatedHours: t.estimatedHours,
-                spentHours: t.spentHours,
-                userEdited: false,
-                subtasks: t.subtasks?.length
-                  ? {
-                      create: t.subtasks.map((st) => ({
-                        title: st.title,
-                        completed: st.completed,
-                      })),
-                    }
-                  : undefined,
-              },
-            });
+          // Executa em apenas 3 operações em lote de alta performance
+          await tx.studyMonth.createMany({ data: monthsData, skipDuplicates: true });
+          await tx.studyTask.createMany({ data: tasksData, skipDuplicates: true });
+          if (subtasksData.length > 0) {
+            await tx.studySubtask.createMany({ data: subtasksData, skipDuplicates: true });
           }
         }
-      }
 
-      return newUser;
-    });
+        return newUser;
+      },
+      { maxWait: 10000, timeout: 30000 }
+    );
 
     const token = await signSessionToken({
       userId: user.id,
