@@ -17,6 +17,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { PomodoroPreferences, WALLPAPER_PRESETS } from '@/utils/pomodoroStorage';
+import { RelogioFlipLandscape } from './RelogioFlipLandscape';
 
 export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
 
@@ -29,6 +30,7 @@ interface ModoFocoFullscreenProps {
   secondsRemaining?: number;
   totalSeconds?: number;
   isRunning: boolean;
+  status?: 'idle' | 'running' | 'paused';
   cyclesCompleted: number;
   focusMin: number;
   selectedTaskTitle?: string;
@@ -41,6 +43,7 @@ interface ModoFocoFullscreenProps {
   onFinishFocus: () => void;
   onToggleOled: () => void;
   onToggleSound: () => void;
+  onToggleFlipTheme?: () => void;
 }
 
 export function ModoFocoFullscreen({
@@ -50,7 +53,9 @@ export function ModoFocoFullscreen({
   timeFormatted,
   progressPercent,
   secondsRemaining,
+  totalSeconds,
   isRunning,
+  status,
   cyclesCompleted,
   focusMin,
   selectedTaskTitle,
@@ -63,6 +68,7 @@ export function ModoFocoFullscreen({
   onFinishFocus,
   onToggleOled,
   onToggleSound,
+  onToggleFlipTheme,
 }: ModoFocoFullscreenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -71,39 +77,15 @@ export function ModoFocoFullscreen({
   const wakeLockRef = useRef<any>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Ângulo contínuo do ponteiro de segundos do relógio (varredura suave em 60fps)
-  const [secondAngle, setSecondAngle] = useState(0);
-  const animFrameRef = useRef<number | null>(null);
+  const isPaused =
+    status === 'paused' ||
+    (!isRunning &&
+      typeof secondsRemaining === 'number' &&
+      typeof totalSeconds === 'number' &&
+      secondsRemaining < totalSeconds &&
+      secondsRemaining > 0);
 
-  // Animação contínua e suave do ponteiro de segundos (como relógio mecânico/automático)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    if (!isRunning) {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      // Quando pausado, alinha o ponteiro com o segundo atual restante
-      if (typeof secondsRemaining === 'number') {
-        const secInMin = (60 - (secondsRemaining % 60)) % 60;
-        setSecondAngle(secInMin * 6);
-      }
-      return;
-    }
-
-    const updateHand = () => {
-      const now = Date.now();
-      // 60.000ms = 1 volta completa (360 graus)
-      // Produz uma varredura fluida a 60/120fps sem desvio de sincronia
-      const angle = ((now % 60000) / 60000) * 360;
-      setSecondAngle(angle);
-      animFrameRef.current = requestAnimationFrame(updateHand);
-    };
-
-    animFrameRef.current = requestAnimationFrame(updateHand);
-
-    return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [isOpen, isRunning, secondsRemaining]);
+  const [minutesStr, secondsStr] = (timeFormatted || '00:00').split(':');
 
   // Monitora orientação em tempo real via matchMedia sem travar nada
   useEffect(() => {
@@ -315,6 +297,33 @@ export function ModoFocoFullscreen({
 
   if (!isOpen) return null;
 
+  // VISUALIZAÇÃO EM PAISAGEM: Relógio Flip mecânico de tela cheia
+  // Retrato continua exatamente como está abaixo
+  if (isLandscape) {
+    return (
+      <RelogioFlipLandscape
+        mode={mode}
+        secondsRemaining={secondsRemaining || 0}
+        totalSeconds={totalSeconds}
+        isRunning={isRunning}
+        isPaused={isPaused}
+        cyclesCompleted={cyclesCompleted}
+        focusMin={focusMin}
+        selectedTaskTitle={selectedTaskTitle}
+        prefs={prefs}
+        customWallpaperUrl={customWallpaperUrl}
+        onStart={onStart}
+        onPause={onPause}
+        onReset={onReset}
+        onSkip={onSkip}
+        onFinishFocus={onFinishFocus}
+        onToggleSound={onToggleSound}
+        onToggleTheme={onToggleFlipTheme || (() => {})}
+        onClose={onClose}
+      />
+    );
+  }
+
   // Background style
   const activePreset = WALLPAPER_PRESETS.find((p) => p.id === prefs.wallpaperId);
   const isCustom = prefs.wallpaperId === 'custom' && !!customWallpaperUrl;
@@ -392,11 +401,15 @@ export function ModoFocoFullscreen({
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition-all ${
-                mode === 'focus'
-                  ? 'bg-terracotta text-white'
+                isOled
+                  ? mode === 'focus'
+                    ? 'bg-amber-500/20 text-[#FFAE34] border border-amber-500/40'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : mode === 'focus'
+                  ? 'bg-[#8E3608] text-white'
                   : mode === 'shortBreak'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#8E3608] text-white'
+                  ? 'bg-emerald-700 text-white'
+                  : 'bg-[#6D2808] text-white'
               }`}
             >
               {mode === 'focus' ? (
@@ -412,11 +425,11 @@ export function ModoFocoFullscreen({
               )}
             </span>
 
-            {/* Nome da aula em foco */}
+            {/* Nome da aula em foco com contraste alto (WCAG AA >= 4.5:1) */}
             {mode === 'focus' && selectedTaskTitle && (
               <span
-                className={`text-xs sm:text-sm font-semibold truncate max-w-[160px] sm:max-w-xs md:max-w-md ${
-                  isOled ? 'text-white/80' : 'text-coffee-muted'
+                className={`text-xs sm:text-sm font-bold truncate max-w-[160px] sm:max-w-xs md:max-w-md ${
+                  isOled ? 'text-white' : 'text-[#1F140E]'
                 }`}
                 title={selectedTaskTitle}
               >
@@ -505,7 +518,7 @@ export function ModoFocoFullscreen({
         >
           {/* SVG com o Mostrador Completo do Relógio */}
           <svg
-            className="w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] md:w-[420px] md:h-[420px] landscape:w-[260px] landscape:h-[260px] sm:landscape:w-[320px] sm:landscape:h-[320px] md:landscape:w-[360px] md:landscape:h-[360px] pointer-events-none drop-shadow-lg"
+            className="w-[260px] h-[260px] xs:w-[290px] xs:h-[290px] sm:w-[350px] sm:h-[350px] md:w-[390px] md:h-[390px] landscape:w-[190px] landscape:h-[190px] sm:landscape:w-[240px] sm:landscape:h-[240px] pointer-events-none drop-shadow-lg"
             viewBox="0 0 360 360"
           >
             <defs>
@@ -600,119 +613,93 @@ export function ModoFocoFullscreen({
               className="transition-all duration-500 ease-out"
             />
 
-            {/* Cabeça Luminosa na ponta do arco de progresso */}
+            {/* Cabeça Luminosa na ponta do arco de progresso e Pip Radial no aro externo */}
+            {/* O CENTRO (raio < 135) FICA 100% LIMPO E LIVRE DE LINHAS, AGULHAS E PINOS */}
             {progressPercent > 0 && (
-              <circle
-                cx={headX}
-                cy={headY}
-                r="5.5"
-                fill={mode === 'focus' ? '#FFAE34' : '#34D399'}
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                filter="url(#clockGlow)"
-              />
+              <g className="transition-opacity duration-300">
+                {/* Bead iluminado na ponta do arco de progresso */}
+                <circle
+                  cx={headX}
+                  cy={headY}
+                  r="6.5"
+                  fill={mode === 'focus' ? (isOled ? '#FFAE34' : '#C85A17') : '#10B981'}
+                  stroke={isOled ? '#FFFFFF' : '#FAF8F5'}
+                  strokeWidth="2.5"
+                  filter="url(#clockGlow)"
+                />
+                {/* Pip radial externo no aro (aponta para fora, do raio 144 ao raio 158) */}
+                <line
+                  x1={180 + 144 * Math.cos(progressAngleRad)}
+                  y1={180 + 144 * Math.sin(progressAngleRad)}
+                  x2={180 + 158 * Math.cos(progressAngleRad)}
+                  y2={180 + 158 * Math.sin(progressAngleRad)}
+                  stroke={mode === 'focus' ? (isOled ? '#FFAE34' : '#C85A17') : '#10B981'}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  filter="url(#clockGlow)"
+                />
+              </g>
             )}
-
-            {/* ===============================================================
-                PONTEIRO DE SEGUNDOS DO RELÓGIO COM VARREDURA CONTÍNUA
-                Gira como um relógio de verdade ("passando como se fosse um relógio")
-                =============================================================== */}
-            <g
-              transform={`rotate(${secondAngle} 180 180)`}
-              style={{ filter: 'drop-shadow(0px 2px 5px rgba(0,0,0,0.4))' }}
-            >
-              {/* Agulha principal de segundos (aponta para a marca) */}
-              <line
-                x1="180"
-                y1="180"
-                x2="180"
-                y2="44"
-                stroke={mode === 'focus' ? (isOled ? '#FF7A29' : '#C85A17') : '#059669'}
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-              {/* Ponta da agulha com cor de contraste */}
-              <circle
-                cx="180"
-                cy="46"
-                r="3.5"
-                fill={mode === 'focus' ? '#FFAE34' : '#34D399'}
-              />
-
-              {/* Contrapeso traseiro da agulha */}
-              <line
-                x1="180"
-                y1="180"
-                x2="180"
-                y2="206"
-                stroke={mode === 'focus' ? (isOled ? '#E26820' : '#8E3608') : '#047857'}
-                strokeWidth="3.2"
-                strokeLinecap="round"
-              />
-              <circle
-                cx="180"
-                cy="206"
-                r="5"
-                fill={mode === 'focus' ? (isOled ? '#FFAE34' : '#C85A17') : '#10B981'}
-              />
-
-              {/* Pivô / Rebite Central do Relógio */}
-              <circle
-                cx="180"
-                cy="180"
-                r="7"
-                fill={isOled ? '#24140D' : '#FAF8F5'}
-                stroke={mode === 'focus' ? '#C85A17' : '#059669'}
-                strokeWidth="2.5"
-              />
-              <circle
-                cx="180"
-                cy="180"
-                r="2.5"
-                fill={mode === 'focus' ? '#FFAE34' : '#10B981'}
-              />
-            </g>
           </svg>
 
-          {/* Números Tabulares Gigantes no Centro do Mostrador */}
+          {/* Números Tabulares no Centro do Mostrador (Centro 100% limpo sem ponteiros ou pinos) */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3 pointer-events-none">
             <div
-              className={`font-black font-mono tabular-nums tracking-tighter leading-none select-none transition-transform duration-150 ${
+              className={`font-black font-mono tracking-tighter leading-none select-none transition-all duration-300 flex items-center justify-center ${
+                isPaused ? 'opacity-85' : 'opacity-100'
+              } ${
                 isOled
                   ? mode === 'focus'
-                    ? 'text-white drop-shadow-[0_4px_24px_rgba(255,174,52,0.2)]'
+                    ? 'text-white drop-shadow-[0_4px_24px_rgba(255,174,52,0.25)]'
                     : 'text-emerald-400'
                   : mode === 'focus'
                   ? 'text-[#1F140E]'
                   : mode === 'shortBreak'
-                  ? 'text-emerald-800'
+                  ? 'text-emerald-900'
                   : 'text-[#8E3608]'
               }`}
               style={{
-                fontSize: 'clamp(3rem, 11vmin, 5.8rem)',
+                fontSize: 'clamp(2.5rem, 9.5vmin, 5.2rem)',
               }}
             >
-              {timeFormatted}
+              <span className="tabular-nums">{minutesStr || '00'}</span>
+              <span className="inline-block mx-0.5 sm:mx-1 text-[0.8em] font-light opacity-60 self-center -translate-y-0.5">
+                :
+              </span>
+              <span className="tabular-nums">{secondsStr || '00'}</span>
             </div>
 
-            {/* Rótulo e Porcentagem */}
-            <div className="mt-1 flex items-center gap-1.5 font-mono text-[10px] sm:text-xs font-bold tracking-wider">
+            {/* Rótulo e Porcentagem Fixos sem Sobreposição */}
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 font-mono text-[10px] sm:text-xs font-bold tracking-wider">
               <span
-                className={`px-2 py-0.5 rounded-full ${
+                className={`px-3 py-1 rounded-full flex items-center gap-2 transition-all ${
                   isOled
-                    ? mode === 'focus'
+                    ? isPaused
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      : mode === 'focus'
                       ? 'bg-amber-500/20 text-amber-300'
                       : 'bg-emerald-500/20 text-emerald-300'
+                    : isPaused
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs'
                     : mode === 'focus'
                     ? 'bg-terracotta/15 text-terracotta'
                     : 'bg-emerald-700/15 text-emerald-800'
                 }`}
               >
-                {progressPercent}% CONCLUÍDO
+                {isPaused ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block shrink-0" />
+                    <span>PAUSADO • {progressPercent}% CONCLUÍDO</span>
+                  </>
+                ) : isRunning ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block shrink-0" />
+                    <span>{mode === 'focus' ? 'EM FOCO' : 'EM DESCANSO'} • {progressPercent}%</span>
+                  </>
+                ) : (
+                  <span>{progressPercent}% CONCLUÍDO</span>
+                )}
               </span>
-              {isRunning && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
-              )}
             </div>
           </div>
         </div>
@@ -771,7 +758,15 @@ export function ModoFocoFullscreen({
                 }`}
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{mode === 'focus' ? 'Iniciar Foco' : 'Iniciar Descanso'}</span>
+                <span>
+                  {isPaused
+                    ? mode === 'focus'
+                      ? 'Retomar Foco'
+                      : 'Retomar Descanso'
+                    : mode === 'focus'
+                    ? 'Iniciar Foco'
+                    : 'Iniciar Descanso'}
+                </span>
               </button>
             ) : (
               <button

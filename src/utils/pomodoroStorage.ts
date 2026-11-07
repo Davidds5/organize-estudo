@@ -20,6 +20,7 @@ export interface PomodoroPreferences {
   applyToCard: boolean;
   darkModeOled: boolean;
   hideDistractionTip: boolean;
+  flipTheme?: 'default' | 'terracotta';
 }
 
 export interface WallpaperPreset {
@@ -94,6 +95,7 @@ export const DEFAULT_POMODORO_PREFERENCES: PomodoroPreferences = {
   applyToCard: false,
   darkModeOled: false,
   hideDistractionTip: false,
+  flipTheme: 'default',
 };
 
 /**

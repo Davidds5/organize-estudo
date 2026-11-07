@@ -259,7 +259,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "ID da aula não informado" }, { status: 400 });
     }
 
-    let existing = await prisma.studyTask.findFirst({
+    const existing = await prisma.studyTask.findFirst({
       where: {
         userId: session.userId,
         OR: [

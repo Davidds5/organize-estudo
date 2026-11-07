@@ -35,6 +35,69 @@ interface TimerPomodoroProps {
 }
 
 export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
+export type PomodoroTimerStatus = 'idle' | 'running' | 'paused';
+
+interface PersistedTimerData {
+  status: PomodoroTimerStatus;
+  mode: PomodoroMode;
+  secondsRemaining: number;
+  totalSeconds: number;
+  endTimestamp: number | null;
+  selectedTaskId?: string;
+  cyclesCompleted?: number;
+}
+
+function getPersistedTimerData(fallbackFocusSec: number): PersistedTimerData {
+  if (typeof window === 'undefined') {
+    return {
+      status: 'idle',
+      mode: 'focus',
+      secondsRemaining: fallbackFocusSec,
+      totalSeconds: fallbackFocusSec,
+      endTimestamp: null,
+    };
+  }
+  try {
+    const raw = localStorage.getItem('organize_estudo_pomodoro_timer_v2');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.status === 'running' && typeof p.endTimestamp === 'number') {
+          const now = Date.now();
+          const rem = Math.max(0, Math.ceil((p.endTimestamp - now) / 1000));
+          if (rem > 0) {
+            return {
+              status: 'running',
+              mode: p.mode || 'focus',
+              secondsRemaining: rem,
+              totalSeconds: p.totalSeconds || fallbackFocusSec,
+              endTimestamp: p.endTimestamp,
+              selectedTaskId: p.selectedTaskId,
+              cyclesCompleted: p.cyclesCompleted || 0,
+            };
+          }
+        } else if (p.status === 'paused' && typeof p.secondsRemaining === 'number') {
+          return {
+            status: 'paused',
+            mode: p.mode || 'focus',
+            secondsRemaining: p.secondsRemaining,
+            totalSeconds: p.totalSeconds || fallbackFocusSec,
+            endTimestamp: null,
+            selectedTaskId: p.selectedTaskId,
+            cyclesCompleted: p.cyclesCompleted || 0,
+          };
+        }
+      }
+    }
+  } catch {}
+  return {
+    status: 'idle',
+    mode: 'focus',
+    secondsRemaining: fallbackFocusSec,
+    totalSeconds: fallbackFocusSec,
+    endTimestamp: null,
+  };
+}
 
 export function TimerPomodoro({
   tasks,
@@ -42,9 +105,28 @@ export function TimerPomodoro({
   onSessionCompleted,
   onUpdateConfig,
 }: TimerPomodoroProps) {
-  const [mode, setMode] = useState<PomodoroMode>('focus');
-  const [isRunning, setIsRunning] = useState(false);
-  const [cyclesCompleted, setCyclesCompleted] = useState(0);
+  // Configuração local de tempos
+  const [focusMin, setFocusMin] = useState(config.focusMinutes || 30);
+  const [breakMin, setBreakMin] = useState(config.shortBreakMinutes || 5);
+  const [longBreakMin, setLongBreakMin] = useState(config.longBreakMinutes || 15);
+
+  const getInitialSeconds = useCallback(
+    (m: PomodoroMode) => {
+      if (m === 'focus') return focusMin * 60;
+      if (m === 'shortBreak') return breakMin * 60;
+      return longBreakMin * 60;
+    },
+    [focusMin, breakMin, longBreakMin]
+  );
+
+  // Inicialização preguiçosa síncrona: restaura estado instantaneamente sem piscar 30:00 no F5
+  const [initialData] = useState(() => getPersistedTimerData((config.focusMinutes || 30) * 60));
+  const [mode, setMode] = useState<PomodoroMode>(initialData.mode);
+  const [status, setStatus] = useState<PomodoroTimerStatus>(initialData.status);
+  const isRunning = status === 'running';
+  const isPaused = status === 'paused';
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(initialData.secondsRemaining);
+  const [cyclesCompleted, setCyclesCompleted] = useState(initialData.cyclesCompleted || 0);
 
   // Modais e Telas
   const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -54,11 +136,6 @@ export function TimerPomodoro({
   // Preferências salvas localmente
   const [prefs, setPrefs] = useState<PomodoroPreferences>(loadPomodoroPreferences);
   const [customWallpaperUrl, setCustomWallpaperUrl] = useState<string | null>(null);
-
-  // Configuração local de tempos
-  const [focusMin, setFocusMin] = useState(config.focusMinutes || 30);
-  const [breakMin, setBreakMin] = useState(config.shortBreakMinutes || 5);
-  const [longBreakMin, setLongBreakMin] = useState(config.longBreakMinutes || 15);
 
   // Carrega papel de parede customizado do IndexedDB
   useEffect(() => {
@@ -71,31 +148,60 @@ export function TimerPomodoro({
   const defaultTask =
     tasks.find((t) => t.status === 'in_progress') ||
     tasks.find((t) => t.status === 'pending');
-  const [selectedTaskId, setSelectedTaskId] = useState<string>(defaultTask?.id || '');
-
-  // Tempo em segundos
-  const getInitialSeconds = useCallback(
-    (m: PomodoroMode) => {
-      if (m === 'focus') return focusMin * 60;
-      if (m === 'shortBreak') return breakMin * 60;
-      return longBreakMin * 60;
-    },
-    [focusMin, breakMin, longBreakMin]
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    initialData.selectedTaskId || defaultTask?.id || ''
   );
 
-  const [secondsRemaining, setSecondsRemaining] = useState(getInitialSeconds('focus'));
-
   // Timestamp absoluto para imunidade a bloqueio de tela no celular
-  const endTimestampRef = useRef<number | null>(null);
+  const endTimestampRef = useRef<number | null>(initialData.endTimestamp);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastTickedSecondRef = useRef<number | null>(null);
 
-  // Atualiza tempo quando troca de modo ou muda configuração
+  // Sincroniza timer com visibilidade da aba para recalcular tempo exato
   useEffect(() => {
-    if (!isRunning) {
+    if (typeof document === 'undefined') return;
+    const handleVis = () => {
+      if (document.visibilityState === 'visible' && endTimestampRef.current && status === 'running') {
+        const now = Date.now();
+        const rem = Math.max(0, Math.ceil((endTimestampRef.current - now) / 1000));
+        setSecondsRemaining(rem);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVis);
+    return () => document.removeEventListener('visibilitychange', handleVis);
+  }, [status]);
+
+  // Persiste estado do timer no localStorage para sobreviver a recarregamentos
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (status === 'idle') {
+        localStorage.removeItem('organize_estudo_pomodoro_timer_v2');
+      } else {
+        const toSave = {
+          status,
+          mode,
+          secondsRemaining,
+          totalSeconds: getInitialSeconds(mode),
+          endTimestamp: endTimestampRef.current,
+          selectedTaskId,
+          cyclesCompleted,
+          savedAt: Date.now(),
+        };
+        localStorage.setItem('organize_estudo_pomodoro_timer_v2', JSON.stringify(toSave));
+      }
+    } catch {
+      // Ignora quota excedida
+    }
+  }, [status, mode, secondsRemaining, selectedTaskId, cyclesCompleted, getInitialSeconds]);
+
+  // Atualiza tempo APENAS quando o timer está ocioso (idle)
+  // Nunca sobrescreve o tempo quando pausado ou rodando!
+  useEffect(() => {
+    if (status === 'idle') {
       setSecondsRemaining(getInitialSeconds(mode));
     }
-  }, [mode, focusMin, breakMin, longBreakMin, isRunning, getInitialSeconds]);
+  }, [mode, focusMin, breakMin, longBreakMin, status, getInitialSeconds]);
 
   const selectedTaskObj = tasks.find((t) => t.id === selectedTaskId);
 
@@ -170,7 +276,8 @@ export function TimerPomodoro({
 
         if (remainingSec <= 0) {
           clearInterval(timerIntervalRef.current!);
-          setIsRunning(false);
+          endTimestampRef.current = null;
+          setStatus('idle');
           pomodoroAudio.stopBrownNoise();
           pomodoroAudio.playFinishChime(prefs.soundVolume);
           triggerHaptic(20);
@@ -194,12 +301,15 @@ export function TimerPomodoro({
             // Se atingiu múltiplos de 4 ciclos, vai para descanso longo
             if (newCycles % (config.cyclesBeforeLongBreak || 4) === 0) {
               setMode('longBreak');
+              setSecondsRemaining(getInitialSeconds('longBreak'));
             } else {
               setMode('shortBreak');
+              setSecondsRemaining(getInitialSeconds('shortBreak'));
             }
           } else {
             // Fim do descanso
             setMode('focus');
+            setSecondsRemaining(getInitialSeconds('focus'));
             triggerNotification('⏰ Descanso Finalizado!', 'Pronto para o próximo bloco de foco?');
           }
         }
@@ -275,45 +385,71 @@ export function TimerPomodoro({
       }
     }
 
-    setIsRunning(true);
+    endTimestampRef.current = Date.now() + secondsRemaining * 1000;
+    setStatus('running');
   };
 
   const handlePause = () => {
-    setIsRunning(false);
+    if (endTimestampRef.current) {
+      const now = Date.now();
+      const rem = Math.max(0, Math.ceil((endTimestampRef.current - now) / 1000));
+      setSecondsRemaining(rem);
+    }
+    endTimestampRef.current = null;
+    setStatus('paused');
     pomodoroAudio.stopBrownNoise();
   };
 
   const handleReset = () => {
-    setIsRunning(false);
+    endTimestampRef.current = null;
+    setStatus('idle');
     pomodoroAudio.stopBrownNoise();
     setSecondsRemaining(getInitialSeconds(mode));
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('organize_estudo_pomodoro_timer_v2');
+      } catch {
+        // Silêncio
+      }
+    }
   };
 
   const handleSkip = () => {
-    setIsRunning(false);
+    endTimestampRef.current = null;
+    setStatus('idle');
     pomodoroAudio.stopBrownNoise();
     if (mode === 'focus') {
       setMode('shortBreak');
+      setSecondsRemaining(getInitialSeconds('shortBreak'));
     } else {
       setMode('focus');
+      setSecondsRemaining(getInitialSeconds('focus'));
     }
   };
 
   const handleManualFinishFocus = () => {
     if (mode !== 'focus') return;
     triggerHaptic(20);
-    setIsRunning(false);
+    endTimestampRef.current = null;
+    setStatus('idle');
     pomodoroAudio.stopBrownNoise();
     pomodoroAudio.playFinishChime(prefs.soundVolume);
     const newCycles = cyclesCompleted + 1;
     setCyclesCompleted(newCycles);
+
+    // Concluir antes do fim: contar só o tempo realmente decorrido (duração menos restante)
+    const totalDurationSec = getInitialSeconds('focus');
+    const elapsedSec = Math.max(0, totalDurationSec - secondsRemaining);
+    const elapsedMin = Math.max(1, Math.round(elapsedSec / 60));
+
     onSessionCompleted(
-      focusMin,
-      `Pomodoro ${focusMin}m Concluído`,
+      elapsedMin,
+      `Pomodoro ${elapsedMin}m Concluído`,
       selectedTaskObj?.id,
       selectedTaskObj?.title
     );
     setMode('shortBreak');
+    setSecondsRemaining(getInitialSeconds('shortBreak'));
   };
 
   const handleToggleFullscreen = () => {
@@ -353,6 +489,13 @@ export function TimerPomodoro({
     savePomodoroPreferences(updated);
   };
 
+  const handleToggleFlipTheme = () => {
+    const nextTheme: 'default' | 'terracotta' = prefs.flipTheme === 'terracotta' ? 'default' : 'terracotta';
+    const updated = { ...prefs, flipTheme: nextTheme };
+    setPrefs(updated);
+    savePomodoroPreferences(updated);
+  };
+
   // Formatação
   const minutes = Math.floor(secondsRemaining / 60);
   const seconds = secondsRemaining % 60;
@@ -384,8 +527,10 @@ export function TimerPomodoro({
       <div className="flex items-center justify-center gap-2 bg-card p-1.5 rounded-2xl border border-surface-border shadow-xs">
         <button
           onClick={() => {
-            setIsRunning(false);
+            endTimestampRef.current = null;
+            setStatus('idle');
             setMode('focus');
+            setSecondsRemaining(getInitialSeconds('focus'));
           }}
           className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             mode === 'focus' ? 'btn-tactile shadow-xs' : 'text-coffee-muted hover:text-coffee'
@@ -397,8 +542,10 @@ export function TimerPomodoro({
 
         <button
           onClick={() => {
-            setIsRunning(false);
+            endTimestampRef.current = null;
+            setStatus('idle');
             setMode('shortBreak');
+            setSecondsRemaining(getInitialSeconds('shortBreak'));
           }}
           className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             mode === 'shortBreak'
@@ -412,8 +559,10 @@ export function TimerPomodoro({
 
         <button
           onClick={() => {
-            setIsRunning(false);
+            endTimestampRef.current = null;
+            setStatus('idle');
             setMode('longBreak');
+            setSecondsRemaining(getInitialSeconds('longBreak'));
           }}
           className={`hidden xs:flex flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all items-center justify-center gap-1.5 cursor-pointer ${
             mode === 'longBreak'
@@ -548,7 +697,15 @@ export function TimerPomodoro({
               }`}
             >
               <Play className="w-5 h-5 fill-current" />
-              <span>{mode === 'focus' ? 'Iniciar Foco' : 'Iniciar Descanso'}</span>
+              <span>
+                {isPaused
+                  ? mode === 'focus'
+                    ? 'Retomar Foco'
+                    : 'Retomar Descanso'
+                  : mode === 'focus'
+                  ? 'Iniciar Foco'
+                  : 'Iniciar Descanso'}
+              </span>
             </button>
           ) : (
             <button
@@ -644,6 +801,7 @@ export function TimerPomodoro({
         secondsRemaining={secondsRemaining}
         totalSeconds={getInitialSeconds(mode)}
         isRunning={isRunning}
+        status={status}
         cyclesCompleted={cyclesCompleted}
         focusMin={focusMin}
         selectedTaskTitle={selectedTaskObj?.title}
@@ -656,6 +814,7 @@ export function TimerPomodoro({
         onFinishFocus={handleManualFinishFocus}
         onToggleOled={handleToggleOled}
         onToggleSound={handleToggleSound}
+        onToggleFlipTheme={handleToggleFlipTheme}
       />
 
       {/* Modal Dica Foco Sem Distrações (Dispensável) */}

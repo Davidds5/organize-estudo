@@ -47,3 +47,4 @@ backup().catch((err) => {
   console.error('Erro ao gerar backup:', err);
   process.exit(1);
 });
+

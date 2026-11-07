@@ -29,3 +29,4 @@ if ($userPath -notlike "*$destDir*") {
 }
 
 & "$destDir\gh.exe" --version
+
