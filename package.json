@@ -33,6 +33,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",
+    "playwright": "^1.65.0",
     "postcss": "^8.5.1",
     "prisma": "^6.19.3",
     "puppeteer-core": "^25.16.0",

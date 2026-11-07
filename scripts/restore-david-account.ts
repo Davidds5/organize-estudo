@@ -1,7 +1,10 @@
 import { prisma } from "../src/lib/prisma";
 import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "../src/lib/default-curriculum";
+import { INITIAL_TASKS_SEED } from "../src/lib/storage";
 import * as fs from "fs";
 import * as path from "path";
+
+export {};
 
 async function main() {
   console.log("=== RESTAURAÇÃO ADITIVA BLINDADA: CONTA DAVID SILVA ===");
@@ -109,7 +112,11 @@ async function main() {
 
   let tasksAdded = 0;
   for (const t of targetTasks) {
-    const deterministicId = `template_m${t.month}_w${t.week}_ord${t.order}_${user.id}`;
+    const tmpl = INITIAL_TASKS_SEED.find(
+      (item) => item.month === t.month && item.week === t.week && item.order === t.order
+    );
+    const templateKey = tmpl ? tmpl.id : `task_m${t.month}_w${t.week}_ord${t.order}`;
+    const deterministicId = `${templateKey}_${user.id}`;
     const alreadyExists =
       existingTaskIds.has(deterministicId) ||
       existingTaskTitles.has(t.title.trim().toLowerCase());
