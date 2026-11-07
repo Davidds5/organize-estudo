@@ -115,6 +115,14 @@ export default function HomePage() {
           const hasServerTasks = Boolean(tasksData && Array.isArray(tasksData.tasks) && tasksData.tasks.length > 0);
           const hasLocalTasks = Boolean(localState.tasks && localState.tasks.length > 0);
 
+          const serverDeletedKeys: string[] = Array.isArray(prefsData?.preference?.settings?.deletedTemplateKeys)
+            ? prefsData.preference.settings.deletedTemplateKeys
+            : [];
+          const localDeletedKeys: string[] = Array.isArray(localState.deletedTemplateKeys)
+            ? localState.deletedTemplateKeys
+            : [];
+          const combinedDeletedKeys = new Set([...serverDeletedKeys, ...localDeletedKeys]);
+
           const serverTasksMapped: StudyTask[] = hasServerTasks
             ? tasksData.tasks.map((t: any) => ({
                 id: t.id,
@@ -135,8 +143,12 @@ export default function HomePage() {
               }))
             : [];
 
-          // Mescla inteligente: NUNCA trunca lista local só porque serverTasks > 0
-          const finalTasks: StudyTask[] = mergeTasksSafely(serverTasksMapped, localState.tasks);
+          // Mescla inteligente: chave é templateKey/id, respeita exclusões e nunca duplica
+          const finalTasks: StudyTask[] = mergeTasksSafely(
+            serverTasksMapped,
+            localState.tasks,
+            combinedDeletedKeys
+          );
 
           if (!hasServerTasks && hasLocalTasks) {
             // Servidor vazio mas aparelho tem tarefas locais: solicitar envio seguro
@@ -248,6 +260,11 @@ export default function HomePage() {
     const handleVisibilityChange = async () => {
       if (document.visibilityState !== 'visible') return;
 
+      // Se o aparelho estiver sem conexão de rede, não chama loadData() para manter estado local
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return;
+      }
+
       const now = Date.now();
       // 1. Limita a frequência: no mínimo 60s entre verificações de visibilidade
       if (now - lastVisibilitySyncTime < 60000) {
@@ -258,7 +275,8 @@ export default function HomePage() {
       if (syncQueue.hasPending()) {
         const flushed = await syncQueue.processQueue();
         if (!flushed) {
-          // Se ainda houver itens pendentes, não busca para não sobrescrever edições do usuário
+          // Se o descarregamento falhar (offline ou erro), NÃO chama loadData(); mantém estado local e status de erro
+          console.warn("syncQueue não pôde ser descarregada. Mantendo estado local intacto.");
           return;
         }
       }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getTaskTemplateKey } from "@/lib/merge-tasks";
 import { batchTaskActionSchema } from "@/lib/validations";
 
 export async function POST(request: Request) {
@@ -32,6 +33,49 @@ export async function POST(request: Request) {
 
     const result = await prisma.$transaction(async (tx) => {
       if (action === "delete") {
+        // Busca as tarefas antes de deletar para capturar templateKeys excluídas
+        const tasksToDelete = await tx.studyTask.findMany({
+          where: {
+            userId: session.userId,
+            id: { in: taskIds },
+          },
+        });
+
+        const deletedTemplateKeys = tasksToDelete
+          .map((t) => getTaskTemplateKey(t))
+          .filter((k): k is string => Boolean(k));
+
+        if (deletedTemplateKeys.length > 0) {
+          const pref = await tx.userPreference.findUnique({
+            where: { userId: session.userId },
+          });
+          const settings = (pref?.settings as Record<string, any>) || {};
+          const currentDeleted: string[] = Array.isArray(settings.deletedTemplateKeys)
+            ? [...settings.deletedTemplateKeys]
+            : [];
+
+          let changed = false;
+          for (const key of deletedTemplateKeys) {
+            if (!currentDeleted.includes(key)) {
+              currentDeleted.push(key);
+              changed = true;
+            }
+          }
+
+          if (changed) {
+            await tx.userPreference.upsert({
+              where: { userId: session.userId },
+              create: {
+                userId: session.userId,
+                settings: { ...settings, deletedTemplateKeys: currentDeleted },
+              },
+              update: {
+                settings: { ...settings, deletedTemplateKeys: currentDeleted },
+              },
+            });
+          }
+        }
+
         // Desvincula registros de histórico mantendo taskTitle intacto
         await tx.studyRecord.updateMany({
           where: {

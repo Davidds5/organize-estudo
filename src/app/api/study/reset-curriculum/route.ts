@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "@/lib/default-curriculum";
+import { INITIAL_TASKS_SEED } from "@/lib/storage";
+import { getTaskTemplateKey } from "@/lib/merge-tasks";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -18,6 +20,14 @@ export async function GET() {
   }
 
   try {
+    const pref = await prisma.userPreference.findUnique({
+      where: { userId: session.userId },
+    });
+    const settings = (pref?.settings as Record<string, any>) || {};
+    const deletedKeys = new Set<string>(
+      Array.isArray(settings.deletedTemplateKeys) ? settings.deletedTemplateKeys : []
+    );
+
     const existingMonths = await prisma.studyMonth.findMany({
       where: { userId: session.userId },
     });
@@ -27,12 +37,25 @@ export async function GET() {
     });
 
     const existingMonthSet = new Set(existingMonths.map((m) => m.month));
+    const existingTaskKeys = new Set(
+      existingTasks.map((t) => getTaskTemplateKey(t)).filter((k): k is string => Boolean(k))
+    );
     const existingTaskTitles = new Set(existingTasks.map((t) => t.title.trim().toLowerCase()));
 
     const missingMonths = DEFAULT_MONTH_MODULES.filter((m) => !existingMonthSet.has(m.month));
-    const missingTasks = DEFAULT_TASKS_SEED.filter(
-      (t) => !existingTaskTitles.has(t.title.trim().toLowerCase())
-    );
+    const missingTasks = DEFAULT_TASKS_SEED.filter((t) => {
+      const matchingSeed = INITIAL_TASKS_SEED.find((it) => it.month === t.month && it.order === t.order);
+      const tKey = matchingSeed?.id || `task-m${t.month}-w${t.week}-o${t.order}`;
+      // Se já existe por chave de template ou por título, não está faltando
+      if (existingTaskKeys.has(tKey) || existingTaskTitles.has(t.title.trim().toLowerCase())) {
+        return false;
+      }
+      // Se foi expressamente excluída pelo usuário, não entra como faltante por padrão
+      if (deletedKeys.has(tKey)) {
+        return false;
+      }
+      return true;
+    });
 
     const userEditedCount = existingTasks.filter((t) => t.userEdited).length;
 
@@ -64,7 +87,7 @@ export async function GET() {
  * REGRA ABSOLUTA: Nunca apaga, sobrescreve ou modifica dados existentes do usuário.
  * Apenas insere os módulos ou aulas faltantes.
  */
-export async function POST() {
+export async function POST(request: Request) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -79,8 +102,20 @@ export async function POST() {
   }
 
   try {
+    const body = await request.json().catch(() => ({}));
+    const reactivateDeleted = Boolean(body?.reactivateDeleted);
+
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Busca meses e aulas existentes do usuário
+      // 1. Busca preferências e lista de exclusões
+      const pref = await tx.userPreference.findUnique({
+        where: { userId: session.userId },
+      });
+      const settings = (pref?.settings as Record<string, any>) || {};
+      const deletedKeys = new Set<string>(
+        Array.isArray(settings.deletedTemplateKeys) ? settings.deletedTemplateKeys : []
+      );
+
+      // 2. Busca meses e aulas existentes do usuário
       const existingMonths = await tx.studyMonth.findMany({
         where: { userId: session.userId },
       });
@@ -91,12 +126,15 @@ export async function POST() {
       });
 
       const existingMonthSet = new Set(existingMonths.map((m) => m.month));
+      const existingTaskKeys = new Set(
+        existingTasks.map((t) => getTaskTemplateKey(t)).filter((k): k is string => Boolean(k))
+      );
       const existingTaskTitles = new Set(existingTasks.map((t) => t.title.trim().toLowerCase()));
 
       let addedMonthsCount = 0;
       let addedTasksCount = 0;
 
-      // 2. Cria APENAS os meses faltantes (não toca nos existentes)
+      // 3. Cria APENAS os meses faltantes (chave é o número do mês 1 a 6)
       for (const m of DEFAULT_MONTH_MODULES) {
         if (!existingMonthSet.has(m.month)) {
           await tx.studyMonth.create({
@@ -115,38 +153,60 @@ export async function POST() {
         }
       }
 
-      // 3. Cria APENAS as aulas faltantes (não toca nem sobrescreve aulas existentes)
+      // 4. Cria APENAS as aulas faltantes (respeitando templateKey e deletedTemplateKeys)
       for (const t of DEFAULT_TASKS_SEED) {
-        if (!existingTaskTitles.has(t.title.trim().toLowerCase())) {
-          await tx.studyTask.create({
-            data: {
-              userId: session.userId,
-              month: t.month,
-              week: t.week,
-              category: t.category,
-              title: t.title,
-              description: t.description,
-              status: "pending",
-              order: t.order,
-              estimatedHours: t.estimatedHours,
-              spentHours: 0,
-              userEdited: false,
-              subtasks:
-                t.subtasks && t.subtasks.length > 0
-                  ? {
-                      create: t.subtasks.map((st) => ({
-                        title: st.title,
-                        completed: false,
-                      })),
-                    }
-                  : undefined,
-            },
-          });
-          addedTasksCount++;
+        const matchingSeed = INITIAL_TASKS_SEED.find((it) => it.month === t.month && it.order === t.order);
+        const tKey = matchingSeed?.id || `task-m${t.month}-w${t.week}-o${t.order}`;
+
+        // Se a tarefa já existe por chave de template ou título, pula
+        if (existingTaskKeys.has(tKey) || existingTaskTitles.has(t.title.trim().toLowerCase())) {
+          continue;
         }
+
+        // Se foi excluída pelo usuário e não foi pedida a reativação expressa, pula
+        if (deletedKeys.has(tKey) && !reactivateDeleted) {
+          continue;
+        }
+
+        await tx.studyTask.create({
+          data: {
+            id: `template_${tKey}_${session.userId}`,
+            userId: session.userId,
+            month: t.month,
+            week: t.week,
+            category: t.category,
+            title: t.title,
+            description: t.description,
+            status: "pending",
+            order: t.order,
+            estimatedHours: t.estimatedHours,
+            spentHours: 0,
+            userEdited: false,
+            subtasks:
+              t.subtasks && t.subtasks.length > 0
+                ? {
+                    create: t.subtasks.map((st) => ({
+                      title: st.title,
+                      completed: false,
+                    })),
+                  }
+                : undefined,
+          },
+        });
+        addedTasksCount++;
       }
 
-      // 4. Retorna a lista completa atualizada (existentes + adicionados)
+      // Se o usuário solicitou reativação explícita de aulas excluídas, limpa deletedTemplateKeys
+      if (reactivateDeleted && settings.deletedTemplateKeys?.length) {
+        await tx.userPreference.update({
+          where: { userId: session.userId },
+          data: {
+            settings: { ...settings, deletedTemplateKeys: [] },
+          },
+        });
+      }
+
+      // Retorna a lista completa atualizada
       const freshMonths = await tx.studyMonth.findMany({
         where: { userId: session.userId },
         orderBy: { month: "asc" },

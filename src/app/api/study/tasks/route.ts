@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { studyTaskSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { INITIAL_TASKS_SEED } from "@/lib/storage";
+import { getTaskTemplateKey } from "@/lib/merge-tasks";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -266,11 +267,41 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Aula não encontrada" }, { status: 404 });
     }
 
+    // Registra a chave do template excluído para nunca ressuscitar na mesclagem automática
+    const templateKey = getTaskTemplateKey(existing);
+    if (templateKey) {
+      const pref = await prisma.userPreference.findUnique({
+        where: { userId: session.userId },
+      });
+      const settings = (pref?.settings as Record<string, any>) || {};
+      const deletedKeys: string[] = Array.isArray(settings.deletedTemplateKeys)
+        ? [...settings.deletedTemplateKeys]
+        : [];
+
+      if (!deletedKeys.includes(templateKey)) {
+        deletedKeys.push(templateKey);
+        await prisma.userPreference.upsert({
+          where: { userId: session.userId },
+          create: {
+            userId: session.userId,
+            settings: { ...settings, deletedTemplateKeys: deletedKeys },
+          },
+          update: {
+            settings: { ...settings, deletedTemplateKeys: deletedKeys },
+          },
+        });
+      }
+    }
+
     await prisma.studyTask.delete({
       where: { id },
     });
 
-    return NextResponse.json({ ok: true, message: "Aula excluída com sucesso." });
+    return NextResponse.json({
+      ok: true,
+      message: "Aula excluída com sucesso.",
+      deletedTemplateKey: templateKey,
+    });
   } catch (err) {
     console.error("Erro ao excluir aula:", err);
     return NextResponse.json({ error: "Erro ao excluir aula" }, { status: 500 });

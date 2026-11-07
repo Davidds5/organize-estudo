@@ -34,6 +34,7 @@ export interface StudyTask {
   isCustom?: boolean;
   userEdited?: boolean;
   updatedAt?: string;
+  templateKey?: string;
 }
 
 export interface StudyDayRecord {
@@ -88,6 +89,7 @@ export interface StudySettings {
   currentWeek: number;
   lastBackupDate: string; // ISO string
   pomodoroConfig: PomodoroConfig;
+  deletedTemplateKeys?: string[];
 }
 
 export interface AppState {
@@ -98,6 +100,7 @@ export interface AppState {
   months: MonthModule[];
   leaderboard: LeaderboardUser[];
   quickSummary: string;
+  deletedTemplateKeys?: string[];
 }
 
 export interface AuthUser {
