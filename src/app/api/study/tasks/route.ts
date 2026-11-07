@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyTaskSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { INITIAL_TASKS_SEED } from "@/lib/storage";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -123,28 +124,71 @@ export async function PUT(request: Request) {
 
     const { id, subtasks, ...taskUpdates } = parsed.data;
 
-    const existing = await prisma.studyTask.findFirst({
-      where: { id, userId: session.userId },
+    let existing = await prisma.studyTask.findFirst({
+      where: {
+        userId: session.userId,
+        OR: [
+          { id },
+          { id: `${id}_${session.userId}` },
+        ],
+      },
       include: { subtasks: true },
     });
 
     if (!existing) {
-      return NextResponse.json({ error: "Aula não encontrada" }, { status: 404 });
+      // Upsert protetivo: se for uma tarefa padrão do currículo template (ex: 'task-js-57-64')
+      const templateTask = INITIAL_TASKS_SEED.find((t) => t.id === id);
+      if (templateTask) {
+        const uniqueTaskId = `${templateTask.id}_${session.userId}`;
+        const initialStatus = taskUpdates.status || templateTask.status || "pending";
+
+        existing = await prisma.studyTask.create({
+          data: {
+            id: uniqueTaskId,
+            userId: session.userId,
+            month: templateTask.month,
+            week: templateTask.week,
+            category: templateTask.category,
+            title: templateTask.title,
+            description: templateTask.description,
+            status: initialStatus,
+            order: templateTask.order,
+            estimatedHours: templateTask.estimatedHours,
+            spentHours: templateTask.spentHours,
+            userEdited: true,
+            isCustom: false,
+            completedAt: initialStatus === "completed" ? new Date() : null,
+            subtasks: templateTask.subtasks?.length
+              ? {
+                  create: templateTask.subtasks.map((st) => ({
+                    title: st.title,
+                    completed: st.completed || false,
+                  })),
+                }
+              : undefined,
+          },
+          include: { subtasks: true },
+        });
+      } else {
+        return NextResponse.json({ error: "Aula não encontrada" }, { status: 404 });
+      }
     }
+
+    const updatedTaskId = existing.id;
 
     const updatedTask = await prisma.$transaction(async (tx) => {
       // Se subtasks foram enviadas, sincronizar
       if (subtasks !== undefined) {
         // Remove subtasks que não estão mais na lista
         await tx.studySubtask.deleteMany({
-          where: { taskId: id },
+          where: { taskId: updatedTaskId },
         });
 
         // Cria as subtasks atualizadas
         if (subtasks.length > 0) {
           await tx.studySubtask.createMany({
             data: subtasks.map((st) => ({
-              taskId: id,
+              taskId: updatedTaskId,
               title: st.title,
               completed: st.completed,
             })),
@@ -154,12 +198,12 @@ export async function PUT(request: Request) {
 
       // Atualiza os campos da tarefa
       return await tx.studyTask.update({
-        where: { id },
+        where: { id: updatedTaskId },
         data: {
           ...taskUpdates,
           userEdited: true,
           completedAt:
-            taskUpdates.status === "completed" && existing.status !== "completed"
+            taskUpdates.status === "completed" && existing!.status !== "completed"
               ? new Date()
               : taskUpdates.status && taskUpdates.status !== "completed"
               ? null
