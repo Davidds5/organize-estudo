@@ -34,7 +34,7 @@ import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
 import { syncQueue } from '@/lib/sync-queue';
-import { DEFAULT_MONTH_MODULES } from '@/lib/default-curriculum';
+import { mergeTasksSafely, mergeMonthsSafely } from '@/lib/merge-tasks';
 
 export default function HomePage() {
   const router = useRouter();
@@ -109,49 +109,66 @@ export default function HomePage() {
           const hasServerTasks = Boolean(tasksData && Array.isArray(tasksData.tasks) && tasksData.tasks.length > 0);
           const hasLocalTasks = Boolean(localState.tasks && localState.tasks.length > 0);
 
-          let finalTasks: StudyTask[] = localState.tasks || [];
-          if (hasServerTasks) {
-            finalTasks = tasksData.tasks.map((t: any) => ({
-              id: t.id,
-              month: t.month,
-              week: t.week,
-              category: t.category,
-              title: t.title,
-              description: t.description || '',
-              status: t.status,
-              order: t.order,
-              estimatedHours: t.estimatedHours,
-              spentHours: t.spentHours,
-              link: t.link || undefined,
-              notes: t.notes || undefined,
-              subtasks: t.subtasks || [],
-              completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
-              isCustom: t.isCustom,
-            }));
-          } else if (hasLocalTasks) {
-            // Servidor vazio mas aparelho tem tarefas locais: PRESERVAR e solicitar envio seguro
-            finalTasks = localState.tasks;
+          const serverTasksMapped: StudyTask[] = hasServerTasks
+            ? tasksData.tasks.map((t: any) => ({
+                id: t.id,
+                month: t.month,
+                week: t.week,
+                category: t.category,
+                title: t.title,
+                description: t.description || '',
+                status: t.status,
+                order: t.order,
+                estimatedHours: t.estimatedHours,
+                spentHours: t.spentHours,
+                link: t.link || undefined,
+                notes: t.notes || undefined,
+                subtasks: t.subtasks || [],
+                completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
+                isCustom: t.isCustom,
+              }))
+            : [];
+
+          // Mescla inteligente: NUNCA trunca lista local só porque serverTasks > 0
+          const finalTasks: StudyTask[] = mergeTasksSafely(serverTasksMapped, localState.tasks);
+
+          if (!hasServerTasks && hasLocalTasks) {
+            // Servidor vazio mas aparelho tem tarefas locais: solicitar envio seguro
             setShowMigrationBanner(true);
           }
 
           const hasServerRecords = Boolean(recordsData && Array.isArray(recordsData.records) && recordsData.records.length > 0);
           const hasLocalRecords = Boolean(localState.history && localState.history.length > 0);
 
-          let finalRecords: StudyDayRecord[] = localState.history || [];
-          if (hasServerRecords) {
-            finalRecords = recordsData.records.map((r: any) => ({
-              id: r.id,
-              date: r.date,
-              hours: r.hours,
-              topics: r.topics || [],
-              dayType: r.dayType,
-              rating: r.rating,
-              notes: r.notes || '',
-              taskId: r.taskId,
-              taskTitle: r.taskTitle,
-            }));
-          } else if (hasLocalRecords) {
-            finalRecords = localState.history;
+          const serverRecordsMapped: StudyDayRecord[] = hasServerRecords
+            ? recordsData.records.map((r: any) => ({
+                id: r.id,
+                date: r.date,
+                hours: r.hours,
+                topics: r.topics || [],
+                dayType: r.dayType,
+                rating: r.rating,
+                notes: r.notes || '',
+                taskId: r.taskId,
+                taskTitle: r.taskTitle,
+              }))
+            : [];
+
+          const finalRecords: StudyDayRecord[] = [...serverRecordsMapped];
+          if (hasLocalRecords) {
+            for (const locRec of localState.history) {
+              const exists = finalRecords.some(
+                (r) =>
+                  r.id === locRec.id ||
+                  (r.date === locRec.date && r.hours === locRec.hours && r.taskId === locRec.taskId)
+              );
+              if (!exists) {
+                finalRecords.push(locRec);
+              }
+            }
+          }
+
+          if (!hasServerRecords && hasLocalRecords) {
             setShowMigrationBanner(true);
           }
 
@@ -168,19 +185,7 @@ export default function HomePage() {
             : [];
 
           // Mescla protetiva de módulos: dados do banco têm prioridade absoluta.
-          // Se o banco tiver apenas o Mês 1 (caso da conta do David), preserva meses 2 a 6
-          const finalMonths: MonthModule[] = DEFAULT_MONTH_MODULES.map((defaultM) => {
-            const fromDb = serverMonths.find((sm) => sm.month === defaultM.month);
-            if (fromDb) return fromDb;
-            const fromLocal = (localState.months || []).find((lm) => lm.month === defaultM.month);
-            return fromLocal || defaultM;
-          });
-
-          for (const extraSm of serverMonths) {
-            if (!finalMonths.some((fm) => fm.month === extraSm.month)) {
-              finalMonths.push(extraSm);
-            }
-          }
+          const finalMonths: MonthModule[] = mergeMonthsSafely(serverMonths, localState.months);
 
           const serverSettings = prefsData?.preference?.settings || {};
           const serverFocusNotes = prefsData?.preference?.focusNotes;
