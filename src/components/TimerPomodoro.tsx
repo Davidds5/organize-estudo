@@ -32,6 +32,7 @@ interface TimerPomodoroProps {
   config: PomodoroConfig;
   onSessionCompleted: (minutes: number, label: string, taskId?: string, taskTitle?: string) => void;
   onUpdateConfig: (newConfig: PomodoroConfig) => void;
+  initialTaskId?: string;
 }
 
 export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
@@ -104,6 +105,7 @@ export function TimerPomodoro({
   config,
   onSessionCompleted,
   onUpdateConfig,
+  initialTaskId,
 }: TimerPomodoroProps) {
   // Configuração local de tempos
   const [focusMin, setFocusMin] = useState(config.focusMinutes || 30);
@@ -149,8 +151,14 @@ export function TimerPomodoro({
     tasks.find((t) => t.status === 'in_progress') ||
     tasks.find((t) => t.status === 'pending');
   const [selectedTaskId, setSelectedTaskId] = useState<string>(
-    initialData.selectedTaskId || defaultTask?.id || ''
+    initialTaskId || initialData.selectedTaskId || defaultTask?.id || ''
   );
+
+  useEffect(() => {
+    if (initialTaskId) {
+      setSelectedTaskId(initialTaskId);
+    }
+  }, [initialTaskId]);
 
   // Timestamp absoluto para imunidade a bloqueio de tela no celular
   const endTimestampRef = useRef<number | null>(initialData.endTimestamp);
@@ -429,6 +437,20 @@ export function TimerPomodoro({
 
   const handleManualFinishFocus = () => {
     if (mode !== 'focus') return;
+
+    // Concluir antes do fim: contar só o tempo realmente decorrido (duração menos restante)
+    const totalDurationSec = getInitialSeconds('focus');
+    const elapsedSec = Math.max(0, totalDurationSec - secondsRemaining);
+    const elapsedMin = Math.max(1, Math.round(elapsedSec / 60));
+
+    // Confirmação quando o bloco for concluído antecipadamente (com timer rodando ou pausado)
+    if (secondsRemaining > 0) {
+      const confirmed = typeof window === 'undefined' ? true : window.confirm(`Registrar ${elapsedMin} min?`);
+      if (!confirmed) {
+        return;
+      }
+    }
+
     triggerHaptic(20);
     endTimestampRef.current = null;
     setStatus('idle');
@@ -436,11 +458,6 @@ export function TimerPomodoro({
     pomodoroAudio.playFinishChime(prefs.soundVolume);
     const newCycles = cyclesCompleted + 1;
     setCyclesCompleted(newCycles);
-
-    // Concluir antes do fim: contar só o tempo realmente decorrido (duração menos restante)
-    const totalDurationSec = getInitialSeconds('focus');
-    const elapsedSec = Math.max(0, totalDurationSec - secondsRemaining);
-    const elapsedMin = Math.max(1, Math.round(elapsedSec / 60));
 
     onSessionCompleted(
       elapsedMin,
@@ -458,8 +475,30 @@ export function TimerPomodoro({
         setIsDistractionModalOpen(true);
       }
       setIsFullscreenOpen(true);
+      // Solicitação de Fullscreen nativo iniciada pelo clique do usuário (para esconder a barra do Chrome no Android)
+      try {
+        if (typeof document !== 'undefined' && !document.fullscreenElement) {
+          const docEl = document.documentElement;
+          const req = docEl.requestFullscreen || (docEl as any).webkitRequestFullscreen;
+          if (req) {
+            req.call(docEl).catch(() => {});
+          }
+        }
+      } catch {
+        // Fallback suave para overlay
+      }
     } else {
       setIsFullscreenOpen(false);
+      try {
+        if (typeof document !== 'undefined' && document.fullscreenElement) {
+          const exit = document.exitFullscreen || (document as any).webkitExitFullscreen;
+          if (exit) {
+            exit.call(document).catch(() => {});
+          }
+        }
+      } catch {
+        // Silêncio
+      }
     }
   };
 

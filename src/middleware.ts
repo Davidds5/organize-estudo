@@ -111,8 +111,11 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/manifest.json") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/privacidade") ||
+    pathname.startsWith("/termos") ||
     pathname === "/login" ||
     pathname === "/cadastro" ||
+    pathname === "/ranking" ||
+    pathname.startsWith("/api/ranking/public") ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/cadastro") ||
     pathname.startsWith("/api/auth/logout") ||

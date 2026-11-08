@@ -22,14 +22,14 @@ import {
   getTodayDateString,
 } from '@/lib/storage';
 import { Navbar, TabType } from '@/components/Navbar';
-import { PlacarCard } from '@/components/PlacarCard';
-import { MetaDiaCard } from '@/components/MetaDiaCard';
+import { InicioDashboard } from '@/components/InicioDashboard';
 import { TrilhaEstudos } from '@/components/TrilhaEstudos';
 import { TimerPomodoro } from '@/components/TimerPomodoro';
 import { GraficosEstudo } from '@/components/GraficosEstudo';
 import { HistoricoDiario } from '@/components/HistoricoDiario';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
+import { ModalCompartilharProgresso } from '@/components/ModalCompartilharProgresso';
 import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
@@ -44,6 +44,8 @@ export default function HomePage() {
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [selectedTaskIdForPomodoro, setSelectedTaskIdForPomodoro] = useState<string | undefined>(undefined);
 
   // Banner de Migração Local
   const [showMigrationBanner, setShowMigrationBanner] = useState(false);
@@ -1036,6 +1038,7 @@ export default function HomePage() {
       rating: 9,
       taskId: taskId || priorityTask?.id,
       taskTitle: taskTitle || priorityTask?.title,
+      source: 'pomodoro',
     });
   };
 
@@ -1153,68 +1156,34 @@ export default function HomePage() {
 
       {/* Conteúdo Principal */}
       <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] landscape:pb-[calc(72px+env(safe-area-inset-bottom,16px))] sm:pb-16 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
-        {/* ABA 1: DASHBOARD (VISUAL LIMPO E MODERNO) */}
+        {/* ABA 1: INÍCIO (HERO DOMINANTE, RÉGUA DA JORNADA & PULSO DO DIA) */}
         {currentTab === 'dashboard' && (
-          <div className="space-y-6">
-            {/* Placar dos 180 Dias Limpo */}
-            <PlacarCard
-              totalTargetDays={state.settings.totalTargetDays}
-              completedDays={stats.totalCompletedDays}
-              remainingDays={stats.remainingDays}
-              progressPercent={stats.progressPercent}
-              currentMilestone={currentMilestoneText}
-              isBackupWarning={isBackupWarning}
-              onExportBackup={handleExportBackup}
-              currentStreak={stats.currentStreak}
-              maxStreak={stats.maxStreak}
-              projectedDateStr={stats.projectedDateStr}
-            />
-
-            {/* Meta do Dia & Horas */}
-            <MetaDiaCard
-              todayHours={stats.todayHoursLogged}
-              workTargetHours={state.settings.dailyWorkTargetHours}
-              offTargetHours={state.settings.dailyOffTargetHours}
-              totalAccumulatedHours={stats.totalHoursLogged}
-              priorityTopic={priorityTopicTitle}
-              onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
-              onNavigateToTrilha={() => setCurrentTab('trilha')}
-            />
-
-            {/* Linha Compacta de Acesso Rápido */}
-            <div className="bg-card rounded-2xl p-3 border border-surface-border shadow-xs flex items-center justify-between text-xs">
-              <span className="font-bold text-coffee flex items-center gap-1.5">
-                <span>⚡</span>
-                <span className="hidden xs:inline">Acesso Rápido:</span>
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCurrentTab('timer')}
-                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-                >
-                  <span>🍅</span>
-                  <span>Pomodoro</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentTab('trilha')}
-                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-                >
-                  <span>🗺️</span>
-                  <span>Cronograma</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentTab('metricas')}
-                  className="btn-secondary-tactile px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-                >
-                  <span>🏆</span>
-                  <span>Progresso</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <InicioDashboard
+            priorityTask={priorityTask}
+            targetMonthData={targetMonthData}
+            completedDays={stats.totalCompletedDays}
+            totalTargetDays={state.settings.totalTargetDays}
+            remainingDays={stats.remainingDays}
+            progressPercent={stats.progressPercent}
+            todayHours={stats.todayHoursLogged}
+            dailyWorkTargetHours={state.settings.dailyWorkTargetHours}
+            dailyOffTargetHours={state.settings.dailyOffTargetHours}
+            currentStreak={stats.currentStreak}
+            projectedDateStr={stats.projectedDateStr}
+            currentMilestoneText={currentMilestoneText}
+            last7Days={stats.last7Days}
+            isBackupWarning={isBackupWarning}
+            onStartStudy={(task) => {
+              if (task) {
+                setSelectedTaskIdForPomodoro(task.id);
+              }
+              setCurrentTab('timer');
+            }}
+            onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
+            onNavigateToTrilha={() => setCurrentTab('trilha')}
+            onShareProgress={() => setIsShareModalOpen(true)}
+            onExportBackup={handleExportBackup}
+          />
         )}
 
         {/* ABA 2: CRONOGRAMA / TRILHA (ORGANIZADA, LIMPA E 100% CUSTOMIZÁVEL) */}
@@ -1244,6 +1213,7 @@ export default function HomePage() {
             config={state.settings.pomodoroConfig}
             onSessionCompleted={handlePomodoroSessionCompleted}
             onUpdateConfig={handleUpdatePomodoroConfig}
+            initialTaskId={selectedTaskIdForPomodoro}
           />
         )}
 
@@ -1307,6 +1277,18 @@ export default function HomePage() {
         onClose={() => setIsRegisterModalOpen(false)}
         onSaveRecord={handleSaveDayRecord}
         tasks={state.tasks}
+      />
+
+      {/* Modal Compartilhar Progresso */}
+      <ModalCompartilharProgresso
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        displayName={user?.displayName || 'Aluno Clovin DEV'}
+        daysStudied={stats.totalCompletedDays}
+        totalTargetDays={state.settings.totalTargetDays}
+        hoursToday={stats.todayHoursLogged}
+        streakDays={stats.currentStreak}
+        recentTopic={priorityTopicTitle}
       />
 
       {/* Toast com Desfazer */}

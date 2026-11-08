@@ -11,7 +11,10 @@ import {
   X,
   Sparkles,
   BarChart3,
+  Shield,
+  ExternalLink,
 } from 'lucide-react';
+import Link from 'next/link';
 import { GraficoDistribuicaoHoras } from './GraficoDistribuicaoHoras';
 
 interface GraficosEstudoProps {
@@ -32,6 +35,40 @@ export function GraficosEstudo({
   const [subTab, setSubTab] = useState<'geral' | 'graficos' | 'ranking'>('geral');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isOptInBannerDismissed, setIsOptInBannerDismissed] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return sessionStorage.getItem('dismiss_ranking_optin_banner') === 'true';
+    }
+    return false;
+  });
+  const [isOptingIn, setIsOptingIn] = useState(false);
+  const currentUserInLeaderboard = leaderboard.some((u) => u.isCurrentUser);
+
+  const handleOptIn = async () => {
+    setIsOptingIn(true);
+    try {
+      const res = await fetch('/api/user/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showInRanking: true }),
+      });
+      if (res.ok) {
+        setIsOptInBannerDismissed(true);
+        window.location.reload();
+      }
+    } catch {
+      // Ignora erro de rede
+    } finally {
+      setIsOptingIn(false);
+    }
+  };
+
+  const handleDismissBanner = () => {
+    setIsOptInBannerDismissed(true);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('dismiss_ranking_optin_banner', 'true');
+    }
+  };
 
   // 1. Total de horas acumuladas
   const totalHours = React.useMemo(() => {
@@ -326,13 +363,66 @@ export function GraficosEstudo({
                 </div>
               </div>
 
-              <button
-                onClick={() => setIsInviteOpen(true)}
-                className="btn-secondary-tactile px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-center cursor-pointer whitespace-nowrap"
-              >
-                <UserPlus className="w-3.5 h-3.5 text-terracotta" />
-                Convidar Colega
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                <Link
+                  href="/ranking"
+                  target="_blank"
+                  className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-coffee-muted hover:text-coffee cursor-pointer whitespace-nowrap"
+                  title="Abrir página pública de classificação"
+                >
+                  <ExternalLink size={13} className="text-terracotta" />
+                  <span>Página Pública</span>
+                </Link>
+
+                <button
+                  onClick={() => setIsInviteOpen(true)}
+                  className="btn-secondary-tactile px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <UserPlus className="w-3.5 h-3.5 text-terracotta" />
+                  Convidar Colega
+                </button>
+              </div>
+            </div>
+
+            {/* Banner Dispensável de Opt-in no Ranking para quem ainda não decidiu */}
+            {!currentUserInLeaderboard && !isOptInBannerDismissed && (
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-start gap-2.5">
+                  <Trophy size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-coffee block">
+                      Quer aparecer no ranking da comunidade Clovin DEV?
+                    </span>
+                    <span className="text-coffee-muted block mt-0.5">
+                      Apenas seu apelido público e horas semanais de estudo ficam visíveis. Seu e-mail nunca é exibido e você pode sair a qualquer momento no seu perfil.
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button
+                    onClick={handleOptIn}
+                    disabled={isOptingIn}
+                    className="btn-tactile px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer shadow-xs"
+                  >
+                    {isOptingIn ? 'Ativando...' : 'Entrar no Ranking'}
+                  </button>
+                  <button
+                    onClick={handleDismissBanner}
+                    className="btn-secondary-tactile px-3 py-1.5 rounded-xl font-bold text-xs text-coffee-muted cursor-pointer"
+                  >
+                    Agora não
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Banner Informativo das Regras do Ranking Justo */}
+            <div className="p-3 bg-canvas/80 rounded-2xl border border-surface-border text-xs text-coffee-muted flex items-start gap-2.5">
+              <Shield className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-coffee font-semibold block">Regras do Ranking Justo:</strong>
+                <span>Horas via Pomodoro contam 100%. Horas manuais (&ldquo;Lançar Horas&rdquo;) têm limite de 2h/dia no ranking. Teto máximo diário de 12h/dia.</span>
+              </div>
             </div>
 
             {/* Estado Vazio Amigável Quando Não Há Participantes */}

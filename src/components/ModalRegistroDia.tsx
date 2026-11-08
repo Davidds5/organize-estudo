@@ -58,6 +58,7 @@ export function ModalRegistroDia({
       notes: notes.trim(),
       taskId: taskObj?.id,
       taskTitle: taskObj?.title,
+      source: 'manual',
     });
 
     // Reset simples

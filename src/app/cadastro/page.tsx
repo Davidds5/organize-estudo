@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { UserPlus, BookOpen, Lock, Mail, User, Sparkles, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { UserPlus, BookOpen, Lock, Mail, User, Sparkles, ShieldCheck, CheckCircle2, Trophy } from "lucide-react";
 
-export default function CadastroPage() {
+function CadastroForm() {
+  const searchParams = useSearchParams();
+  const refParam = searchParams?.get("ref") || "";
 
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [startTemplate, setStartTemplate] = useState<"standard" | "empty">("standard");
+  const [showInRanking, setShowInRanking] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +40,8 @@ export default function CadastroPage() {
           email,
           password,
           startTemplate,
+          showInRanking,
+          ref: refParam || undefined,
           acceptedTerms: true,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo",
         }),
@@ -222,6 +228,27 @@ export default function CadastroPage() {
               </div>
             </div>
 
+            {/* Opt-in do Ranking Comunitário */}
+            <div className="p-3.5 rounded-2xl bg-canvas/70 border border-stone/20 space-y-2">
+              <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone/90 leading-relaxed select-none">
+                <input
+                  type="checkbox"
+                  checked={showInRanking}
+                  onChange={(e) => setShowInRanking(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#A25E35] shrink-0"
+                />
+                <div>
+                  <span className="font-bold text-stone block flex items-center gap-1.5">
+                    <Trophy size={13} className="text-accent" />
+                    Quer aparecer no ranking da comunidade Clovin DEV?
+                  </span>
+                  <span className="text-[11px] text-stone/70 block mt-0.5">
+                    Apenas seu apelido público e horas semanais de estudo ficam visíveis. Seu e-mail nunca é exibido e você pode sair a qualquer momento nas Configurações.
+                  </span>
+                </div>
+              </label>
+            </div>
+
             {/* Checkbox Obrigatório de Termos e Privacidade */}
             <div className="pt-2">
               <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone/90 leading-relaxed select-none">
@@ -296,6 +323,14 @@ export default function CadastroPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CadastroPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas flex items-center justify-center text-stone">Carregando formulário...</div>}>
+      <CadastroForm />
+    </Suspense>
   );
 }
 

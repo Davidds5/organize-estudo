@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Target, Clock, AlertTriangle, Sparkles, Download, Flame, Trophy, CalendarDays, Compass } from 'lucide-react';
+import { Target, Clock, AlertTriangle, Sparkles, Download, Flame, Trophy, CalendarDays, Compass, Share2 } from 'lucide-react';
 
 interface PlacarCardProps {
   totalTargetDays: number;
@@ -11,6 +11,7 @@ interface PlacarCardProps {
   currentMilestone: string;
   isBackupWarning: boolean;
   onExportBackup: () => void;
+  onShareProgress?: () => void;
   currentStreak: number;
   maxStreak: number;
   projectedDateStr: string;
@@ -24,6 +25,7 @@ export function PlacarCard({
   currentMilestone,
   isBackupWarning,
   onExportBackup,
+  onShareProgress,
   currentStreak,
   maxStreak,
   projectedDateStr,
@@ -57,9 +59,23 @@ export function PlacarCard({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           {/* Lado Esquerdo: Meta Oficial & Dias Estudados */}
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-muted border border-surface-border text-xs font-bold text-coffee-muted">
-              <Target className="w-3.5 h-3.5 text-terracotta" />
-              <span>META OFICIAL: 180 DIAS EFETIVOS</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-muted border border-surface-border text-xs font-bold text-coffee-muted">
+                <Target className="w-3.5 h-3.5 text-terracotta" />
+                <span>META OFICIAL: 180 DIAS EFETIVOS</span>
+              </div>
+
+              {onShareProgress && (
+                <button
+                  type="button"
+                  onClick={onShareProgress}
+                  className="btn-secondary-tactile px-3 py-1 rounded-xl text-xs font-bold text-terracotta flex items-center gap-1.5 cursor-pointer shadow-2xs hover:border-terracotta"
+                  title="Compartilhar progresso no WhatsApp, Stories e LinkedIn"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Compartilhar</span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-baseline gap-3">

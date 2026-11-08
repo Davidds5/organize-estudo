@@ -161,29 +161,35 @@ export default function PrivacidadePage() {
           </section>
 
           {/* 3. RANKING PÚBLICO */}
-          <section className="space-y-3">
+          <section id="ranking" className="space-y-3 scroll-mt-20">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
               <Trophy size={18} className="text-[#A25E35]" />
-              3. Ranking público da comunidade (Opt-in)
+              3. Ranking público da comunidade & Página Pública (/ranking)
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
               <p>
-                A participação no ranking comunitário é <strong>estritamente voluntária (opt-in)</strong>. Por padrão,
-                toda nova conta tem essa opção desativada.
+                A participação no ranking comunitário (incluindo a página pública em <code>/ranking</code>) é <strong>estritamente voluntária (opt-in)</strong>. Por padrão,
+                toda nova conta tem essa opção desativada, sendo perguntado no cadastro se você deseja participar.
               </p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>
-                  <strong>O que fica visível para os outros membros da turma:</strong> Apenas o seu apelido público
+                  <strong>O que fica visível publicamente:</strong> Apenas o seu apelido público
                   (displayName), total de horas estudadas na semana, horas totais e dias seguidos de estudo (streak).
                 </li>
                 <li>
                   <strong>O que NUNCA é visível no ranking:</strong> Seu endereço de e-mail, notas pessoais do
-                  diário, títulos de matérias privadas ou horários exatos de estudo.
+                  diário, títulos de matérias privadas, IDs internos do banco de dados ou horários exatos de estudo.
+                </li>
+                <li>
+                  <strong>Regras do Ranking Justo & Anti-Fraude:</strong> Para garantir uma disputa saudável e transparente entre os alunos, apenas blocos de estudo cronometrados pelo Pomodoro têm pontuação integral; horas adicionadas por lançamento manual possuem teto de 2.0h/dia no ranking (sem alterar seu histórico pessoal) e há um teto diário global de 12.0h.
+                </li>
+                <li>
+                  <strong>Links de Convite com Origem (?ref=):</strong> Links compartilhados podem conter parâmetros de referência agregada (como <code>?ref=ranking</code> ou <code>?ref=share</code>) usados exclusivamente para contabilizar canais de entrada de novos alunos, sem qualquer rastreamento cruzado ou identificação pessoal de terceiros.
                 </li>
                 <li>
                   <strong>Como sair a qualquer momento:</strong> Em <em>Ajustes &gt; Minha Conta</em>, basta
                   desmarcar a opção &quot;Participar do Ranking Público&quot;. Seus dados deixarão de aparecer de
-                  imediato para os demais alunos.
+                  imediato no ranking e na página pública.
                 </li>
               </ul>
             </div>

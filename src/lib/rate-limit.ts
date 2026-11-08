@@ -91,6 +91,13 @@ export async function checkRateLimit(
       where: { key },
     });
 
+    // Limpeza oportunista assíncrona (1 em cada 20 requisições ~5%) para evitar inchaço da tabela
+    if (Math.random() < 0.05) {
+      prisma.rateLimitBucket.deleteMany({
+        where: { expiresAt: { lt: now } }
+      }).catch((e) => console.warn("Aviso ao expurgar rateLimitBucket expirados:", e));
+    }
+
     if (!bucket || bucket.expiresAt <= now) {
       const expiresAt = new Date(now.getTime() + windowMs);
       await prisma.rateLimitBucket.upsert({

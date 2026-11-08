@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bebas_Neue } from 'next/font/google';
+import { Bebas_Neue, Newsreader } from 'next/font/google';
 import './globals.css';
 
 const bebasNeue = Bebas_Neue({
@@ -7,6 +7,13 @@ const bebasNeue = Bebas_Neue({
   subsets: ['latin'],
   variable: '--font-bebas-neue',
   display: 'swap',
+});
+
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  variable: '--font-newsreader',
+  display: 'swap',
+  style: ['normal', 'italic'],
 });
 
 export const metadata: Metadata = {
@@ -52,7 +59,7 @@ export default function RootLayout({
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className={`${bebasNeue.variable} bg-canvas text-coffee min-h-screen min-h-[100dvh] selection:bg-terracotta/20 selection:text-terracotta pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]`}>
+      <body className={`${bebasNeue.variable} ${newsreader.variable} bg-canvas text-coffee min-h-screen min-h-[100dvh] selection:bg-terracotta/20 selection:text-terracotta pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]`}>
         {children}
       </body>
     </html>

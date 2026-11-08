@@ -47,6 +47,7 @@ export interface StudyDayRecord {
   rating?: number; // 1 to 10
   taskId?: string;
   taskTitle?: string;
+  source?: 'pomodoro' | 'manual';
 }
 
 export interface MonthModule {

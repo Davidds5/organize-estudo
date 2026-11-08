@@ -24,6 +24,7 @@ model User {
   tokenVersion  Int       @default(1)        // Versão do token para invalidação global de sessão (Logout / Reset de Senha)
   acceptedTermsAt DateTime?                  // Data/hora de consentimento dos Termos e Privacidade
   termsVersion    String?                    // Versão dos Termos aceitos (ex: "2026-11-06")
+  signupRef       String?                    // Origem agregada de convite (ex: "ranking", "youtube", "share")
   migratedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -49,6 +50,7 @@ model StudyRecord {
   notes     String?  @db.Text
   taskId    String?
   taskTitle String?
+  source    String   @default("manual") // "pomodoro" | "manual"
   createdAt DateTime @default(now())
 
   @@index([userId, date])

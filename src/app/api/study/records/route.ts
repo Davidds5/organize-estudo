@@ -108,6 +108,7 @@ export async function POST(request: Request) {
           notes: data.notes ?? null,
           taskId: data.taskId ?? null,
           taskTitle: data.taskTitle ?? null,
+          source: data.source || "manual",
         },
       });
 

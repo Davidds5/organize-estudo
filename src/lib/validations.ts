@@ -42,6 +42,22 @@ export const safeUrlOptionalSchema = z
   .optional()
   .nullable();
 
+export const ALLOWED_SIGNUP_REFS = [
+  "youtube",
+  "share",
+  "ranking",
+  "tiktok",
+  "instagram",
+] as const;
+
+export type SignupRef = (typeof ALLOWED_SIGNUP_REFS)[number];
+
+export function sanitizeSignupRef(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const clean = raw.trim().toLowerCase().slice(0, 30);
+  return (ALLOWED_SIGNUP_REFS as readonly string[]).includes(clean) ? clean : null;
+}
+
 export const signupSchema = z
   .object({
     name: z.string().trim().min(2, "Nome deve ter pelo menos 2 caracteres").max(60),
@@ -54,6 +70,15 @@ export const signupSchema = z
     password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").max(72, "Senha não pode exceder 72 bytes"),
     startTemplate: z.enum(["standard", "empty"]).default("standard"),
     timezone: z.string().default("America/Sao_Paulo"),
+    showInRanking: z.boolean().optional().default(false),
+    ref: z
+      .string()
+      .trim()
+      .max(30, "Origem do convite inválida")
+      .toLowerCase()
+      .optional()
+      .nullable()
+      .transform(sanitizeSignupRef),
     acceptedTerms: z.literal(true, {
       message: "É obrigatório aceitar os Termos de Uso e a Política de Privacidade para prosseguir.",
     }),
@@ -106,6 +131,7 @@ export const studyRecordSchema = z
     notes: z.string().max(3000).optional().nullable(),
     taskId: z.string().max(100).optional().nullable(),
     taskTitle: z.string().max(200).optional().nullable(),
+    source: z.enum(["pomodoro", "manual"]).optional().default("manual"),
   })
   .strict();
 

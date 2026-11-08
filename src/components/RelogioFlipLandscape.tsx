@@ -398,7 +398,7 @@ export function RelogioFlipLandscape({
     <div
       onMouseMove={resetInactivity}
       onTouchStart={resetInactivity}
-      className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-[#000000] text-white flex flex-col justify-between overflow-hidden select-none pl-[env(safe-area-inset-left,12px)] pr-[env(safe-area-inset-right,12px)] pt-[env(safe-area-inset-top,8px)] pb-[env(safe-area-inset-bottom,10px)]"
+      className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[99999] h-[100dvh] w-[100dvw] min-h-[100dvh] bg-[#000000] text-white flex flex-col justify-between overflow-hidden select-none pl-[env(safe-area-inset-left,12px)] pr-[env(safe-area-inset-right,12px)] pt-[env(safe-area-inset-top,8px)] pb-[env(safe-area-inset-bottom,10px)]"
     >
       {/* Imagem de Fundo Motivacional com Transparência Suave (se ativada) */}
       {(isCustom || (activePreset && prefs.wallpaperId !== 'none')) && (
@@ -590,3 +590,4 @@ export function RelogioFlipLandscape({
     </div>
   );
 }
+

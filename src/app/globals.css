@@ -57,6 +57,11 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+/* TIPOGRAFIA EDITORIAL PARA TÍTULOS E HERO */
+.font-serif-display {
+  font-family: var(--font-newsreader), "Newsreader", Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
 /* 2. BOTÃO PRIMÁRIO TÁTIL */
 .btn-tactile {
   transform: translateY(0);
@@ -204,4 +209,26 @@ body {
   .animate-flip-card {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   MODO FOCO FULLSCREEN / RELÓGIO FLIP DE TELA CHEIA
+   Garante 100% de cobertura da viewport e remove qualquer barra vazando
+   ========================================================================== */
+html.modo-foco-open,
+html.modo-foco-open body {
+  overflow: hidden !important;
+  height: 100% !important;
+  width: 100% !important;
+  touch-action: none !important;
+}
+
+html.modo-foco-open header,
+html.modo-foco-open nav,
+html.modo-foco-open [data-navbar-top],
+html.modo-foco-open [data-navbar-bottom] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

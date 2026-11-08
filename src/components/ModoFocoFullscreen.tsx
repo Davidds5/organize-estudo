@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play,
   Pause,
@@ -71,7 +72,12 @@ export function ModoFocoFullscreen({
   onToggleFlipTheme,
 }: ModoFocoFullscreenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [wakeLockSupported, setWakeLockSupported] = useState(true);
   const [isLandscape, setIsLandscape] = useState(false);
   const wakeLockRef = useRef<any>(null);
@@ -158,13 +164,15 @@ export function ModoFocoFullscreen({
     };
   }, [isOpen, isRunning, requestWakeLock, releaseWakeLock]);
 
-  // Bloqueio de rolagem da página quando em tela cheia
+  // Bloqueio de rolagem da página e ocultação total de cabeçalhos / menus quando em tela cheia
   useEffect(() => {
     if (isOpen) {
       const origOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
+      document.documentElement.classList.add('modo-foco-open');
       return () => {
         document.body.style.overflow = origOverflow;
+        document.documentElement.classList.remove('modo-foco-open');
       };
     }
   }, [isOpen]);
@@ -295,12 +303,12 @@ export function ModoFocoFullscreen({
     return ticks;
   }, []);
 
-  if (!isOpen) return null;
+  if (!mounted || !isOpen) return null;
 
   // VISUALIZAÇÃO EM PAISAGEM: Relógio Flip mecânico de tela cheia
   // Retrato continua exatamente como está abaixo
   if (isLandscape) {
-    return (
+    return createPortal(
       <RelogioFlipLandscape
         mode={mode}
         secondsRemaining={secondsRemaining || 0}
@@ -320,7 +328,8 @@ export function ModoFocoFullscreen({
         onToggleSound={onToggleSound}
         onToggleTheme={onToggleFlipTheme || (() => {})}
         onClose={onClose}
-      />
+      />,
+      document.body
     );
   }
 
@@ -356,7 +365,7 @@ export function ModoFocoFullscreen({
   const headX = 180 + circleRadius * Math.cos(progressAngleRad);
   const headY = 180 + circleRadius * Math.sin(progressAngleRad);
 
-  return (
+  return createPortal(
     <div
       ref={containerRef}
       onMouseMove={resetInactivityTimer}
@@ -366,8 +375,8 @@ export function ModoFocoFullscreen({
           setControlsVisible(true);
         }
       }}
-      data-orientation={isLandscape ? 'landscape' : 'portrait'}
-      className={`fixed inset-0 z-[100] min-h-[100dvh] h-[100dvh] w-screen select-none flex flex-col items-center justify-center motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
+      data-orientation="portrait"
+      className={`fixed inset-0 top-0 left-0 right-0 bottom-0 z-[99999] min-h-[100dvh] h-[100dvh] w-screen select-none flex flex-col items-center justify-center motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
         isOled ? 'bg-[#050403] text-white' : 'bg-[#F6F4F0] text-coffee'
       }`}
       style={bgInlineStyle}
@@ -849,6 +858,7 @@ export function ModoFocoFullscreen({
           </div>
         </div>
       </footer>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { signupSchema } from "@/lib/validations";
+import { signupSchema, sanitizeSignupRef } from "@/lib/validations";
 import { hashPassword, signSessionToken, setAuthCookie } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_MONTH_MODULES, DEFAULT_TASKS_SEED } from "@/lib/default-curriculum";
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { name, displayName, email, password, startTemplate, timezone } = parsed.data;
+    const { name, displayName, email, password, startTemplate, timezone, showInRanking, ref } = parsed.data;
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
@@ -57,7 +57,8 @@ export async function POST(request: Request) {
             role: isAdmin ? "ADMIN" : "USER",
             status: "ACTIVE",
             baseDays: isAdmin ? 26 : 0,
-            showInRanking: false,
+            showInRanking: Boolean(showInRanking),
+            signupRef: sanitizeSignupRef(ref),
             targetDays: 180,
             acceptedTermsAt: new Date(),
             termsVersion: "2026-11-06",
