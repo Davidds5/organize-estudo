@@ -33,6 +33,8 @@ import {
   Info,
 } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
+import { INITIAL_TASKS_SEED } from '@/lib/storage';
+import { DEFAULT_TASKS_SEED } from '@/lib/default-curriculum';
 
 interface TrilhaEstudosProps {
   tasks: StudyTask[];
@@ -179,6 +181,67 @@ export function TrilhaEstudos({
       task.description.toLowerCase().includes(query)
     );
   });
+
+  // Sugestões da Trilha (aulas do template que ainda NÃO foram salvas na conta do usuário)
+  const monthTemplates = React.useMemo(() => {
+    const list: StudyTask[] = [...INITIAL_TASKS_SEED];
+    for (const def of DEFAULT_TASKS_SEED) {
+      if (!list.some((t) => t.month === def.month && t.title.trim().toLowerCase() === def.title.trim().toLowerCase())) {
+        list.push({
+          id: `def_${def.month}_${def.week}_${def.order}`,
+          month: def.month,
+          week: def.week,
+          category: def.category as CategoryType,
+          title: def.title,
+          description: def.description,
+          status: 'pending',
+          order: def.order,
+          estimatedHours: def.estimatedHours,
+          spentHours: 0,
+          subtasks: def.subtasks
+            ? def.subtasks.map((st, i) => ({ id: `st_${i}`, title: st.title, completed: false }))
+            : [],
+          isCustom: false,
+        });
+      }
+    }
+    return list.filter((t) => t.month === currentMonthData.month);
+  }, [currentMonthData.month]);
+
+  const suggestedTasks = React.useMemo(() => {
+    return monthTemplates.filter((template) => {
+      const alreadySaved = monthTasks.some((saved) => {
+        const savedTitle = saved.title.trim().toLowerCase();
+        const tmplTitle = template.title.trim().toLowerCase();
+        return (
+          saved.id === template.id ||
+          saved.id.startsWith(template.id) ||
+          saved.templateKey === template.id ||
+          savedTitle === tmplTitle
+        );
+      });
+      return !alreadySaved;
+    });
+  }, [monthTemplates, monthTasks]);
+
+  const handleAddSuggested = (sug: StudyTask) => {
+    triggerHaptic(15);
+    onAddTask({
+      title: sug.title,
+      description: sug.description,
+      month: sug.month,
+      week: typeof sug.week === 'number' ? sug.week : parseInt(String(sug.week).replace(/\D/g, '') || '1', 10),
+      category: sug.category,
+      status: 'pending',
+      estimatedHours: sug.estimatedHours || 2,
+      spentHours: 0,
+      subtasks: sug.subtasks ? sug.subtasks.map((st, idx) => ({ id: st.id || `sub-${Date.now()}-${idx}`, title: st.title, completed: false })) : [],
+      isCustom: false,
+      userEdited: false,
+      templateKey: sug.id,
+      order: monthTasks.length + 1,
+    });
+  };
 
   const handleNextStatus = (current: TaskStatus): TaskStatus => {
     if (current === 'pending') return 'in_progress';
@@ -1076,6 +1139,78 @@ export function TrilhaEstudos({
             );
           })}
         </div>
+      )}
+
+      {/* =========================================================================
+          BLOCO SEPARADO: SUGESTÕES DA TRILHA (SEM MESCLAGEM SILENCIOSA)
+          Aparece somente quando houver aulas do template não salvas no banco.
+          Não grava nada no banco sem o clique explícito do usuário.
+          ========================================================================= */}
+      {suggestedTasks.length > 0 && (
+        <section
+          aria-labelledby="sugestoes-trilha-heading"
+          className="mt-6 pt-5 border-t border-surface-border/70 space-y-3"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <div>
+              <h4
+                id="sugestoes-trilha-heading"
+                className="text-xs font-bold text-coffee uppercase tracking-wider flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-terracotta" />
+                Sugestões da trilha ({suggestedTasks.length} {suggestedTasks.length === 1 ? 'disponível' : 'disponíveis'})
+              </h4>
+              <p className="text-[11px] text-coffee-muted mt-0.5">
+                Aulas do plano original que ainda não estão salvas na sua conta. Clique em &quot;Adicionar à minha trilha&quot; para incluir.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-card/60 rounded-2xl border border-surface-border divide-y divide-surface-border/40 overflow-hidden shadow-2xs">
+            {suggestedTasks.map((sug) => {
+              const catInfo = CATEGORY_LABELS[sug.category] || CATEGORY_LABELS.geral;
+              return (
+                <div
+                  key={sug.id}
+                  className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-canvas/40 transition-colors"
+                >
+                  <div className="min-w-0 flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full border border-dashed border-coffee/30 flex items-center justify-center shrink-0 mt-0.5 text-coffee-muted">
+                      <Plus className="w-3 h-3" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs sm:text-sm font-semibold text-coffee block truncate">
+                        {sug.title}
+                      </span>
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-coffee-muted">
+                        <span>{sug.estimatedHours}h estimadas</span>
+                        <span>•</span>
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${catInfo.color}`}>
+                          {catInfo.label}
+                        </span>
+                        {sug.week && (
+                          <>
+                            <span>•</span>
+                            <span>{sug.week}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAddSuggested(sug)}
+                    className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold text-terracotta hover:bg-terracotta hover:text-white flex items-center justify-center gap-1.5 shrink-0 self-end sm:self-center cursor-pointer transition-all min-h-[36px]"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Adicionar à minha trilha</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* =========================================================================

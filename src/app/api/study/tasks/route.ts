@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { subtasks, ...taskData } = parsed.data;
+    const { subtasks, templateKey, ...taskData } = parsed.data;
 
     const lastTask = await prisma.studyTask.findFirst({
       where: { userId: session.userId, month: taskData.month },
@@ -88,14 +88,16 @@ export async function POST(request: Request) {
     });
 
     const nextOrder = taskData.order || (lastTask ? lastTask.order + 1 : 1);
+    const deterministicId = templateKey ? `${templateKey}_${session.userId}` : undefined;
 
     const task = await prisma.studyTask.create({
       data: {
+        ...(deterministicId ? { id: deterministicId } : {}),
         userId: session.userId,
         ...taskData,
         order: nextOrder,
-        isCustom: true,
-        userEdited: true,
+        isCustom: taskData.isCustom ?? true,
+        userEdited: taskData.userEdited ?? false,
         subtasks: subtasks && subtasks.length > 0
           ? {
               create: subtasks.map((st) => ({

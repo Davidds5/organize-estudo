@@ -157,6 +157,9 @@ export const studyTaskSchema = z
     link: safeUrlOptionalSchema, // SEC-03: Prevenção contra javascript: XSS
     notes: z.string().max(3000).optional().nullable(),
     subtasks: z.array(subtaskSchema).max(50, "Máximo de 50 subtarefas por aula").optional().default([]),
+    isCustom: z.boolean().optional(),
+    userEdited: z.boolean().optional(),
+    templateKey: z.string().max(100).optional().nullable(),
   })
   .strict();
 

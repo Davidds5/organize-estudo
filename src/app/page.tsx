@@ -159,12 +159,11 @@ export default function HomePage() {
               }))
             : [];
 
-          // Mescla inteligente: chave é templateKey/id, respeita exclusões e nunca duplica
-          const finalTasks: StudyTask[] = mergeTasksSafely(
-            serverTasksMapped,
-            localState.tasks,
-            combinedDeletedKeys
-          );
+          // Regra soberana: a tela só mostra o que está salvo no banco
+          // Templates não salvos NÃO são mesclados silenciosamente; aparecem como sugestões no Cronograma
+          const finalTasks: StudyTask[] = hasServerTasks
+            ? serverTasksMapped
+            : mergeTasksSafely([], localState.tasks, combinedDeletedKeys);
 
           if (!hasServerTasks && hasLocalTasks) {
             // Servidor vazio mas aparelho tem tarefas locais: solicitar envio seguro
