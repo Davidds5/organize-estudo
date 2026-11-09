@@ -38,11 +38,12 @@ export function ModalCompartilharProgresso({
   // Gera texto padrão seguro (SEM e-mail nem dados privados)
   const buildDefaultText = useCallback((withTopic: boolean) => {
     const topicLine = withTopic && recentTopic ? `\n📚 Foco: ${recentTopic}` : '';
-    return `🔥 Dia ${daysStudied}/${totalTargetDays} · ${hoursToday.toFixed(1)}h de estudo hoje no OrganizeEstudo!${topicLine}
-⚡ Sequência: ${streakDays} dia(s) consecutivos
+    const hoursPart = hoursToday > 0 ? `${hoursToday.toFixed(1)}h de estudo hoje` : 'evoluindo com constância';
+    return `Dia ${daysStudied}/${totalTargetDays} · ${hoursPart} no OrganizeEstudo!${topicLine}
+⚡ Jornada: ${daysStudied} dias de 180 cumpridos
 🚀 Acompanhe a jornada na comunidade Clovin DEV:
 https://organize-estudo.vercel.app/cadastro?ref=share`;
-  }, [daysStudied, totalTargetDays, hoursToday, recentTopic, streakDays]);
+  }, [daysStudied, totalTargetDays, hoursToday, recentTopic]);
 
   useEffect(() => {
     setCustomText(buildDefaultText(includeTopic));
@@ -70,14 +71,14 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Borda tátil terrosa com chanfro sutil
-    ctx.strokeStyle = '#C85A17';
-    ctx.lineWidth = 14;
+    // Moldura elegante e discreta (sem borda laranja pesada)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 2;
     ctx.strokeRect(32, 32, width - 64, height - 64);
 
     // Linha de detalhe interna
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.lineWidth = 1;
     ctx.strokeRect(52, 52, width - 104, height - 104);
 
     // Top Header: Tag da Comunidade
@@ -137,15 +138,19 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
     ctx.roundRect(barX, barY, fillW, barH, 12);
     ctx.fill();
 
-    // 3 Cards de Métricas (Hoje, Streak, Total)
+    // 3 Cards de Métricas (Sem blocos com zeros)
     const metricsY = 580;
     const cardW = 280;
     const cardH = 180;
     const gap = 30;
 
     const cards = [
-      { label: 'FOCO HOJE', value: `${hoursToday.toFixed(1)}h`, icon: '⏱️' },
-      { label: 'SEQUÊNCIA', value: `${streakDays} dias`, icon: '⚡' },
+      hoursToday > 0
+        ? { label: 'FOCO HOJE', value: `${hoursToday.toFixed(1)}h`, icon: '⏱️' }
+        : { label: 'DIAS BASE', value: `${daysStudied} dias`, icon: '🎯' },
+      streakDays > 0
+        ? { label: 'SEQUÊNCIA', value: `${streakDays} dias`, icon: '⚡' }
+        : { label: 'META TOTAL', value: `${totalTargetDays}d`, icon: '📅' },
       { label: 'PROGRESSO', value: `${progressPercent}%`, icon: '📈' },
     ];
 
