@@ -42,8 +42,11 @@ export function BlocoHoje({
   return (
     <section
       aria-labelledby="bloco-hoje-heading"
-      className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-7 shadow-xs space-y-4"
+      className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-7 shadow-xs space-y-4 relative overflow-hidden transition-all"
     >
+      {/* Decoração sutil de calor de linho/terracota no canto */}
+      <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.02] to-transparent rounded-tr-full pointer-events-none" />
       {/* Cabeçalho do Bloco */}
       <div className="flex items-center justify-between gap-3 border-b border-[#E8E1D7]/70 pb-3">
         <div className="flex items-center gap-2">

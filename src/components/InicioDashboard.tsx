@@ -146,7 +146,8 @@ export function InicioDashboard({
             className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-8 lg:p-9 shadow-xs relative overflow-hidden transition-all"
           >
             {/* Decoração sutil de calor de linho/terracota no canto */}
-            <div className="absolute top-0 right-0 w-44 h-44 bg-[#C85A17]/[0.035] rounded-bl-full pointer-events-none" />
+            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.02] to-transparent rounded-tr-full pointer-events-none" />
 
             {/* Subtítulo intencional com sublinhado suave */}
             <div className="flex items-center justify-between gap-3 mb-2">
@@ -225,11 +226,13 @@ export function InicioDashboard({
             )}
           </section>
 
-          {/* LINHA DE PULSO DO DIA (Faixa fina, sem moldura de card grosso) */}
+          {/* LINHA DE PULSO DO DIA (Card tátil com relevo e toque terroso no canto) */}
           <section
             aria-labelledby="pulso-dia-heading"
-            className="border-t border-b border-[#E6E0D6] py-3.5 sm:py-4 space-y-2.5"
+            className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-6 shadow-xs relative overflow-hidden space-y-3 transition-all"
           >
+            {/* Decoração sutil de calor de linho/terracota no canto */}
+            <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <div className="flex items-center gap-2 flex-wrap">
                 <span id="pulso-dia-heading" className="font-semibold text-[#1F140E]">
@@ -328,11 +331,17 @@ export function InicioDashboard({
             COLUNA SECUNDÁRIA (Lado Direito, 5 Colunas no Desktop)
             =================================================================== */}
         <div className="lg:col-span-5 space-y-6 sm:space-y-7">
-          {/* JORNADA: Régua dos 6 Meses com Dia 26 · faltam 154 */}
-          <section
-            aria-labelledby="jornada-heading"
-            className="space-y-3 pt-1"
-          >
+          {/* CARD DA JORNADA & ÚLTIMOS 7 DIAS (Com relevo e calor de linho/terracota) */}
+          <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden space-y-6 transition-all">
+            {/* Decoração sutil de calor de linho/terracota no canto */}
+            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
+
+            {/* JORNADA: Régua dos 6 Meses com Dia 26 · faltam 154 */}
+            <section
+              aria-labelledby="jornada-heading"
+              className="space-y-3 relative z-10"
+            >
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="jornada-heading" className="text-xs font-semibold text-[#8D7B70]">
                 Jornada dos {totalTargetDays} dias
@@ -414,68 +423,69 @@ export function InicioDashboard({
             </div>
           </section>
 
-          {/* ÚLTIMOS DIAS: Mini-gráfico de 7 barras estreitas (sem moldura de card) */}
-          <section
-            aria-labelledby="ultimos-dias-heading"
-            className="space-y-2.5 pt-3 border-t border-[#E6E0D6]"
-          >
-            <div className="flex items-baseline justify-between text-xs">
-              <h2 id="ultimos-dias-heading" className="font-semibold text-[#8D7B70]">
-                Últimos 7 dias
-              </h2>
-              <span className="font-mono text-[#5C453B] tabular-nums font-medium text-[11px]">
-                {totalWeekHours > 0
-                  ? `${totalWeekHours.toFixed(1)}h registradas`
-                  : 'Nenhum registro nesta semana'}
-              </span>
-            </div>
+            {/* ÚLTIMOS DIAS: Mini-gráfico de 7 barras estreitas */}
+            <section
+              aria-labelledby="ultimos-dias-heading"
+              className="space-y-2.5 pt-5 border-t border-[#E8E1D7]/80 relative z-10"
+            >
+              <div className="flex items-baseline justify-between text-xs">
+                <h2 id="ultimos-dias-heading" className="font-semibold text-[#8D7B70]">
+                  Últimos 7 dias
+                </h2>
+                <span className="font-mono text-[#5C453B] tabular-nums font-medium text-[11px]">
+                  {totalWeekHours > 0
+                    ? `${totalWeekHours.toFixed(1)}h registradas`
+                    : 'Nenhum registro nesta semana'}
+                </span>
+              </div>
 
-            {/* Gráfico de 7 barras estreitas */}
-            <div className="h-20 sm:h-24 flex items-end justify-between gap-2 pt-2 px-1">
-              {last7Days.map((d) => {
-                const heightPct =
-                  d.hours > 0 ? Math.max(12, Math.round((d.hours / maxDayHours) * 100)) : 4;
-                return (
-                  <div
-                    key={d.date}
-                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group"
-                  >
-                    {/* Horas em tooltip ou texto pequeno se > 0 */}
-                    <span
-                      className={`text-[10px] font-mono tabular-nums leading-none ${
-                        d.hours > 0 ? 'text-[#5C453B] font-bold' : 'opacity-0'
-                      }`}
+              {/* Gráfico de 7 barras estreitas */}
+              <div className="h-20 sm:h-24 flex items-end justify-between gap-2 pt-2 px-1">
+                {last7Days.map((d) => {
+                  const heightPct =
+                    d.hours > 0 ? Math.max(12, Math.round((d.hours / maxDayHours) * 100)) : 4;
+                  return (
+                    <div
+                      key={d.date}
+                      className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group"
                     >
-                      {d.hours > 0 ? `${d.hours}h` : ''}
-                    </span>
-
-                    {/* Barra estreita */}
-                    <div className="w-full max-w-[20px] bg-[#EAE3D8] h-full rounded-md flex items-end overflow-hidden">
-                      <div
-                        className={`w-full rounded-md transition-all duration-300 ${
-                          d.isToday
-                            ? 'bg-[#C85A17] shadow-xs'
-                            : d.hours > 0
-                            ? 'bg-[#8A7B70]'
-                            : 'bg-transparent'
+                      {/* Horas em tooltip ou texto pequeno se > 0 */}
+                      <span
+                        className={`text-[10px] font-mono tabular-nums leading-none ${
+                          d.hours > 0 ? 'text-[#5C453B] font-bold' : 'opacity-0'
                         }`}
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </div>
+                      >
+                        {d.hours > 0 ? `${d.hours}h` : ''}
+                      </span>
 
-                    {/* Rótulo do Dia */}
-                    <span
-                      className={`text-[10px] font-semibold leading-none ${
-                        d.isToday ? 'text-[#C85A17] font-bold' : 'text-[#8D7B70]'
-                      }`}
-                    >
-                      {d.dayLabel.charAt(0)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                      {/* Barra estreita */}
+                      <div className="w-full max-w-[20px] bg-[#EAE3D8] h-full rounded-md flex items-end overflow-hidden">
+                        <div
+                          className={`w-full rounded-md transition-all duration-300 ${
+                            d.isToday
+                              ? 'bg-[#C85A17] shadow-xs'
+                              : d.hours > 0
+                              ? 'bg-[#8A7B70]'
+                              : 'bg-transparent'
+                          }`}
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      </div>
+
+                      {/* Rótulo do Dia */}
+                      <span
+                        className={`text-[10px] font-semibold leading-none ${
+                          d.isToday ? 'text-[#C85A17] font-bold' : 'text-[#8D7B70]'
+                        }`}
+                      >
+                        {d.dayLabel.charAt(0)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>

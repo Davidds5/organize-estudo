@@ -1311,7 +1311,10 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden">
+    <div className="min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative">
+      {/* Decorações sutis de atmosfera linho/terracota no fundo da página */}
+      <div className="pointer-events-none fixed top-0 right-0 w-[550px] h-[550px] bg-gradient-to-bl from-[#C85A17]/[0.035] via-[#C85A17]/[0.015] to-transparent rounded-bl-full blur-2xl -z-10" />
+      <div className="pointer-events-none fixed bottom-0 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-[#A25265]/[0.025] via-[#C85A17]/[0.01] to-transparent rounded-tr-full blur-2xl -z-10" />
       {/* Top Navbar com perfil do usuário logado */}
       <Navbar
         currentTab={currentTab}
