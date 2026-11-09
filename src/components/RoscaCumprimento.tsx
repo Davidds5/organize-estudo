@@ -43,7 +43,9 @@ export function RoscaCumprimento({
   const offsetPendente = -(strokeDashConcluido + strokeDashEmAndamento);
 
   return (
-    <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-6 space-y-4">
+    <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs relative overflow-hidden transition-all">
+      {/* Decoração sutil de calor de linho/terracota no canto */}
+      <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
       {/* Seletor de Período */}
       <div className="flex items-center justify-between gap-2 border-b border-[#E8E1D7]/80 pb-3">
         <h3 className="text-xs font-bold text-[#8D7B70] uppercase tracking-wider">

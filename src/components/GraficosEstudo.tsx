@@ -205,7 +205,10 @@ export function GraficosEstudo({
         <section className="space-y-4 animate-in fade-in">
           {/* Se não houver estudos nos últimos 7 dias: substitui tudo por frase útil + botão */}
           {!last7DaysMini.items.some((d) => d.hours > 0) ? (
-            <div className="bg-card rounded-2xl p-6 sm:p-8 border border-surface-border text-center space-y-3 shadow-xs">
+            <div className="bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] text-center space-y-3 shadow-xs relative overflow-hidden transition-all">
+              {/* Decoração sutil de calor de linho/terracota no canto */}
+              <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-28 h-28 bg-gradient-to-tr from-[#A25265]/[0.02] to-transparent rounded-tr-full pointer-events-none" />
               <p className="text-xs sm:text-sm font-medium text-coffee">
                 Sem estudos nos últimos 7 dias. Comece com um Pomodoro de 30 min.
               </p>
@@ -224,7 +227,8 @@ export function GraficosEstudo({
             <>
               {/* Grid de 3 Colunas: Rótulos em Caixa Mista, Números Pequenos de Apoio */}
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Total de horas
                   </span>
@@ -233,7 +237,8 @@ export function GraficosEstudo({
                   </span>
                 </div>
 
-                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Esta semana
                   </span>
@@ -242,7 +247,8 @@ export function GraficosEstudo({
                   </span>
                 </div>
 
-                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Dias estudados
                   </span>
@@ -258,7 +264,8 @@ export function GraficosEstudo({
               </div>
 
               {/* Mini Gráfico com Barras Finas (Sem Moldura de Card Individual) */}
-              <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-4">
+              <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-6 border border-[#E8E1D7] shadow-xs space-y-4 relative overflow-hidden transition-all">
+                <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full pointer-events-none" />
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
                   <div>
                     <h3 className="text-sm font-semibold text-coffee flex items-center gap-2">
@@ -374,7 +381,10 @@ export function GraficosEstudo({
             </div>
           </div>
 
-          <div className="bg-card rounded-3xl p-5 sm:p-7 border border-surface-border shadow-sm space-y-5">
+          <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-7 border border-[#E8E1D7] shadow-xs space-y-5 relative overflow-hidden transition-all">
+            {/* Decoração sutil de calor de linho/terracota no canto */}
+            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">

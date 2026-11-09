@@ -514,7 +514,9 @@ export function TrilhaEstudos({
       {/* =========================================================================
           CABEÇALHO: SELETOR DE MÓDULOS / MESES
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs space-y-2">
+      <div className="bg-[#FAF7F2] rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-2.5 relative overflow-hidden transition-all">
+        {/* Decoração sutil de calor de linho/terracota no canto */}
+        <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs sm:text-sm font-black text-coffee uppercase tracking-wider truncate">
             Cronograma de Módulos:
@@ -570,7 +572,9 @@ export function TrilhaEstudos({
       {/* =========================================================================
           CABEÇALHO ENXUTO DO MÊS ATUAL (STICKY AO ROLAR A LISTA)
           ========================================================================= */}
-      <div className="sticky top-14 sm:top-16 z-20 bg-card/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-surface-border shadow-xs space-y-2.5">
+      <div className="sticky top-14 sm:top-16 z-20 bg-[#FAF7F2]/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-3 relative overflow-hidden transition-all">
+        {/* Decoração sutil de calor de linho/terracota no canto */}
+        <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full pointer-events-none" />
         {/* LINHA 1: TÍTULO DO MÓDULO + SEMANAS + TOGGLE DETALHES */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -864,11 +868,13 @@ export function TrilhaEstudos({
           LISTA DE AULAS COMPACTA COM DIVISORES FINOS (ESTILO CLOVIN TÁTIL)
           ========================================================================= */}
       {filteredTasks.length === 0 ? (
-        <div className="bg-card rounded-2xl p-6 text-center border border-surface-border text-coffee-muted text-xs">
+        <div className="bg-[#FAF7F2] rounded-3xl p-6 text-center border border-[#E8E1D7] text-coffee-muted text-xs relative overflow-hidden shadow-xs">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
           Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
         </div>
       ) : (
-        <div className="bg-card rounded-2xl border border-surface-border divide-y divide-surface-border/50 overflow-hidden shadow-2xs">
+        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 overflow-hidden shadow-xs relative">
+          <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
           {filteredTasks.map((task) => {
             const isExpanded = expandedTaskId === task.id;
             const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
@@ -1166,7 +1172,8 @@ export function TrilhaEstudos({
             </div>
           </div>
 
-          <div className="bg-card/60 rounded-2xl border border-surface-border divide-y divide-surface-border/40 overflow-hidden shadow-2xs">
+          <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 overflow-hidden shadow-xs relative">
+            <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
             {suggestedTasks.map((sug) => {
               const catInfo = CATEGORY_LABELS[sug.category] || CATEGORY_LABELS.geral;
               return (

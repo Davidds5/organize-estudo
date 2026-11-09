@@ -563,7 +563,9 @@ export function TimerPomodoro({
   return (
     <div className="space-y-5 max-w-2xl mx-auto">
       {/* Seletor de Modos Táteis: Foco (30m) vs Descanso (5m) vs Descanso Longo (15m) */}
-      <div className="flex items-center justify-center gap-2 bg-card p-1.5 rounded-2xl border border-surface-border shadow-xs">
+      <div className="flex items-center justify-center gap-2 bg-[#FAF7F2] p-1.5 rounded-2xl border border-[#E8E1D7] shadow-xs relative overflow-hidden">
+        {/* Decoração sutil no canto */}
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
         <button
           onClick={() => {
             endTimestampRef.current = null;
@@ -615,11 +617,14 @@ export function TimerPomodoro({
 
       {/* Card Principal do Pomodoro */}
       <div
-        className={`bg-card rounded-3xl p-6 sm:p-8 border border-surface-border shadow-sm text-center relative overflow-hidden transition-all ${
+        className={`bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] shadow-xs text-center relative overflow-hidden transition-all ${
           hasCardWallpaper && prefs.wallpaperOverlay === 'dark' ? 'text-white' : 'text-coffee'
         }`}
         style={cardStyle}
       >
+        {/* Decoração sutil de calor de linho/terracota no canto */}
+        <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-36 h-36 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
         {/* Overlay se papel de parede ativo no card */}
         {hasCardWallpaper && (
           <div
