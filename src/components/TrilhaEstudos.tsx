@@ -102,7 +102,7 @@ export function TrilhaEstudos({
   const actionsMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
+    function handleClickOutside(event: MouseEvent | TouchEvent) {
       if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
         setIsActionsMenuOpen(false);
       }
@@ -113,7 +113,11 @@ export function TrilhaEstudos({
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
   }, []);
 
   // Modais de Edição / Criação
@@ -572,9 +576,11 @@ export function TrilhaEstudos({
       {/* =========================================================================
           CABEÇALHO ENXUTO DO MÊS ATUAL (STICKY AO ROLAR A LISTA)
           ========================================================================= */}
-      <div className="sticky top-14 sm:top-16 z-20 bg-[#FAF7F2]/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-3 relative overflow-hidden transition-all">
-        {/* Decoração sutil de calor de linho/terracota no canto */}
-        <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full pointer-events-none" />
+      <div className="sticky top-14 sm:top-16 z-20 bg-[#FAF7F2]/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-3 relative transition-all">
+        {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus com overflow-hidden) */}
+        <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full" />
+        </div>
         {/* LINHA 1: TÍTULO DO MÓDULO + SEMANAS + TOGGLE DETALHES */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -873,8 +879,11 @@ export function TrilhaEstudos({
           Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
         </div>
       ) : (
-        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 overflow-hidden shadow-xs relative">
-          <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
+        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 shadow-xs relative">
+          {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus) */}
+          <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+            <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full" />
+          </div>
           {filteredTasks.map((task) => {
             const isExpanded = expandedTaskId === task.id;
             const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
@@ -887,7 +896,9 @@ export function TrilhaEstudos({
             return (
               <div
                 key={task.id}
-                className="relative overflow-hidden group transition-colors hover:bg-canvas/30"
+                className={`relative group transition-colors hover:bg-canvas/30 ${
+                  isSwiped ? 'overflow-hidden' : 'overflow-visible'
+                } ${isMenuOpen ? 'z-30' : 'z-0'}`}
                 onTouchStart={(e) => {
                   touchStartRef.current = {
                     id: task.id,
@@ -1037,17 +1048,17 @@ export function TrilhaEstudos({
                       </button>
 
                       {isMenuOpen && (
-                        <div className="absolute right-0 mt-1 w-32 bg-card border border-surface-border rounded-xl shadow-tactile p-1 z-30 animate-in fade-in slide-in-from-top-1 space-y-0.5">
+                        <div className="absolute right-0 top-full mt-1.5 w-36 bg-card border border-[#E8E1D7] rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 space-y-1">
                           <button
                             type="button"
                             onClick={() => {
                               setOpenMenuTaskId(null);
                               setEditingTask({ ...task });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-coffee hover:bg-canvas text-left cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-coffee hover:bg-[#F7F3EE] text-left cursor-pointer transition-colors"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-coffee-muted" />
-                            <span>Editar</span>
+                            <Edit3 className="w-3.5 h-3.5 text-terracotta" />
+                            <span>Editar Aula</span>
                           </button>
                           <button
                             type="button"
@@ -1055,7 +1066,7 @@ export function TrilhaEstudos({
                               setOpenMenuTaskId(null);
                               onDeleteTask(task.id);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-red-700 hover:bg-red-50 text-left cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 text-left cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Excluir</span>
