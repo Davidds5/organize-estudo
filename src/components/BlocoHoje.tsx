@@ -56,14 +56,16 @@ export function BlocoHoje({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenAddPlanModal}
-          className="text-xs font-bold text-[#C85A17] hover:underline flex items-center gap-1 cursor-pointer py-1 px-2 rounded-lg hover:bg-[#C85A17]/5"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Adicionar</span>
-        </button>
+        {hasPlanToday && (
+          <button
+            type="button"
+            onClick={onOpenAddPlanModal}
+            className="text-xs font-bold text-[#C85A17] hover:underline flex items-center gap-1 cursor-pointer py-1 px-2 rounded-lg hover:bg-[#C85A17]/5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Adicionar</span>
+          </button>
+        )}
       </div>
 
       {/* Atrasados no Topo (se houver) */}

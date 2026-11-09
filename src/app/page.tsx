@@ -1140,6 +1140,18 @@ export default function HomePage() {
     );
   };
 
+  const handleUpdatePlanItem = (id: string, updates: Partial<PlanItem>) => {
+    setPlanItems((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
+    );
+    syncQueue.execute(
+      '/api/study/plan',
+      'PATCH',
+      { id, ...updates },
+      `Atualizar meta: ${updates.title || id}`
+    );
+  };
+
   const handleDeletePlanItem = (id: string, showToast = true) => {
     const itemToDelete = planItems.find((p) => p.id === id);
     if (!itemToDelete) return;
@@ -1469,6 +1481,7 @@ export default function HomePage() {
             onUpdateQuickSummary={handleUpdateQuickSummary}
             onAddPlanItem={handleAddPlanItem}
             onTogglePlanItemStatus={handleTogglePlanItemStatus}
+            onUpdatePlanItem={handleUpdatePlanItem}
             onDeletePlanItem={handleDeletePlanItem}
             onReschedulePlanItem={handleReschedulePlanItem}
             onRescheduleOverdue={handleRescheduleOverdue}

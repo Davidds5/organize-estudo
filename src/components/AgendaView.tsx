@@ -25,6 +25,7 @@ import {
   FileText,
   Save,
   Pencil,
+  X,
 } from 'lucide-react';
 
 interface AgendaViewProps {
@@ -41,6 +42,7 @@ interface AgendaViewProps {
     plannedMinutes: number;
   }) => void;
   onTogglePlanItemStatus: (item: PlanItem) => void;
+  onUpdatePlanItem?: (id: string, updates: Partial<PlanItem>) => void;
   onDeletePlanItem: (id: string) => void;
   onReschedulePlanItem?: (id: string, newDate: string) => void;
   onRescheduleOverdue: () => void;
@@ -75,6 +77,7 @@ export function AgendaView({
   onUpdateQuickSummary,
   onAddPlanItem,
   onTogglePlanItemStatus,
+  onUpdatePlanItem,
   onDeletePlanItem,
   onReschedulePlanItem,
   onRescheduleOverdue,
@@ -101,6 +104,10 @@ export function AgendaView({
 
   // Modal de Adicionar Item
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // Modais de Edição de Registro de Horas e Meta do Plano
+  const [editingRecord, setEditingRecord] = useState<StudyDayRecord | null>(null);
+  const [editingPlanItem, setEditingPlanItem] = useState<PlanItem | null>(null);
 
   // Estado local para o Caderno de Foco
   const [summaryInput, setSummaryInput] = useState(quickSummary);
@@ -629,6 +636,20 @@ export function AgendaView({
                             </button>
                           )}
 
+                          {onUpdatePlanItem && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic(10);
+                                setEditingPlanItem({ ...item });
+                              }}
+                              className="p-1.5 rounded-xl text-[#8D7B70] hover:text-[#C85A17] hover:bg-terracotta/10 transition-colors cursor-pointer"
+                              title="Editar meta planejada"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -702,10 +723,10 @@ export function AgendaView({
                               type="button"
                               onClick={() => {
                                 triggerHaptic(10);
-                                onEditRecord(rec);
+                                setEditingRecord({ ...rec });
                               }}
                               className="p-1 rounded-lg text-[#8D7B70] hover:text-[#C85A17] hover:bg-terracotta/10 transition-colors cursor-pointer"
-                              title="Editar registro"
+                              title="Editar registro de horas"
                             >
                               <Pencil className="w-3 h-3" />
                             </button>
@@ -799,6 +820,237 @@ export function AgendaView({
         tasks={tasks}
         onSave={onAddPlanItem}
       />
+
+      {/* MODAL DE EDIÇÃO DE REGISTRO DE HORAS */}
+      {editingRecord && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FAF7F2] border border-[#E8E1D7] w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-[#E8E1D7] pb-3">
+              <h3 className="text-base font-bold text-[#1F140E] flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-[#C85A17]" />
+                <span>Editar Registro de Estudo</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingRecord(null)}
+                className="p-1.5 rounded-xl text-[#8D7B70] hover:text-[#1F140E] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!editingRecord) return;
+                triggerHaptic(15);
+                onEditRecord?.(editingRecord);
+                setEditingRecord(null);
+              }}
+              className="space-y-4 text-xs"
+            >
+              <div>
+                <label className="block font-bold text-[#1F140E] mb-1">O que você fez / Tópico:</label>
+                <input
+                  type="text"
+                  required
+                  value={editingRecord.topics[0] || editingRecord.taskTitle || ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditingRecord({
+                      ...editingRecord,
+                      topics: [val],
+                      taskTitle: editingRecord.taskId ? editingRecord.taskTitle : val,
+                    });
+                  }}
+                  className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  placeholder="Ex: Ajustando meus projetos"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-[#1F140E] mb-1">Horas dedicadas:</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    max="16"
+                    required
+                    value={editingRecord.hours}
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        hours: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-[#1F140E] mb-1">Tipo de Dia:</label>
+                  <select
+                    value={editingRecord.dayType}
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        dayType: e.target.value as 'trabalho' | 'folga',
+                      })
+                    }
+                    className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-bold text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  >
+                    <option value="trabalho">💼 Trabalho (meta 2h)</option>
+                    <option value="folga">🏖️ Folga (meta 4h)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#1F140E] mb-1">Notas / Diário da Sessão:</label>
+                <textarea
+                  rows={3}
+                  value={editingRecord.notes || ''}
+                  onChange={(e) =>
+                    setEditingRecord({
+                      ...editingRecord,
+                      notes: e.target.value,
+                    })
+                  }
+                  className="w-full bg-white border border-[#E6E0D6] rounded-xl p-3 text-xs text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  placeholder="Detalhes do que foi feito, dificuldades ou aprendizados..."
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8E1D7]">
+                <button
+                  type="button"
+                  onClick={() => setEditingRecord(null)}
+                  className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold text-[#6B5A50] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+                >
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE EDIÇÃO DE META PLANEJADA */}
+      {editingPlanItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FAF7F2] border border-[#E8E1D7] w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-[#E8E1D7] pb-3">
+              <h3 className="text-base font-bold text-[#1F140E] flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-[#C85A17]" />
+                <span>Editar Meta do Dia</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingPlanItem(null)}
+                className="p-1.5 rounded-xl text-[#8D7B70] hover:text-[#1F140E] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!editingPlanItem) return;
+                triggerHaptic(15);
+                onUpdatePlanItem?.(editingPlanItem.id, {
+                  title: editingPlanItem.title,
+                  plannedMinutes: editingPlanItem.plannedMinutes,
+                  priority: editingPlanItem.priority,
+                });
+                setEditingPlanItem(null);
+              }}
+              className="space-y-4 text-xs"
+            >
+              <div>
+                <label className="block font-bold text-[#1F140E] mb-1">Título da Meta:</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPlanItem.title}
+                  onChange={(e) =>
+                    setEditingPlanItem({
+                      ...editingPlanItem,
+                      title: e.target.value,
+                    })
+                  }
+                  className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-[#1F140E] mb-1">Tempo Previsto:</label>
+                  <select
+                    value={editingPlanItem.plannedMinutes}
+                    onChange={(e) =>
+                      setEditingPlanItem({
+                        ...editingPlanItem,
+                        plannedMinutes: parseInt(e.target.value, 10),
+                      })
+                    }
+                    className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-bold text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  >
+                    <option value={15}>15 minutos</option>
+                    <option value={30}>30 minutos (1 Pomodoro)</option>
+                    <option value={45}>45 minutos</option>
+                    <option value={60}>60 minutos (1 hora)</option>
+                    <option value={90}>90 minutos (1h30)</option>
+                    <option value={120}>120 minutos (2 horas)</option>
+                    <option value={180}>180 minutos (3 horas)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-[#1F140E] mb-1">Prioridade:</label>
+                  <select
+                    value={editingPlanItem.priority}
+                    onChange={(e) =>
+                      setEditingPlanItem({
+                        ...editingPlanItem,
+                        priority: e.target.value as PlanItemPriority,
+                      })
+                    }
+                    className="w-full bg-white border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs font-bold text-[#1F140E] focus:outline-none focus:border-[#C85A17]"
+                  >
+                    <option value="alta">🔴 Alta</option>
+                    <option value="media">🟡 Média</option>
+                    <option value="baixa">⚪ Baixa</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8E1D7]">
+                <button
+                  type="button"
+                  onClick={() => setEditingPlanItem(null)}
+                  className="btn-secondary-tactile px-4 py-2 rounded-xl text-xs font-bold text-[#6B5A50] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+                >
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
