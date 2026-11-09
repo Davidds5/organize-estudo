@@ -1,33 +1,15 @@
 import fs from "fs";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
+import { assertSafeDatabaseUrl } from "./db-guard";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("\n🔒 VERIFICAÇÃO DE SEGURANÇA E PROTEÇÃO DE DADOS...");
 
-  // 1. Bloqueio absoluto se NODE_ENV for production
-  if (process.env.NODE_ENV === "production") {
-    console.error("\n❌ ERRO CRÍTICO DE SEGURANÇA: Script permanentemente bloqueado em ambiente de PRODUÇÃO!");
-    console.error("REGRA ABSOLUTA: Nenhum script de reset pode ser executado em produção.\n");
-    process.exit(1);
-  }
-
-  // 2. Bloqueio absoluto se a DATABASE_URL apontar para banco de produção / nuvem
-  const dbUrl = process.env.DATABASE_URL || "";
-  const isCloudOrProdDb =
-    dbUrl.includes("neon.tech") ||
-    dbUrl.includes("aws") ||
-    dbUrl.includes("prod") ||
-    dbUrl.includes("pooler");
-
-  if (isCloudOrProdDb) {
-    console.error("\n❌ ERRO CRÍTICO DE SEGURANÇA: A DATABASE_URL aponta para o banco de dados em NUVEM/PRODUÇÃO!");
-    console.error("REGRA ABSOLUTA: Este script de reset só pode ser executado em localhost/sqlite/docker local isolado.");
-    console.error("Host detectado como banco de produção/nuvem. Execução abortada imediatamente.\n");
-    process.exit(1);
-  }
+  // Trava de segurança robusta: checa host de produção e exige ALLOW_PROD_RESET
+  assertSafeDatabaseUrl();
 
   // 3. Exigência do parâmetro explícito --confirm
   const isConfirmed = process.argv.includes("--confirm");

@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { StudyTask, PlanItemPriority, PlanItem } from '@/types';
+import { StudyTask, PlanItemPriority } from '@/types';
 import { triggerHaptic } from '@/utils/haptics';
 import { formatDateBr } from '@/lib/storage';
-import { X, Calendar, Clock, Flag, BookOpen, Check } from 'lucide-react';
+import { X, Calendar, Flag, BookOpen, Check } from 'lucide-react';
 
 interface ModalAdicionarItemPlanoProps {
   isOpen: boolean;

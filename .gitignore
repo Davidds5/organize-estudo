@@ -34,3 +34,5 @@ yarn-error.log*
 /backups/
 
 .neon
+
+.vercel

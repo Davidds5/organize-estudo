@@ -29,7 +29,6 @@ import { InicioDashboard } from '@/components/InicioDashboard';
 import { TrilhaEstudos } from '@/components/TrilhaEstudos';
 import { TimerPomodoro } from '@/components/TimerPomodoro';
 import { GraficosEstudo } from '@/components/GraficosEstudo';
-import { HistoricoDiario } from '@/components/HistoricoDiario';
 import { AgendaView } from '@/components/AgendaView';
 import { ModalAdicionarItemPlano } from '@/components/ModalAdicionarItemPlano';
 import { Configuracoes } from '@/components/Configuracoes';
@@ -40,6 +39,7 @@ import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
 import { syncQueue } from '@/lib/sync-queue';
 import { mergeTasksSafely, mergeMonthsSafely, getTaskTemplateKey } from '@/lib/merge-tasks';
+import { cleanupModoFocoClass } from '@/components/ModoFocoFullscreen';
 
 export default function HomePage() {
   const router = useRouter();
@@ -65,10 +65,7 @@ export default function HomePage() {
 
   // Fallback de segurança: remove classe do Modo Foco ao montar o app
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.remove('modo-foco-open');
-      document.body.classList.remove('modo-foco-open');
-    }
+    cleanupModoFocoClass();
   }, []);
 
   // =========================================================================
@@ -1253,7 +1250,6 @@ export default function HomePage() {
       alert(err instanceof Error ? err.message : 'Erro ao reagendar metas atrasadas');
     }
   };
-  };
 
   const handleUpdatePomodoroConfig = (newConfig: PomodoroConfig) => {
     setState((prev) => ({
@@ -1474,6 +1470,8 @@ export default function HomePage() {
             onReschedulePlanItem={handleReschedulePlanItem}
             onRescheduleOverdue={handleRescheduleOverdue}
             onOpenRegistroModal={() => setIsRegisterModalOpen(true)}
+            onDeleteRecord={handleDeleteRecord}
+            onEditRecord={handleEditRecord}
             onStartStudy={(taskId) => {
               if (taskId) {
                 setSelectedTaskIdForPomodoro(taskId);

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Play,
-  Clock,
   Plus,
   AlertTriangle,
   RefreshCw,
@@ -17,7 +16,6 @@ import {
 } from 'lucide-react';
 
 interface BlocoHojeProps {
-  todayDateStr: string;
   todayPlanItems: PlanItem[];
   overdueItems: PlanItem[];
   suggestedTasks: StudyTask[];
@@ -29,7 +27,6 @@ interface BlocoHojeProps {
 }
 
 export function BlocoHoje({
-  todayDateStr,
   todayPlanItems,
   overdueItems,
   suggestedTasks,

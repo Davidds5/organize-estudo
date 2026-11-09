@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { PlanItem } from '@/types';
-import { CheckCircle2, Clock, AlertCircle, RefreshCw, Calendar } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 
 interface RoscaCumprimentoProps {
   period: 'dia' | 'semana' | 'mes';

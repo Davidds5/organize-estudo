@@ -74,11 +74,6 @@ export function InicioDashboard({
 }: InicioDashboardProps) {
   const [dayType, setDayType] = useState<'trabalho' | 'folga'>('trabalho');
 
-  const today = new Date();
-  const todayDateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
-    today.getDate()
-  ).padStart(2, '0')}`;
-
   const activePlanItemToday = todayPlanItems.find((i) => i.status !== 'concluido');
 
   const targetHours = dayType === 'trabalho' ? dailyWorkTargetHours : dailyOffTargetHours;
@@ -314,7 +309,6 @@ export function InicioDashboard({
           {/* BLOCO HOJE: Metas planejadas para hoje + Atrasados */}
           {onTogglePlanItemStatus && (
             <BlocoHoje
-              todayDateStr={todayDateStr}
               todayPlanItems={todayPlanItems}
               overdueItems={overdueItems}
               suggestedTasks={suggestedTasks}

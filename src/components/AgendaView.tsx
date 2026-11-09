@@ -18,18 +18,13 @@ import {
   Plus,
   CheckCircle2,
   Circle,
-  Clock,
   Flag,
   BookOpen,
   Trash2,
   CalendarCheck,
-  AlertCircle,
   FileText,
   Save,
-  ArrowRight,
-  Sun,
-  Briefcase,
-  Layers,
+  Pencil,
 } from 'lucide-react';
 
 interface AgendaViewProps {
@@ -47,10 +42,12 @@ interface AgendaViewProps {
   }) => void;
   onTogglePlanItemStatus: (item: PlanItem) => void;
   onDeletePlanItem: (id: string) => void;
-  onReschedulePlanItem: (id: string, newDate: string) => void;
+  onReschedulePlanItem?: (id: string, newDate: string) => void;
   onRescheduleOverdue: () => void;
   onOpenRegistroModal: (initialDate?: string) => void;
   onStartStudy: (taskId?: string, taskTitle?: string) => void;
+  onDeleteRecord?: (id: string) => void;
+  onEditRecord?: (rec: StudyDayRecord) => void;
 }
 
 const MONTH_NAMES = [
@@ -83,6 +80,8 @@ export function AgendaView({
   onRescheduleOverdue,
   onOpenRegistroModal,
   onStartStudy,
+  onDeleteRecord,
+  onEditRecord,
 }: AgendaViewProps) {
   // Data de hoje
   const today = new Date();
@@ -606,6 +605,24 @@ export function AgendaView({
                             </button>
                           )}
 
+                          {onReschedulePlanItem && item.status !== 'concluido' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic(10);
+                                const nextDay = new Date();
+                                nextDay.setDate(nextDay.getDate() + 1);
+                                const nextDayStr = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+                                const targetDate = item.date < todayStr ? todayStr : nextDayStr;
+                                onReschedulePlanItem(item.id, targetDate);
+                              }}
+                              className="p-1.5 rounded-xl text-[#8D7B70] hover:text-[#C85A17] hover:bg-terracotta/10 transition-colors cursor-pointer"
+                              title={item.date < todayStr ? 'Reagendar para hoje' : 'Adiar para amanhã'}
+                            >
+                              <CalendarIcon className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -670,9 +687,37 @@ export function AgendaView({
                         <span className="font-bold text-[#1F140E]">
                           {rec.taskTitle || rec.topics[0] || 'Sessão de Estudo'}
                         </span>
-                        <span className="font-mono font-bold text-[#C85A17] tabular-nums">
-                          {rec.hours}h
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-bold text-[#C85A17] tabular-nums">
+                            {rec.hours}h
+                          </span>
+                          {onEditRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic(10);
+                                onEditRecord(rec);
+                              }}
+                              className="p-1 rounded-lg text-[#8D7B70] hover:text-[#C85A17] hover:bg-terracotta/10 transition-colors cursor-pointer"
+                              title="Editar registro"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                          )}
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic(10);
+                                onDeleteRecord(rec.id);
+                              }}
+                              className="p-1 rounded-lg text-[#8D7B70] hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                              title="Excluir lançamento de horas"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {rec.notes && (

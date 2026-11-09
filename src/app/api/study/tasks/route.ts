@@ -5,6 +5,7 @@ import { studyTaskSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { INITIAL_TASKS_SEED } from "@/lib/storage";
 import { getTaskTemplateKey } from "@/lib/merge-tasks";
+import { isTaskContentEdited } from "@/lib/task-content";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -160,6 +161,7 @@ export async function PUT(request: Request) {
       if (templateTask) {
         const uniqueTaskId = `${templateTask.id}_${session.userId}`;
         const initialStatus = taskUpdates.status || templateTask.status || "pending";
+        const isContentChanged = isTaskContentEdited(templateTask, { ...taskUpdates, subtasks });
 
         existing = await prisma.studyTask.create({
           data: {
@@ -174,7 +176,7 @@ export async function PUT(request: Request) {
             order: templateTask.order,
             estimatedHours: templateTask.estimatedHours,
             spentHours: templateTask.spentHours,
-            userEdited: true,
+            userEdited: isContentChanged,
             isCustom: false,
             completedAt: initialStatus === "completed" ? new Date() : null,
             subtasks: templateTask.subtasks?.length
@@ -194,6 +196,8 @@ export async function PUT(request: Request) {
     }
 
     const updatedTaskId = existing.id;
+    const isContentChanged = isTaskContentEdited(existing, { ...taskUpdates, subtasks });
+    const finalUserEdited = existing.userEdited || isContentChanged;
 
     const updatedTask = await prisma.$transaction(async (tx) => {
       // Se subtasks foram enviadas, sincronizar
@@ -220,7 +224,7 @@ export async function PUT(request: Request) {
         where: { id: updatedTaskId },
         data: {
           ...taskUpdates,
-          userEdited: true,
+          userEdited: finalUserEdited,
           completedAt:
             taskUpdates.status === "completed" && existing!.status !== "completed"
               ? new Date()

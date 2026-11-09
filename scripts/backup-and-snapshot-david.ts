@@ -41,8 +41,6 @@ async function backupAndSnapshot() {
     role: user.role,
     baseDays: user.baseDays,
     targetDays: user.targetDays,
-    dailyTargetHours: user.dailyTargetHours,
-    dailyOffTargetHours: user.dailyOffTargetHours,
     tokenVersion: user.tokenVersion,
     totalTasks: user.tasks.length,
     totalMonths: user.months.length,

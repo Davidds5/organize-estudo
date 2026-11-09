@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
+import { assertSafeDatabaseUrl } from "./db-guard";
 
 const prisma = new PrismaClient();
 
@@ -8,6 +9,9 @@ async function main() {
   console.log("\n=======================================================");
   console.log("🧹 LIMPEZA COMPLETA DO BANCO PARA NOVO CADASTRO");
   console.log("=======================================================\n");
+
+  // Trava de segurança robusta: checa host de produção e exige ALLOW_PROD_RESET
+  assertSafeDatabaseUrl();
 
   // 1. Fazer backup prévio de segurança
   const backupsDir = path.join(process.cwd(), "backups");
