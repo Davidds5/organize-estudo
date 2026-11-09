@@ -34,6 +34,7 @@ model User {
   months        StudyMonth[]
   preference    UserPreference?
   backups       StudyBackup[]
+  planItems     PlanItem[]
 
   @@map("users")
 }
@@ -75,10 +76,12 @@ model StudyTask {
   completedAt    DateTime?
   isCustom       Boolean        @default(false)
   userEdited     Boolean        @default(false)
+  priority       String?        @default("media") // "alta" | "media" | "baixa"
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @default(now()) @updatedAt
 
   subtasks       StudySubtask[]
+  planItems      PlanItem[]
 
   @@index([userId, month])
   @@map("study_tasks")
