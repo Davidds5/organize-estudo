@@ -30,6 +30,7 @@ interface HistoricoDiarioProps {
   onDeleteRecord: (id: string) => void;
   avgHoursPerSession: number;
   avgHoursPerStudyDay: number;
+  onOpenRegistroModal?: () => void;
 }
 
 export function HistoricoDiario({
@@ -41,6 +42,7 @@ export function HistoricoDiario({
   onDeleteRecord,
   avgHoursPerSession,
   avgHoursPerStudyDay,
+  onOpenRegistroModal,
 }: HistoricoDiarioProps) {
   const [summaryInput, setSummaryInput] = useState(quickSummary);
   const [isSavedAlert, setIsSavedAlert] = useState(false);
@@ -105,14 +107,14 @@ export function HistoricoDiario({
   return (
     <div className="space-y-6">
       {/* =========================================================================
-          BLOCO DE RESUMO RÁPIDO / CADERNO DO MOMENTO
+          CADERNO DE FOCO (COMPACTO)
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-3">
+      <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-terracotta" />
-            <h2 className="text-sm sm:text-base font-bold text-coffee">
-              Caderno de Foco / Resumo do Momento
+            <h2 className="text-sm font-semibold text-coffee">
+              Caderno de foco
             </h2>
           </div>
           {isSavedAlert && (
@@ -122,170 +124,172 @@ export function HistoricoDiario({
           )}
         </div>
 
-        <p className="text-xs text-coffee-muted">
-          Espaço permanente para anotar o foco de hoje, atalhos de código ou a regra de ouro da semana.
-        </p>
-
         <textarea
-          rows={3}
+          rows={2}
           value={summaryInput}
           onChange={(e) => setSummaryInput(e.target.value)}
-          placeholder="Ex: Não usar any em TypeScript. Dominar reduce com acumulador de objetos..."
-          className="w-full px-3.5 py-2.5 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs sm:text-sm text-coffee font-medium resize-none"
+          placeholder="Anotações de foco, atalhos ou regras de ouro da semana..."
+          className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border focus:border-terracotta focus:outline-none text-xs sm:text-sm text-coffee font-medium resize-none min-h-[58px]"
         />
 
         <div className="flex justify-end">
           <button
             onClick={handleSaveSummary}
-            className="btn-tactile px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
+            className="btn-tactile px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
-            Salvar Resumo
+            Salvar
           </button>
         </div>
       </div>
 
       {/* =========================================================================
-          ESTATÍSTICAS RÁPIDAS (Correção: rótulos separados e precisos)
+          ESTATÍSTICAS RÁPIDAS (OCULTAS ENQUANTO NÃO HOUVER REGISTROS)
           ========================================================================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-surface-border">
-          <span className="text-[11px] text-coffee-faint font-medium block">Total de Sessões:</span>
-          <div className="text-2xl font-extrabold text-coffee font-mono tabular-nums mt-0.5">
-            {history.length}
+      {history.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-card p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <span className="text-[11px] text-coffee-muted font-medium block">Total de sessões:</span>
+            <div className="text-xl sm:text-2xl font-bold text-coffee font-mono tabular-nums mt-0.5">
+              {history.length}
+            </div>
+            <span className="text-[10px] text-coffee-muted">registros salvos</span>
           </div>
-          <span className="text-[10px] text-coffee-muted">registros salvos</span>
-        </div>
 
-        <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-surface-border">
-          <span className="text-[11px] text-coffee-faint font-medium block">Horas Acumuladas:</span>
-          <div className="text-2xl font-extrabold text-terracotta font-mono tabular-nums mt-0.5">
-            {history.reduce((a, b) => a + b.hours, 0).toFixed(1)}h
+          <div className="bg-card p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <span className="text-[11px] text-coffee-muted font-medium block">Horas acumuladas:</span>
+            <div className="text-xl sm:text-2xl font-bold text-terracotta font-mono tabular-nums mt-0.5">
+              {history.reduce((a, b) => a + b.hours, 0).toFixed(1)}h
+            </div>
+            <span className="text-[10px] text-coffee-muted">de estudo real</span>
           </div>
-          <span className="text-[10px] text-coffee-muted">de estudo real</span>
-        </div>
 
-        <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-surface-border">
-          <span className="text-[11px] text-coffee-faint font-medium block">Média por Sessão:</span>
-          <div className="text-2xl font-extrabold text-[#8E3608] font-mono tabular-nums mt-0.5">
-            {avgHoursPerSession}h
+          <div className="bg-card p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <span className="text-[11px] text-coffee-muted font-medium block">Média por sessão:</span>
+            <div className="text-xl sm:text-2xl font-bold text-[#8E3608] font-mono tabular-nums mt-0.5">
+              {avgHoursPerSession}h
+            </div>
+            <span className="text-[10px] text-coffee-muted">a cada lançamento</span>
           </div>
-          <span className="text-[10px] text-coffee-muted">a cada lançamento</span>
-        </div>
 
-        <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-surface-border">
-          <span className="text-[11px] text-coffee-faint font-medium block">Média por Dia Estudado:</span>
-          <div className="text-2xl font-extrabold text-coffee font-mono tabular-nums mt-0.5">
-            {avgHoursPerStudyDay}h
+          <div className="bg-card p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <span className="text-[11px] text-coffee-muted font-medium block">Média por dia ativo:</span>
+            <div className="text-xl sm:text-2xl font-bold text-coffee font-mono tabular-nums mt-0.5">
+              {avgHoursPerStudyDay}h
+            </div>
+            <span className="text-[10px] text-coffee-muted">em dias com estudo</span>
           </div>
-          <span className="text-[10px] text-coffee-muted">em dias com estudo</span>
         </div>
-      </div>
+      )}
 
       {/* =========================================================================
-          BARRA DE FILTROS (POR PERÍODO E POR TAG)
+          BARRA DE FILTROS (APENAS SE HOUVER REGISTROS)
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-4 border border-surface-border shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-bold text-coffee flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-terracotta" /> Período:
-            </span>
-            <button
-              onClick={() => setPeriodFilter('all')}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                periodFilter === 'all'
-                  ? 'btn-tactile text-white'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Todos ({history.length})
-            </button>
-            <button
-              onClick={() => setPeriodFilter('7days')}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                periodFilter === '7days'
-                  ? 'btn-tactile text-white'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Últimos 7 dias
-            </button>
-            <button
-              onClick={() => setPeriodFilter('30days')}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                periodFilter === '30days'
-                  ? 'btn-tactile text-white'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Últimos 30 dias
-            </button>
-            <button
-              onClick={() => setPeriodFilter('month')}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                periodFilter === 'month'
-                  ? 'btn-tactile text-white'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Este Mês
-            </button>
-          </div>
-
-          <div className="text-xs font-mono text-coffee-muted">
-            Filtrado: <strong className="text-terracotta font-bold">{totalFilteredHours.toFixed(1)}h</strong> ({filteredHistory.length} registros)
-          </div>
-        </div>
-
-        {/* Filtro por Tags */}
-        {allTags.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-surface-border/60 scrollbar-none text-xs">
-            <span className="text-coffee-faint font-semibold flex-shrink-0">Tag:</span>
-            <button
-              onClick={() => setTagFilter('all')}
-              className={`px-2 py-0.5 rounded-md font-semibold text-[11px] whitespace-nowrap ${
-                tagFilter === 'all'
-                  ? 'bg-coffee text-white'
-                  : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
-              }`}
-            >
-              Todas
-            </button>
-            {allTags.map((t, idx) => (
+      {history.length > 0 && (
+        <div className="bg-card rounded-2xl p-3.5 sm:p-4 border border-surface-border shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-semibold text-coffee flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-terracotta" /> Período:
+              </span>
               <button
-                key={idx}
-                onClick={() => setTagFilter(t)}
-                className={`px-2 py-0.5 rounded-md font-semibold text-[11px] whitespace-nowrap ${
-                  tagFilter === t
-                    ? 'bg-terracotta text-white'
+                onClick={() => setPeriodFilter('all')}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  periodFilter === 'all'
+                    ? 'btn-tactile text-white'
                     : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
                 }`}
               >
-                {t}
+                Todos ({history.length})
               </button>
-            ))}
+              <button
+                onClick={() => setPeriodFilter('7days')}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  periodFilter === '7days'
+                    ? 'btn-tactile text-white'
+                    : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                }`}
+              >
+                Últimos 7 dias
+              </button>
+              <button
+                onClick={() => setPeriodFilter('30days')}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  periodFilter === '30days'
+                    ? 'btn-tactile text-white'
+                    : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                }`}
+              >
+                Últimos 30 dias
+              </button>
+              <button
+                onClick={() => setPeriodFilter('month')}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  periodFilter === 'month'
+                    ? 'btn-tactile text-white'
+                    : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                }`}
+              >
+                Este mês
+              </button>
+            </div>
+
+            <div className="text-xs font-mono text-coffee-muted">
+              Filtrado: <strong className="text-terracotta font-bold">{totalFilteredHours.toFixed(1)}h</strong> ({filteredHistory.length} registros)
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Filtro por Tags */}
+          {allTags.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-surface-border/60 scrollbar-none text-xs">
+              <span className="text-coffee-muted font-semibold flex-shrink-0">Tag:</span>
+              <button
+                onClick={() => setTagFilter('all')}
+                className={`px-2 py-0.5 rounded-md font-semibold text-[11px] whitespace-nowrap cursor-pointer ${
+                  tagFilter === 'all'
+                    ? 'bg-coffee text-white'
+                    : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                }`}
+              >
+                Todas
+              </button>
+              {allTags.map((t, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setTagFilter(t)}
+                  className={`px-2 py-0.5 rounded-md font-semibold text-[11px] whitespace-nowrap cursor-pointer ${
+                    tagFilter === t
+                      ? 'bg-terracotta text-white'
+                      : 'bg-canvas text-coffee-muted hover:text-coffee border border-surface-border'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* =========================================================================
           LISTA DOS REGISTROS COM EDIÇÃO E EXCLUSÃO
           ========================================================================= */}
       <div className="space-y-3">
         {history.length === 0 ? (
-          <div className="bg-card rounded-3xl p-8 sm:p-12 text-center border border-dashed border-surface-border space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center mx-auto text-2xl">
-              ✍️
-            </div>
-            <h4 className="text-base font-bold text-coffee">
-              Nenhum registro ainda
-            </h4>
-            <p className="text-xs text-coffee-muted max-w-md mx-auto leading-relaxed">
-              Sua jornada rumo aos 180 dias começa agora!{' '}
-              <span className="sm:hidden">Toque no botão <strong>+</strong> para registrar seu primeiro estudo.</span>
-              <span className="hidden sm:inline">Clique no botão <strong>+ Registrar</strong> no cabeçalho para registrar seu primeiro estudo.</span>
+          <div className="bg-card rounded-2xl p-6 sm:p-8 text-center border border-surface-border space-y-3 shadow-xs">
+            <p className="text-xs sm:text-sm font-medium text-coffee">
+              Nenhum estudo registrado ainda.
             </p>
+            {onOpenRegistroModal && (
+              <button
+                type="button"
+                onClick={onOpenRegistroModal}
+                className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Registrar estudo</span>
+              </button>
+            )}
           </div>
         ) : filteredHistory.length === 0 ? (
           <div className="bg-card rounded-2xl p-8 text-center border border-surface-border text-coffee-muted text-sm">

@@ -56,6 +56,14 @@ export default function HomePage() {
   const [toast, setToast] = useState<ToastItem | null>(null);
   const lastDeletedItemRef = useRef<{ type: 'history' | 'task' | 'month'; data: any } | null>(null);
 
+  // Fallback de segurança: remove classe do Modo Foco ao montar o app
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('modo-foco-open');
+      document.body.classList.remove('modo-foco-open');
+    }
+  }, []);
+
   // =========================================================================
   // CARREGAMENTO INICIAL: AUTH & DADOS DO BANCO + LOCAL
   // =========================================================================
@@ -1224,6 +1232,8 @@ export default function HomePage() {
             leaderboard={state.leaderboard}
             workTargetHours={state.settings.dailyWorkTargetHours}
             offTargetHours={state.settings.dailyOffTargetHours}
+            baseDays={state.settings.baseDays || 0}
+            totalCompletedDays={stats.totalCompletedDays}
             onStartPomodoro={() => setCurrentTab('timer')}
           />
         )}
@@ -1239,6 +1249,7 @@ export default function HomePage() {
             onDeleteRecord={handleDeleteRecord}
             avgHoursPerSession={stats.avgHoursPerSession}
             avgHoursPerStudyDay={stats.avgHoursPerStudyDay}
+            onOpenRegistroModal={() => setIsRegisterModalOpen(true)}
           />
         )}
 

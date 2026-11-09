@@ -41,7 +41,7 @@ export default function PrivacidadePage() {
 
           <Link
             href="/termos"
-            className="text-xs font-bold text-[#A25E35] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#C85A17] hover:underline flex items-center gap-1"
           >
             <span>Ver Termos de Uso</span>
             <ExternalLink size={12} />
@@ -52,7 +52,7 @@ export default function PrivacidadePage() {
         <article className="bg-[#FFFFFF] border border-[#E6E2DC] rounded-3xl p-6 sm:p-10 shadow-sm space-y-8">
           {/* Cabeçalho */}
           <header className="border-b border-[#E6E2DC] pb-6 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#A25E35]/10 border border-[#A25E35]/20 rounded-full text-[#A25E35] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#C85A17]/10 border border-[#C85A17]/20 rounded-full text-[#C85A17] text-xs font-bold">
               <ShieldCheck size={14} />
               Transparência & LGPD
             </div>
@@ -78,7 +78,7 @@ export default function PrivacidadePage() {
           {/* 1. QUEM SOMOS */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <UserCheck size={18} className="text-[#A25E35]" />
+              <UserCheck size={18} className="text-[#C85A17]" />
               1. Quem somos e quem é o Controlador
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -89,7 +89,7 @@ export default function PrivacidadePage() {
             </p>
             <div className="bg-[#F6F4F0] border border-[#E6E2DC] rounded-2xl p-3.5 flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <Mail size={16} className="text-[#A25E35]" />
+                <Mail size={16} className="text-[#C85A17]" />
                 <span className="text-xs font-mono font-bold text-[#24211E]">
                   {LEGAL_CONFIG.contactEmail}
                 </span>
@@ -106,7 +106,7 @@ export default function PrivacidadePage() {
           {/* 2. DADOS COLETADOS, FINALIDADE E BASE LEGAL */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Database size={18} className="text-[#A25E35]" />
+              <Database size={18} className="text-[#C85A17]" />
               2. Dados coletados, finalidades e bases legais
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -163,7 +163,7 @@ export default function PrivacidadePage() {
           {/* 3. RANKING PÚBLICO */}
           <section id="ranking" className="space-y-3 scroll-mt-20">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Trophy size={18} className="text-[#A25E35]" />
+              <Trophy size={18} className="text-[#C85A17]" />
               3. Ranking público da comunidade & Página Pública (/ranking)
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -198,7 +198,7 @@ export default function PrivacidadePage() {
           {/* 4. COM QUEM OS DADOS SÃO TRATADOS (OPERADORES) */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Server size={18} className="text-[#A25E35]" />
+              <Server size={18} className="text-[#C85A17]" />
               4. Com quem os dados são tratados (Operadores)
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -231,7 +231,7 @@ export default function PrivacidadePage() {
           {/* 5. COOKIES E ARMAZENAMENTO LOCAL */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Cookie size={18} className="text-[#A25E35]" />
+              <Cookie size={18} className="text-[#C85A17]" />
               5. Cookies e armazenamento local
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -261,7 +261,7 @@ export default function PrivacidadePage() {
           {/* 6. ACESSO DE ADMINISTRADORES */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <KeyRound size={18} className="text-[#A25E35]" />
+              <KeyRound size={18} className="text-[#C85A17]" />
               6. Acesso e auditoria de administradores
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -277,7 +277,7 @@ export default function PrivacidadePage() {
           {/* 7. RETENÇÃO E EXCLUSÃO */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Trash2 size={18} className="text-[#A25E35]" />
+              <Trash2 size={18} className="text-[#C85A17]" />
               7. Retenção e exclusão de dados
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -309,7 +309,7 @@ export default function PrivacidadePage() {
           {/* 8. SEUS DIREITOS (ART. 18 LGPD) */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Scale size={18} className="text-[#A25E35]" />
+              <Scale size={18} className="text-[#C85A17]" />
               8. Seus direitos como titular (Art. 18 da LGPD)
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -348,7 +348,7 @@ export default function PrivacidadePage() {
           {/* 9. MEDIDAS DE SEGURANÇA */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Lock size={18} className="text-[#A25E35]" />
+              <Lock size={18} className="text-[#C85A17]" />
               9. Medidas de segurança e resposta a incidentes
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -372,7 +372,7 @@ export default function PrivacidadePage() {
           {/* 10. MENORES DE IDADE */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Users size={18} className="text-[#A25E35]" />
+              <Users size={18} className="text-[#C85A17]" />
               10. Uso por menores de idade
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -386,7 +386,7 @@ export default function PrivacidadePage() {
           {/* 11. ALTERAÇÕES NESTA POLÍTICA */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Clock size={18} className="text-[#A25E35]" />
+              <Clock size={18} className="text-[#C85A17]" />
               11. Atualizações e histórico de versões
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -409,7 +409,7 @@ export default function PrivacidadePage() {
               Voltar ao Meu Estudo
             </Link>
 
-            <Link href="/termos" className="font-bold text-[#A25E35] hover:underline">
+            <Link href="/termos" className="font-bold text-[#C85A17] hover:underline">
               Ler Termos de Uso →
             </Link>
           </footer>

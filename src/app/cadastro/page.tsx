@@ -235,7 +235,7 @@ function CadastroForm() {
                   type="checkbox"
                   checked={showInRanking}
                   onChange={(e) => setShowInRanking(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#A25E35] shrink-0"
+                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#C85A17] shrink-0"
                 />
                 <div>
                   <span className="font-bold text-stone block flex items-center gap-1.5">
@@ -257,7 +257,7 @@ function CadastroForm() {
                   required
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#A25E35] shrink-0"
+                  className="w-4 h-4 mt-0.5 rounded text-accent cursor-pointer accent-[#C85A17] shrink-0"
                 />
                 <span>
                   Li e aceito os{" "}

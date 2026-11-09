@@ -443,105 +443,124 @@ export function GraficoDistribuicaoHoras({
       </div>
 
       {/* =========================================================================
-          LINHA DE RESUMO EM 3 MINI-MÉTRICAS COM COMPARAÇÃO
+          LINHA DE RESUMO EM 3 MINI-MÉTRICAS (OU ESTADO VAZIO LIMPO)
           ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Métrica 1: Total no Período + Variação */}
-        <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
-            <span className="font-semibold flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-terracotta" />
-              Total no Período
-            </span>
+      {totalPeriodHours > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Métrica 1: Total no Período + Variação */}
+          <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
+              <span className="font-medium flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-terracotta" />
+                Total no período
+              </span>
 
-            {/* Indicador de Variação vs período anterior */}
-            <span
-              className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                diffPercent > 0
-                  ? 'bg-emerald-500/10 text-emerald-800 border border-emerald-500/20'
-                  : diffPercent < 0
-                  ? 'bg-rose-500/10 text-rose-800 border border-rose-500/20'
-                  : 'bg-stone/10 text-coffee-muted'
-              }`}
-              title="Comparado ao período imediatamente anterior"
+              {/* Indicador de Variação vs período anterior */}
+              <span
+                className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
+                  diffPercent > 0
+                    ? 'bg-emerald-500/10 text-emerald-800 border border-emerald-500/20'
+                    : diffPercent < 0
+                    ? 'bg-rose-500/10 text-rose-800 border border-rose-500/20'
+                    : 'bg-stone/10 text-coffee-muted'
+                }`}
+                title="Comparado ao período imediatamente anterior"
+              >
+                {diffPercent > 0 ? (
+                  <TrendingUp size={12} className="text-emerald-700" />
+                ) : diffPercent < 0 ? (
+                  <TrendingDown size={12} className="text-rose-700" />
+                ) : null}
+                {diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`}
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl sm:text-3xl font-bold text-[#1F140E] font-mono tabular-nums">
+                {formatHoursToHuman(totalPeriodHours)}
+              </span>
+              <span className="text-xs text-coffee-muted">
+                ({totalPeriodHours.toFixed(1)}h)
+              </span>
+            </div>
+
+            <span className="text-[11px] text-coffee-muted mt-1 block">
+              vs. {previousPeriodTotal.toFixed(1)}h no anterior
+            </span>
+          </div>
+
+          {/* Métrica 2: Média por Dia Estudado */}
+          <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
+              <span className="font-medium flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-terracotta" />
+                Média por dia ativo
+              </span>
+              <span className="text-[11px] font-mono font-medium text-coffee-muted">
+                {daysWithStudyCount} {range === '12w' ? 'semanas' : 'dias'} ativos
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl sm:text-3xl font-bold text-terracotta font-mono tabular-nums">
+                {avgHoursPerStudiedDay.toFixed(1)}h
+              </span>
+              <span className="text-xs text-coffee-muted">/ dia de foco</span>
+            </div>
+
+            <span className="text-[11px] text-coffee-muted mt-1 block">
+              Meta diária: {referenceTargetHours}h / dia
+            </span>
+          </div>
+
+          {/* Métrica 3: Melhor Dia */}
+          <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
+              <span className="font-medium flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-amber-600" />
+                Melhor desempenho
+              </span>
+              {bestDay && (
+                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-md">
+                  Pico
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl sm:text-2xl font-bold text-[#1F140E] font-mono tabular-nums truncate">
+                {bestDay ? formatHoursToHuman(bestDay.hours) : '--'}
+              </span>
+              {bestDay && (
+                <span className="text-xs font-bold text-terracotta truncate">
+                  {bestDay.dayLabel}
+                </span>
+              )}
+            </div>
+
+            <span className="text-[11px] text-coffee-muted mt-1 block truncate">
+              {bestDay ? bestDay.fullDateLabel : 'Nenhum registro ainda'}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-card p-6 sm:p-8 rounded-2xl border border-surface-border text-center space-y-3 shadow-xs">
+          <p className="text-xs sm:text-sm font-medium text-coffee">
+            {range === '7d'
+              ? 'Sem estudos nos últimos 7 dias. Comece com um Pomodoro de 30 min.'
+              : 'Sem estudos registrados neste período. Comece com um Pomodoro de 30 min.'}
+          </p>
+          {onStartPomodoro && (
+            <button
+              onClick={onStartPomodoro}
+              className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              {diffPercent > 0 ? (
-                <TrendingUp size={12} className="text-emerald-700" />
-              ) : diffPercent < 0 ? (
-                <TrendingDown size={12} className="text-rose-700" />
-              ) : null}
-              {diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`}
-            </span>
-          </div>
-
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#1F140E] font-mono tabular-nums">
-              {formatHoursToHuman(totalPeriodHours)}
-            </span>
-            <span className="text-xs text-coffee-muted">
-              ({totalPeriodHours.toFixed(1)}h)
-            </span>
-          </div>
-
-          <span className="text-[11px] text-coffee-muted mt-1 block">
-            vs. {previousPeriodTotal.toFixed(1)}h no anterior
-          </span>
+              <Clock size={14} />
+              Iniciar Pomodoro de 30 min
+            </button>
+          )}
         </div>
-
-        {/* Métrica 2: Média por Dia Estudado */}
-        <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
-            <span className="font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-terracotta" />
-              Média por Dia Ativo
-            </span>
-            <span className="text-[11px] font-mono font-medium text-coffee-muted">
-              {daysWithStudyCount} {range === '12w' ? 'semanas' : 'dias'} ativos
-            </span>
-          </div>
-
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-terracotta font-mono tabular-nums">
-              {avgHoursPerStudiedDay.toFixed(1)}h
-            </span>
-            <span className="text-xs text-coffee-muted">/ dia de foco</span>
-          </div>
-
-          <span className="text-[11px] text-coffee-muted mt-1 block">
-            Meta diária: {referenceTargetHours}h / dia
-          </span>
-        </div>
-
-        {/* Métrica 3: Melhor Dia */}
-        <div className="bg-canvas/70 p-3.5 sm:p-4 rounded-2xl border border-surface-border flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-coffee-muted mb-1">
-            <span className="font-semibold flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-amber-600" />
-              Melhor Desempenho
-            </span>
-            {bestDay && (
-              <span className="text-[10px] uppercase font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-full">
-                Pico
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl sm:text-2xl font-extrabold text-[#1F140E] font-mono tabular-nums truncate">
-              {bestDay ? formatHoursToHuman(bestDay.hours) : '--'}
-            </span>
-            {bestDay && (
-              <span className="text-xs font-bold text-terracotta truncate">
-                {bestDay.dayLabel}
-              </span>
-            )}
-          </div>
-
-          <span className="text-[11px] text-coffee-muted mt-1 block truncate">
-            {bestDay ? bestDay.fullDateLabel : 'Nenhum registro ainda'}
-          </span>
-        </div>
-      </div>
+      )}
 
       {/* =========================================================================
           GRÁFICO SVG RESPONSIVO (SEM TUBO CINZA, BARRAS LARGAS, LINHA DE META)
@@ -844,26 +863,7 @@ export function GraficoDistribuicaoHoras({
           </div>
         )}
 
-        {/* Estado Vazio Amigável */}
-        {totalPeriodHours === 0 && (
-          <div className="mt-4 p-5 bg-card/80 border border-surface-border rounded-2xl text-center space-y-2">
-            <p className="text-xs sm:text-sm font-bold text-coffee">
-              Nenhum registro de estudo encontrado neste período.
-            </p>
-            <p className="text-xs text-coffee-muted max-w-md mx-auto">
-              A jornada rumo aos 180 dias é feita de blocos diários de foco. Que tal registrar seus estudos de hoje ou iniciar um Pomodoro?
-            </p>
-            {onStartPomodoro && (
-              <button
-                onClick={onStartPomodoro}
-                className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer mt-1"
-              >
-                <Clock size={14} />
-                Iniciar Pomodoro de 30 min
-              </button>
-            )}
-          </div>
-        )}
+
       </div>
 
       {/* Legenda Explicativa Tátil */}

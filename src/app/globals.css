@@ -7,8 +7,8 @@
   --foreground: #24211E; /* Grafite café suave para leitura sem cansar a vista */
   --surface-card: #FFFFFF;
   --surface-border: #E6E2DC;
-  --brand-accent: #A25E35; /* Terracota aveludado mate */
-  --brand-accent-dark: #7A4220;
+  --brand-accent: #C85A17; /* Terracota aveludado mate */
+  --brand-accent-dark: #8E3608;
 }
 
 /* ==========================================================================
@@ -65,8 +65,8 @@ body {
 /* 2. BOTÃO PRIMÁRIO TÁTIL */
 .btn-tactile {
   transform: translateY(0);
-  box-shadow: 0 3px 0 #7A4220;
-  background-color: #A25E35;
+  box-shadow: 0 3px 0 #8E3608;
+  background-color: #C85A17;
   color: #FAF8F5;
   transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -75,14 +75,14 @@ body {
 
 .btn-tactile:active {
   transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 #7A4220 !important;
+  box-shadow: 0 1px 0 #8E3608 !important;
   transition-duration: 90ms !important;
 }
 
 .btn-tactile:disabled {
   opacity: 0.5;
   transform: translateY(0) !important;
-  box-shadow: 0 1px 0 #7A4220 !important;
+  box-shadow: 0 1px 0 #8E3608 !important;
   cursor: not-allowed;
 }
 
@@ -136,20 +136,20 @@ body {
 @media (hover: hover) {
   .btn-tactile:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 5px 0 #7A4220;
-    background-color: #93532C;
+    box-shadow: 0 5px 0 #8E3608;
+    background-color: #B34E12;
   }
 
   .btn-secondary-tactile:hover:not(:disabled) {
     transform: translateY(-1.5px);
     box-shadow: 0 4px 0 #D6D0C7;
-    border-color: #A25E35;
+    border-color: #C85A17;
   }
 
   .interactive-card:hover {
     transform: translateY(-1.5px);
     box-shadow: 0 6px 16px -4px rgba(36, 33, 30, 0.05);
-    border-color: rgba(162, 94, 53, 0.25);
+    border-color: rgba(200, 90, 23, 0.25);
   }
 
   .interactive-item:hover {
@@ -219,12 +219,11 @@ html.modo-foco-open,
 html.modo-foco-open body {
   overflow: hidden !important;
   height: 100% !important;
+  height: 100dvh !important;
   width: 100% !important;
   touch-action: none !important;
 }
 
-html.modo-foco-open header,
-html.modo-foco-open nav,
 html.modo-foco-open [data-navbar-top],
 html.modo-foco-open [data-navbar-bottom] {
   display: none !important;

@@ -94,6 +94,9 @@ export function TrilhaEstudos({
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const [openMenuTaskId, setOpenMenuTaskId] = useState<string | null>(null);
+  const [swipedTaskId, setSwipedTaskId] = useState<string | null>(null);
+  const touchStartRef = React.useRef<{ id: string; x: number; y: number } | null>(null);
   const actionsMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -101,12 +104,15 @@ export function TrilhaEstudos({
       if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
         setIsActionsMenuOpen(false);
       }
+      // Fecha menu de linha de tarefa se clicar fora
+      const target = event.target as HTMLElement;
+      if (!target.closest('[data-task-menu]')) {
+        setOpenMenuTaskId(null);
+      }
     }
-    if (isActionsMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isActionsMenuOpen]);
+  }, []);
 
   // Modais de Edição / Criação
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -481,7 +487,7 @@ export function TrilhaEstudos({
                     isSelected ? 'btn-tactile shadow-xs' : 'btn-secondary-tactile'
                   }`}
                 >
-                  <span>{mod.title.split(':')[0] || `Mês ${mod.month}`}</span>
+                  <span>Mês {mod.month}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                       isSelected ? 'bg-white/20 text-white' : 'bg-canvas text-coffee-muted'
@@ -678,12 +684,13 @@ export function TrilhaEstudos({
           </div>
         </div>
 
-        {/* CAMPO DE BUSCA (EXPANSÍVEL OU AUTOMÁTICO SE HOUVER 5+ AULAS) */}
-        {(isSearchOpen || searchQuery || totalCount >= 5) && (
+        {/* CAMPO DE BUSCA (RECOLHIDO POR PADRÃO: CLIQUE NA LUPA PARA EXPANDIR) */}
+        {(isSearchOpen || Boolean(searchQuery)) && (
           <div className="relative pt-1 animate-in fade-in">
             <Search className="w-4 h-4 text-coffee-faint absolute left-3 top-3.5 pointer-events-none" />
             <input
               type="text"
+              autoFocus={isSearchOpen}
               placeholder="Buscar aula ou tópico..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -791,44 +798,81 @@ export function TrilhaEstudos({
       </div>
 
       {/* =========================================================================
-          LISTA DE AULAS LIMPA E COMPACTA (ACCORDION EXPANSÍVEL)
+          LISTA DE AULAS COMPACTA COM DIVISORES FINOS (ESTILO CLOVIN TÁTIL)
           ========================================================================= */}
-      <div className="space-y-2">
-        {filteredTasks.length === 0 ? (
-          <div className="bg-card rounded-2xl p-6 text-center border border-surface-border text-coffee-muted text-xs">
-            Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
-          </div>
-        ) : (
-          filteredTasks.map((task) => {
+      {filteredTasks.length === 0 ? (
+        <div className="bg-card rounded-2xl p-6 text-center border border-surface-border text-coffee-muted text-xs">
+          Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
+        </div>
+      ) : (
+        <div className="bg-card rounded-2xl border border-surface-border divide-y divide-surface-border/50 overflow-hidden shadow-2xs">
+          {filteredTasks.map((task) => {
             const isExpanded = expandedTaskId === task.id;
             const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
             const subtasks = task.subtasks || [];
             const completedSubCount = subtasks.filter((s) => s.completed).length;
             const isSelected = selectedTaskIds.includes(task.id);
+            const isMenuOpen = openMenuTaskId === task.id;
+            const isSwiped = swipedTaskId === task.id;
 
             return (
               <div
                 key={task.id}
-                onClick={() => {
-                  if (isSelectionMode) toggleSelectTask(task.id);
+                className="relative overflow-hidden group transition-colors hover:bg-canvas/30"
+                onTouchStart={(e) => {
+                  touchStartRef.current = {
+                    id: task.id,
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
                 }}
-                className={`bg-card rounded-2xl border transition-all ${
-                  isSelected
-                    ? 'border-terracotta bg-terracotta/5 shadow-tactile-sm'
-                    : 'border-surface-border shadow-2xs hover:border-surface-border/80'
-                }`}
+                onTouchEnd={(e) => {
+                  if (!touchStartRef.current || touchStartRef.current.id !== task.id) return;
+                  const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+                  const deltaY = Math.abs(e.changedTouches[0].clientY - touchStartRef.current.y);
+                  if (deltaX < -50 && deltaY < 35) {
+                    setSwipedTaskId(task.id);
+                  } else if (deltaX > 40) {
+                    setSwipedTaskId(null);
+                  }
+                  touchStartRef.current = null;
+                }}
               >
-                {/* Linha Principal Compacta */}
-                <div className="p-3 sm:p-4 flex items-center justify-between gap-3">
+                {/* Ação deslizar para excluir (mobile) */}
+                {isSwiped && (
+                  <div className="absolute inset-y-0 right-0 z-10 flex items-center bg-red-600 text-white animate-in slide-in-from-right duration-200">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSwipedTaskId(null);
+                        onDeleteTask(task.id);
+                      }}
+                      className="px-4 h-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Excluir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSwipedTaskId(null)}
+                      className="px-2.5 h-full bg-red-700 text-white/80 text-xs font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
+                {/* Linha Principal Compacta com Divisores Finos */}
+                <div className="p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
                   {/* Status & Título */}
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     {isSelectionMode ? (
                       <div
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleSelectTask(task.id);
                         }}
-                        className="flex-shrink-0 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -ml-2"
+                        className="flex-shrink-0 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1"
                       >
                         <div
                           className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all ${
@@ -842,14 +886,16 @@ export function TrilhaEstudos({
                       </div>
                     ) : (
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           const nextSt = handleNextStatus(task.status);
                           if (nextSt === 'completed') triggerHaptic(10);
                           onToggleStatus(task.id, nextSt);
                         }}
-                        className="flex-shrink-0 transition-transform active:scale-90 min-h-[44px] min-w-[44px] flex items-center justify-center -ml-2 cursor-pointer"
-                        title="Mudar status"
+                        className="flex-shrink-0 transition-transform active:scale-90 min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1 cursor-pointer"
+                        title="Alternar status (pendente / ativo / concluído)"
+                        aria-label="Alternar status"
                       >
                         {task.status === 'completed' && (
                           <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100" />
@@ -863,86 +909,99 @@ export function TrilhaEstudos({
                       </button>
                     )}
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-lg border shadow-2xs ${catInfo.color}`}>
-                          {catInfo.label}
-                        </span>
-                        {task.estimatedHours && (
-                          <span className="text-xs font-mono font-semibold text-coffee-muted">
-                            {task.spentHours || 0}h / {task.estimatedHours}h
-                          </span>
-                        )}
-                        {subtasks.length > 0 && (
-                          <span className="text-xs font-mono font-bold bg-canvas text-coffee px-2 py-0.5 rounded-lg border border-surface-border">
-                            {completedSubCount}/{subtasks.length}
-                          </span>
-                        )}
-                      </div>
-
+                    {/* Título & Detalhes Discretos em Texto Simples */}
+                    <div
+                      className="min-w-0 flex-1 cursor-pointer"
+                      onClick={() => {
+                        if (isSelectionMode) {
+                          toggleSelectTask(task.id);
+                        } else {
+                          setExpandedTaskId(isExpanded ? null : task.id);
+                        }
+                      }}
+                    >
                       <h3
-                        onClick={(e) => {
-                          if (isSelectionMode) {
-                            e.stopPropagation();
-                            toggleSelectTask(task.id);
-                          } else {
-                            setExpandedTaskId(isExpanded ? null : task.id);
-                          }
-                        }}
-                        className={`text-xs sm:text-sm font-bold text-coffee truncate cursor-pointer mt-0.5 ${
-                          task.status === 'completed' ? 'line-through opacity-70' : ''
+                        className={`text-xs sm:text-sm font-semibold text-coffee truncate ${
+                          task.status === 'completed' ? 'line-through opacity-65' : ''
                         }`}
                       >
                         {task.title}
                       </h3>
+
+                      <div className="flex items-center gap-2 text-[11px] text-coffee-muted font-normal mt-0.5 flex-wrap">
+                        <span>{catInfo.label}</span>
+                        {task.estimatedHours && (
+                          <>
+                            <span className="text-coffee-faint/60">·</span>
+                            <span className="font-mono">
+                              {task.spentHours || 0}h / {task.estimatedHours}h
+                            </span>
+                          </>
+                        )}
+                        {subtasks.length > 0 && (
+                          <>
+                            <span className="text-coffee-faint/60">·</span>
+                            <span className="font-mono">
+                              {completedSubCount}/{subtasks.length} tópicos
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Ações Rápidas */}
+                  {/* Ações da Linha: apenas Menu "⋯" e Expandir visíveis */}
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1.5 flex-shrink-0"
+                    className="flex items-center gap-1 flex-shrink-0"
                   >
-                    {!isSelectionMode && (
-                      <span
-                        onClick={() => {
-                          const nextSt = handleNextStatus(task.status);
-                          if (nextSt === 'completed') triggerHaptic(10);
-                          onToggleStatus(task.id, nextSt);
-                        }}
-                        className={`hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold cursor-pointer transition-all ${
-                          task.status === 'completed'
-                            ? 'bg-emerald-700 text-white shadow-xs'
-                            : task.status === 'in_progress'
-                            ? 'bg-amber-600 text-white shadow-xs border border-amber-700'
-                            : 'bg-stone-200 text-stone-900 border border-stone-300 font-bold'
-                        }`}
-                        title="Alternar status da aula"
+                    {/* Menu "⋯" com Editar e Excluir */}
+                    <div className="relative" data-task-menu>
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuTaskId(isMenuOpen ? null : task.id)}
+                        className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
+                        title="Opções da aula"
+                        aria-label="Opções da aula"
                       >
-                        {task.status === 'completed' ? '✓ Feito' : task.status === 'in_progress' ? '⏳ Ativo' : '○ Pend'}
-                      </span>
-                    )}
+                        <MoreHorizontal className="w-4 h-4" />
+                      </button>
 
-                    <button
-                      onClick={() => setEditingTask({ ...task })}
-                      className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
-                      title="Editar"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
+                      {isMenuOpen && (
+                        <div className="absolute right-0 mt-1 w-32 bg-card border border-surface-border rounded-xl shadow-tactile p-1 z-30 animate-in fade-in slide-in-from-top-1 space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuTaskId(null);
+                              setEditingTask({ ...task });
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-coffee hover:bg-canvas text-left cursor-pointer transition-colors"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-coffee-muted" />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuTaskId(null);
+                              onDeleteTask(task.id);
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-red-700 hover:bg-red-50 text-left cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Excluir</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
+                    {/* Botão Expandir Accordion */}
                     <button
-                      onClick={() => onDeleteTask(task.id)}
-                      className="btn-secondary-tactile p-2 rounded-lg text-red-600 hover:text-red-800 border-red-200 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
-                      title="Excluir"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
+                      type="button"
                       onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                      className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
-                      title="Ver detalhes"
+                      className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
+                      title={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}
+                      aria-label={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}
                     >
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
@@ -1015,9 +1074,9 @@ export function TrilhaEstudos({
                 )}
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
       {/* =========================================================================
           MODAL ADICIONAR NOVO MÓDULO / MÊS

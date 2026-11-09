@@ -11,7 +11,6 @@ import {
   Calendar,
   Save,
   CheckCircle2,
-  HardDrive,
   Trash2,
   User,
   Globe,
@@ -20,7 +19,9 @@ import {
   BookOpen,
   Cloud,
   Database,
+  RefreshCw,
 } from 'lucide-react';
+import { syncQueue, SyncStatus } from '@/lib/sync-queue';
 
 interface ConfiguracoesProps {
   appState: AppState;
@@ -58,6 +59,17 @@ export function Configuracoes({
   const [showInRanking, setShowInRanking] = useState(user?.showInRanking ?? false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileAlert, setProfileAlert] = useState(false);
+
+  // Estado de Sincronização Real com o Servidor
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    return syncQueue.subscribe((status, count) => {
+      setSyncStatus(status);
+      setPendingCount(count);
+    });
+  }, []);
 
   // Modal Restaurar Trilha Padrão
   const [isResetCurriculumModalOpen, setIsResetCurriculumModalOpen] = useState(false);
@@ -258,12 +270,12 @@ export function Configuracoes({
 
   return (
     <div className="space-y-6">
-      {/* Alerta de Backup */}
+      {/* Banner de Sincronização com o Estado Real (some quando está tudo certo) */}
       {isBackupWarning ? (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-amber-900 shadow-sm">
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 text-amber-900 shadow-xs">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
-            <p className="text-xs sm:text-sm font-medium">
+            <p className="text-xs font-medium">
               Faz mais de 7 dias desde o seu último backup local. Baixe uma cópia JSON para manter seus dados seguros.
             </p>
           </div>
@@ -272,33 +284,49 @@ export function Configuracoes({
             className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Backup Agora
+            Backup agora
           </button>
         </div>
-      ) : (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-2.5 text-emerald-900 shadow-xs">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-          <p className="text-xs sm:text-sm font-medium">
-            Seus dados estão sincronizados com sua conta online e seguros na nuvem!
-          </p>
+      ) : syncStatus === 'saving' ? (
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3 flex items-center gap-2.5 text-amber-900 text-xs shadow-xs">
+          <div className="w-3.5 h-3.5 border-2 border-amber-700 border-t-transparent rounded-full animate-spin shrink-0" />
+          <span className="font-medium">Salvando alterações na nuvem...</span>
         </div>
-      )}
+      ) : syncStatus === 'error' ? (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-3 text-red-900 text-xs shadow-xs">
+          <div className="flex items-center gap-2">
+            <RefreshCw className="w-3.5 h-3.5 text-red-600 shrink-0" />
+            <span className="font-medium">
+              {pendingCount > 0
+                ? `${pendingCount} alterações pendentes para sincronizar (sem conexão)`
+                : 'Sem conexão no momento'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => syncQueue.processQueue()}
+            className="btn-secondary-tactile px-3 py-1 rounded-lg text-xs font-bold text-red-700 border-red-300 hover:bg-red-100 cursor-pointer"
+          >
+            Sincronizar agora
+          </button>
+        </div>
+      ) : null}
 
       {/* =========================================================================
-          PERFIL DO USUÁRIO & FUSO HORÁRIO
+          SEÇÃO 1: CONTA
           ========================================================================= */}
       {user && (
-        <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
             <div className="flex items-center gap-2">
-              <User className="w-5 h-5 text-terracotta" />
-              <h2 className="text-base sm:text-lg font-bold text-coffee">
-                Minha Conta & Fuso Horário
+              <User className="w-4 h-4 text-terracotta" />
+              <h2 className="text-base font-bold text-coffee">
+                Conta
               </h2>
             </div>
             {profileAlert && (
               <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Perfil salvo!
+                <CheckCircle2 className="w-3.5 h-3.5" /> Salvo!
               </span>
             )}
           </div>
@@ -306,38 +334,38 @@ export function Configuracoes({
           <form onSubmit={handleSaveProfile} className="space-y-4 text-xs sm:text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block font-bold text-coffee">Apelido Público:</label>
+                <label className="block font-semibold text-coffee">Apelido:</label>
                 <input
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee text-xs sm:text-sm"
                   placeholder="Seu nome ou apelido"
                 />
-                <span className="text-[11px] text-coffee-muted">
-                  Visível no ranking da comunidade.
+                <span className="text-[11px] text-coffee-muted block">
+                  {showInRanking ? 'Visível no ranking' : 'Só você vê este apelido'}
                 </span>
               </div>
 
               <div className="space-y-1">
-                <label className="block font-bold text-coffee">E-mail Cadastrado:</label>
+                <label className="block font-semibold text-coffee">E-mail cadastrado:</label>
                 <input
                   type="text"
                   disabled
                   value={user.email}
-                  className="w-full px-3 py-2 bg-canvas/50 rounded-xl border border-surface-border text-coffee-muted opacity-80 cursor-not-allowed"
+                  className="w-full px-3 py-2 bg-canvas/50 rounded-xl border border-surface-border text-coffee-muted opacity-80 cursor-not-allowed text-xs sm:text-sm"
                 />
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <label className="block font-bold text-coffee flex items-center gap-1.5">
+                <label className="block font-semibold text-coffee flex items-center gap-1.5">
                   <Globe size={14} className="text-terracotta" />
-                  Fuso Horário (calcula &quot;hoje&quot; e &quot;semana&quot;):
+                  Fuso horário:
                 </label>
                 <select
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee"
+                  className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border text-coffee text-xs sm:text-sm"
                 >
                   <option value="America/Sao_Paulo">América / São Paulo (Brasília GMT-3)</option>
                   <option value="America/Manaus">América / Manaus (GMT-4)</option>
@@ -351,37 +379,16 @@ export function Configuracoes({
                   <option value="Europe/Lisbon">Europa / Lisboa (GMT+0 / GMT+1)</option>
                 </select>
               </div>
-
-              {/* Toggle de Participação no Ranking Público */}
-              <div className="space-y-2 sm:col-span-2 pt-3 border-t border-surface-border/60">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <label className="font-bold text-coffee flex items-center gap-1.5 cursor-pointer text-xs sm:text-sm">
-                      <Trophy size={14} className="text-amber-600" />
-                      Participar do Ranking Público da Comunidade
-                    </label>
-                    <p className="text-[11px] text-coffee-muted leading-relaxed">
-                      Ao ativar, seu <strong>apelido público ({displayName || user.displayName || 'você'})</strong>, horas acumuladas na semana e sequência de dias aparecem na aba <em>Progresso</em> para outros colegas da turma Clovin DEV. Suas anotações, diário e matérias específicas continuam 100% privadas. Você pode desativar e sair do ranking a qualquer momento.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={showInRanking}
-                    onChange={(e) => setShowInRanking(e.target.checked)}
-                    className="w-5 h-5 mt-1 rounded text-terracotta cursor-pointer accent-[#A25E35] shrink-0"
-                  />
-                </div>
-              </div>
             </div>
 
             <div className="flex justify-end pt-1">
               <button
                 type="submit"
                 disabled={profileSaving}
-                className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
-                {profileSaving ? 'Salvando...' : 'Atualizar Perfil'}
+                {profileSaving ? 'Salvando...' : 'Salvar conta'}
               </button>
             </div>
           </form>
@@ -389,154 +396,199 @@ export function Configuracoes({
       )}
 
       {/* =========================================================================
-          EXPORTAÇÃO & IMPORTAÇÃO DE DADOS (JSON)
+          SEÇÃO 2: RANKING
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
-        <div className="flex items-center gap-2">
-          <HardDrive className="w-5 h-5 text-terracotta" />
-          <h2 className="text-base sm:text-lg font-bold text-coffee">
-            Backup & Exportação Completa de Dados
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4">
+        <div className="flex items-center gap-2 border-b border-surface-border/60 pb-3">
+          <Trophy className="w-4 h-4 text-amber-600" />
+          <h2 className="text-base font-bold text-coffee">
+            Ranking
           </h2>
         </div>
 
-        <p className="text-xs text-coffee-muted">
-          Você tem total controle e soberania sobre seus dados (em conformidade com a LGPD). Baixe uma cópia integral do seu histórico ou restaure um backup anterior:
-        </p>
-
-        {isBackupWarning && (
-          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-900 text-xs flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold block">Lembrete semanal de segurança:</span>
-              <span className="text-amber-800 text-[11px]">
-                Faz mais de 7 dias desde o seu último backup (ou ele ainda não foi realizado). Baixe uma cópia JSON agora para manter seus estudos sempre protegidos.
-              </span>
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <label
+              htmlFor="ranking-optin-toggle"
+              className="font-semibold text-coffee text-xs sm:text-sm cursor-pointer block"
+            >
+              Aparecer no ranking da comunidade
+            </label>
+            <p className="text-xs text-coffee-muted leading-relaxed">
+              Ao ativar, seu <strong>apelido ({displayName || user?.displayName || 'você'})</strong> e suas horas semanais de estudo aparecem na lista da turma Clovin DEV. Suas anotações, diário e matérias continuam 100% privadas. Você pode desativar e sair a qualquer momento.
+            </p>
           </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <a
-            href="/api/user/export-data"
-            onClick={() => onExportBackup()}
-            className="btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer inline-flex shadow-xs"
-            download
-          >
-            <Download className="w-4 h-4" />
-            Backup Agora (Exportar JSON)
-          </a>
-
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            Importar Arquivo JSON
-          </button>
-
           <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            onChange={handleFileChange}
-            className="hidden"
+            id="ranking-optin-toggle"
+            type="checkbox"
+            checked={showInRanking}
+            onChange={async (e) => {
+              const val = e.target.checked;
+              setShowInRanking(val);
+              if (onUpdateUser) {
+                await onUpdateUser({ showInRanking: val });
+              }
+            }}
+            className="w-5 h-5 mt-1 rounded text-terracotta cursor-pointer accent-[#C85A17] shrink-0"
           />
         </div>
       </div>
 
       {/* =========================================================================
-          PONTOS DE RESTAURAÇÃO / BACKUP AUTOMÁTICO NA NUVEM (ÚLTIMOS 7)
+          SEÇÃO 3: BACKUP
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-terracotta" />
-            <h2 className="text-base sm:text-lg font-bold text-coffee">
-              Snapshots de Backup na Nuvem (Servidor Postgres)
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={handleCreateCloudBackup}
-            disabled={creatingBackup}
-            className="btn-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <Database className="w-3.5 h-3.5" />
-            {creatingBackup ? 'Criando Snapshot...' : 'Criar Ponto de Backup Agora'}
-          </button>
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5">
+        <div className="flex items-center gap-2 border-b border-surface-border/60 pb-3">
+          <Cloud className="w-4 h-4 text-terracotta" />
+          <h2 className="text-base font-bold text-coffee">
+            Backup
+          </h2>
         </div>
 
-        <p className="text-xs text-coffee-muted">
-          O sistema mantém automaticamente até 7 snapshots históricos do seu progresso na nuvem. Você pode restaurar qualquer ponto anterior sem perder dados adicionados recentemente (modo aditivo):
-        </p>
+        {/* Backups na nuvem (Snapshots) */}
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-coffee">
+                Backups na nuvem
+              </h3>
+              <p className="text-xs text-coffee-muted">
+                Pontos de restauração automáticos e manuais mantidos com segurança.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCreateCloudBackup}
+              disabled={creatingBackup}
+              className="btn-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 self-start sm:self-center"
+            >
+              <Database className="w-3.5 h-3.5" />
+              {creatingBackup ? 'Criando snapshot...' : 'Criar ponto de backup'}
+            </button>
+          </div>
 
-        {backupSuccessMsg && (
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{backupSuccessMsg}</span>
-          </div>
-        )}
+          {backupSuccessMsg && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{backupSuccessMsg}</span>
+            </div>
+          )}
 
-        {loadingBackups ? (
-          <div className="py-6 flex items-center justify-center gap-2 text-xs text-coffee-muted">
-            <div className="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" />
-            <span>Carregando snapshots da nuvem...</span>
-          </div>
-        ) : cloudBackups.length === 0 ? (
-          <div className="py-4 px-3 bg-canvas rounded-xl border border-surface-border text-center text-xs text-coffee-muted">
-            Nenhum snapshot de backup criado ainda. Clique no botão acima para criar seu primeiro ponto de restauração.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {cloudBackups.map((b) => (
-              <div
-                key={b.id}
-                className="flex items-center justify-between p-3 bg-canvas rounded-xl border border-surface-border hover:border-terracotta/30 transition-all text-xs"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-coffee">
-                      {new Date(b.createdAt).toLocaleDateString('pt-BR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-terracotta/10 text-terracotta border border-terracotta/20">
-                      {b.reason}
-                    </span>
+          {loadingBackups ? (
+            <div className="py-4 flex items-center justify-center gap-2 text-xs text-coffee-muted">
+              <div className="w-3.5 h-3.5 border-2 border-terracotta border-t-transparent rounded-full animate-spin" />
+              <span>Carregando backups...</span>
+            </div>
+          ) : cloudBackups.length === 0 ? (
+            <div className="py-3 px-3 bg-canvas rounded-xl border border-surface-border text-center text-xs text-coffee-muted">
+              Nenhum backup na nuvem ainda.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {cloudBackups.map((b) => {
+                const reasonLabel =
+                  b.reason === 'BEFORE_RESTORE' || b.reason.includes('RESTORATION')
+                    ? 'Antes de restaurar módulos'
+                    : b.reason === 'MANUAL'
+                    ? 'Backup manual'
+                    : b.reason === 'DAILY_AUTO'
+                    ? 'Automático diário'
+                    : b.reason.replace(/_/g, ' ');
+
+                const mCount = b.summary?.monthsCount ?? 0;
+                const tCount = b.summary?.tasksCount ?? 0;
+                const rCount = b.summary?.recordsCount ?? 0;
+                const summaryText = `${mCount} ${mCount === 1 ? 'módulo' : 'módulos'} · ${tCount} ${tCount === 1 ? 'aula' : 'aulas'} · ${rCount} ${rCount === 1 ? 'registro' : 'registros'}`;
+
+                return (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between p-3 bg-canvas rounded-xl border border-surface-border text-xs gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-coffee">
+                          {new Date(b.createdAt).toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-terracotta/10 text-terracotta border border-terracotta/20">
+                          {reasonLabel}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-coffee-muted mt-0.5">
+                        {summaryText}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRestoreCloudBackup(b.id)}
+                      disabled={restoringBackupId === b.id}
+                      className="btn-secondary-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-coffee hover:text-terracotta flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      <RotateCcw className="w-3 h-3 text-terracotta" />
+                      {restoringBackupId === b.id ? 'Restaurando...' : 'Restaurar'}
+                    </button>
                   </div>
-                  <p className="text-[11px] text-coffee-muted mt-0.5">
-                    {b.summary.tasksCount} aulas · {b.summary.recordsCount} registros · {b.summary.monthsCount} módulos
-                  </p>
-                </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleRestoreCloudBackup(b.id)}
-                  disabled={restoringBackupId === b.id}
-                  className="btn-secondary-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-coffee hover:text-terracotta flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                >
-                  <RotateCcw className="w-3 h-3 text-terracotta" />
-                  {restoringBackupId === b.id ? 'Restaurando...' : 'Restaurar'}
-                </button>
-              </div>
-            ))}
+        {/* Cópia Local (Arquivo JSON) */}
+        <div className="pt-4 border-t border-surface-border/60 space-y-2">
+          <h3 className="text-sm font-semibold text-coffee">
+            Arquivo local (JSON)
+          </h3>
+          <p className="text-xs text-coffee-muted">
+            Baixe uma cópia completa dos seus dados para guardar no seu computador ou restaurar quando quiser.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <a
+              href="/api/user/export-data"
+              onClick={() => onExportBackup()}
+              className="btn-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer inline-flex shadow-xs"
+              download
+            >
+              <Download className="w-3.5 h-3.5" />
+              Baixar JSON
+            </a>
+
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="btn-secondary-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Importar JSON
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              onChange={handleFileChange}
+              className="hidden"
+            />
           </div>
-        )}
+        </div>
       </div>
 
       {/* =========================================================================
-          AJUSTE DE PARÂMETROS DA JORNADA
+          SEÇÃO 4: DADOS E PRIVACIDADE
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5">
+        <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
           <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-terracotta" />
-            <h2 className="text-base sm:text-lg font-bold text-coffee">
-              Parâmetros da Jornada dos 180 Dias
+            <Calendar className="w-4 h-4 text-terracotta" />
+            <h2 className="text-base font-bold text-coffee">
+              Dados e privacidade
             </h2>
           </div>
           {saveAlert && (
@@ -546,11 +598,12 @@ export function Configuracoes({
           )}
         </div>
 
+        {/* Parâmetros dos 180 dias */}
         <form onSubmit={handleSaveSettings} className="space-y-4 text-xs sm:text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block font-bold text-coffee">
-                Dias já estudados antes do app:
+              <label className="block font-semibold text-coffee">
+                Dias estudados antes do app:
               </label>
               <input
                 type="number"
@@ -558,16 +611,16 @@ export function Configuracoes({
                 max={365}
                 value={seedDays}
                 onChange={(e) => setSeedDays(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
+                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee text-xs sm:text-sm"
               />
-              <span className="text-[11px] text-coffee-muted">
-                Dias de estudo cumpridos antes de usar a plataforma. Soma ao placar geral (ex: 26 base + dias registrados no app).
+              <span className="text-[11px] text-coffee-muted block">
+                Soma ao placar geral (ex: 26 base + registros do app).
               </span>
             </div>
 
             <div className="space-y-1">
-              <label className="block font-bold text-coffee">
-                Meta Total de Dias da Jornada:
+              <label className="block font-semibold text-coffee">
+                Meta total de dias:
               </label>
               <input
                 type="number"
@@ -575,16 +628,16 @@ export function Configuracoes({
                 max={365}
                 value={targetDays}
                 onChange={(e) => setTargetDays(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
+                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee text-xs sm:text-sm"
               />
-              <span className="text-[11px] text-coffee-muted">
-                Meta do plano mestre: 180 dias de estudo efetivo.
+              <span className="text-[11px] text-coffee-muted block">
+                Meta do plano: 180 dias de estudo real.
               </span>
             </div>
 
             <div className="space-y-1">
-              <label className="block font-bold text-coffee">
-                Meta em Dia de Trabalho (horas/dia):
+              <label className="block font-semibold text-coffee">
+                Meta em dia de trabalho (h):
               </label>
               <input
                 type="number"
@@ -593,13 +646,13 @@ export function Configuracoes({
                 max={8}
                 value={workHours}
                 onChange={(e) => setWorkHours(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
+                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee text-xs sm:text-sm"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block font-bold text-coffee">
-                Meta em Dia de Folga (horas/dia):
+              <label className="block font-semibold text-coffee">
+                Meta em dia de folga (h):
               </label>
               <input
                 type="number"
@@ -608,66 +661,64 @@ export function Configuracoes({
                 max={12}
                 value={offHours}
                 onChange={(e) => setOffHours(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee"
+                className="w-full px-3 py-2 bg-canvas rounded-xl border border-surface-border font-mono font-bold text-coffee text-xs sm:text-sm"
               />
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end pt-1">
             <button
               type="submit"
-              className="btn-tactile px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              Salvar Parâmetros
+              Salvar metas
             </button>
           </div>
         </form>
+
+        {/* Restaurar trilha padrão */}
+        <div className="pt-4 border-t border-surface-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-coffee">
+              Restaurar trilha padrão
+            </h3>
+            <p className="text-xs text-coffee-muted">
+              Adiciona módulos e aulas recomendados que faltarem, sem apagar o que você já fez.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsResetCurriculumModalOpen(true)}
+            className="btn-secondary-tactile px-3.5 py-2 rounded-xl text-xs font-bold text-coffee hover:text-terracotta flex items-center gap-1.5 cursor-pointer self-start sm:self-center whitespace-nowrap"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-terracotta" />
+            Restaurar trilha
+          </button>
+        </div>
       </div>
 
       {/* =========================================================================
-          ZONA DE PERIGO / EXCLUSÃO
+          SEÇÃO 5: EXCLUIR CONTA (ISOLADA AO FINAL)
           ========================================================================= */}
-      <div className="bg-red-50/50 rounded-2xl p-5 border border-red-200/80 shadow-xs space-y-4">
-        <h3 className="text-xs font-bold text-red-900 uppercase tracking-wider flex items-center gap-1.5">
-          <AlertTriangle size={15} />
-          Zona de Perigo & Privacidade
-        </h3>
-
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs text-red-800 font-semibold mb-1">
-              Restaurar trilha padrão inicial:
-            </p>
-            <p className="text-xs text-red-700/80 mb-2">
-              Restaura a trilha dos 6 meses e aulas recomendadas da comunidade.
-            </p>
-            <button
-              type="button"
-              onClick={() => setIsResetCurriculumModalOpen(true)}
-              className="btn-secondary-tactile px-4 py-2.5 rounded-xl text-xs font-bold text-red-800 border-red-300 hover:border-red-500 flex items-center gap-1.5 bg-white cursor-pointer min-h-[44px]"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-terracotta" />
-              Restaurar Trilha Padrão
-            </button>
-          </div>
-
-          <div className="pt-3 border-t border-red-200/60">
-            <p className="text-xs text-red-900 font-bold mb-1">
-              Excluir minha conta e todos os meus dados (LGPD):
-            </p>
-            <p className="text-xs text-red-700/80 mb-3">
-              Apaga permanentemente seu usuário, histórico de estudos, anotações e progresso da trilha. Esta ação não pode ser desfeita.
-            </p>
-            <button
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="btn-tactile px-4 py-2 rounded-xl text-xs font-bold !bg-red-700 !text-white hover:!bg-red-800 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Excluir Minha Conta Definitivamente
-            </button>
-          </div>
+      <div className="bg-red-50/40 rounded-2xl p-4 sm:p-5 border border-red-200/60 shadow-2xs space-y-2.5">
+        <div>
+          <h2 className="text-sm font-bold text-red-900">
+            Excluir conta
+          </h2>
+          <p className="text-xs text-red-800/80 mt-0.5">
+            Apaga permanentemente seu usuário, histórico de estudos, anotações e progresso (LGPD). Esta ação não pode ser desfeita.
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsDeleteModalOpen(true)}
+          className="btn-secondary-tactile px-3.5 py-2 rounded-xl text-xs font-bold text-red-700 border-red-300 hover:bg-red-50 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>Excluir minha conta</span>
+        </button>
       </div>
 
       {/* Modal de Confirmação Tátil de Exclusão */}

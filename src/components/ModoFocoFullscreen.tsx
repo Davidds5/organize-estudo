@@ -22,6 +22,40 @@ import { RelogioFlipLandscape } from './RelogioFlipLandscape';
 
 export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
 
+export function cleanupModoFocoClass() {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.remove('modo-foco-open');
+    document.body.classList.remove('modo-foco-open');
+    document.body.style.overflow = '';
+  }
+}
+
+class ModoFocoErrorBoundary extends React.Component<
+  { children: React.ReactNode; onResetClass: () => void },
+  { hasError: boolean }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: any) {
+    console.error('Erro no Modo Foco Fullscreen:', error);
+    this.props.onResetClass();
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+    return this.props.children;
+  }
+}
+
 interface ModoFocoFullscreenProps {
   isOpen: boolean;
   onClose: () => void;
@@ -164,18 +198,54 @@ export function ModoFocoFullscreen({
     };
   }, [isOpen, isRunning, requestWakeLock, releaseWakeLock]);
 
+  const handleSafeClose = useCallback(() => {
+    cleanupModoFocoClass();
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      try {
+        const exit = document.exitFullscreen || (document as any).webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
+      } catch {
+        // Silêncio
+      }
+    }
+    onClose();
+  }, [onClose]);
+
   // Bloqueio de rolagem da página e ocultação total de cabeçalhos / menus quando em tela cheia
   useEffect(() => {
     if (isOpen) {
+      if (typeof window !== 'undefined') {
+        window.scrollTo(0, 0);
+      }
       const origOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.documentElement.classList.add('modo-foco-open');
-      return () => {
-        document.body.style.overflow = origOverflow;
-        document.documentElement.classList.remove('modo-foco-open');
+      document.body.classList.add('modo-foco-open');
+
+      const handleRouteChangeOrUnload = () => {
+        cleanupModoFocoClass();
       };
+
+      window.addEventListener('popstate', handleRouteChangeOrUnload);
+      window.addEventListener('beforeunload', handleRouteChangeOrUnload);
+
+      return () => {
+        window.removeEventListener('popstate', handleRouteChangeOrUnload);
+        window.removeEventListener('beforeunload', handleRouteChangeOrUnload);
+        document.body.style.overflow = origOverflow;
+        cleanupModoFocoClass();
+      };
+    } else {
+      cleanupModoFocoClass();
     }
   }, [isOpen]);
+
+  // Cleanup adicional na desmontagem do componente
+  useEffect(() => {
+    return () => {
+      cleanupModoFocoClass();
+    };
+  }, []);
 
   // Fullscreen API nativo com fallback suave para overlay
   useEffect(() => {
@@ -255,10 +325,10 @@ export function ModoFocoFullscreen({
 
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        handleSafeClose();
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
-        onClose();
+        handleSafeClose();
       } else if (e.key === ' ') {
         e.preventDefault();
         if (isRunning) onPause();
@@ -309,26 +379,28 @@ export function ModoFocoFullscreen({
   // Retrato continua exatamente como está abaixo
   if (isLandscape) {
     return createPortal(
-      <RelogioFlipLandscape
-        mode={mode}
-        secondsRemaining={secondsRemaining || 0}
-        totalSeconds={totalSeconds}
-        isRunning={isRunning}
-        isPaused={isPaused}
-        cyclesCompleted={cyclesCompleted}
-        focusMin={focusMin}
-        selectedTaskTitle={selectedTaskTitle}
-        prefs={prefs}
-        customWallpaperUrl={customWallpaperUrl}
-        onStart={onStart}
-        onPause={onPause}
-        onReset={onReset}
-        onSkip={onSkip}
-        onFinishFocus={onFinishFocus}
-        onToggleSound={onToggleSound}
-        onToggleTheme={onToggleFlipTheme || (() => {})}
-        onClose={onClose}
-      />,
+      <ModoFocoErrorBoundary onResetClass={cleanupModoFocoClass}>
+        <RelogioFlipLandscape
+          mode={mode}
+          secondsRemaining={secondsRemaining || 0}
+          totalSeconds={totalSeconds}
+          isRunning={isRunning}
+          isPaused={isPaused}
+          cyclesCompleted={cyclesCompleted}
+          focusMin={focusMin}
+          selectedTaskTitle={selectedTaskTitle}
+          prefs={prefs}
+          customWallpaperUrl={customWallpaperUrl}
+          onStart={onStart}
+          onPause={onPause}
+          onReset={onReset}
+          onSkip={onSkip}
+          onFinishFocus={onFinishFocus}
+          onToggleSound={onToggleSound}
+          onToggleTheme={onToggleFlipTheme || (() => {})}
+          onClose={handleSafeClose}
+        />
+      </ModoFocoErrorBoundary>,
       document.body
     );
   }
@@ -366,21 +438,23 @@ export function ModoFocoFullscreen({
   const headY = 180 + circleRadius * Math.sin(progressAngleRad);
 
   return createPortal(
-    <div
-      ref={containerRef}
-      onMouseMove={resetInactivityTimer}
-      onTouchStart={resetInactivityTimer}
-      onClick={() => {
-        if (!controlsVisible) {
-          setControlsVisible(true);
-        }
-      }}
-      data-orientation="portrait"
-      className={`fixed inset-0 top-0 left-0 right-0 bottom-0 z-[99999] min-h-[100dvh] h-[100dvh] w-screen select-none flex flex-col items-center justify-center motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
-        isOled ? 'bg-[#050403] text-white' : 'bg-[#F6F4F0] text-coffee'
-      }`}
-      style={bgInlineStyle}
-    >
+    <ModoFocoErrorBoundary onResetClass={cleanupModoFocoClass}>
+      <div
+        ref={containerRef}
+        data-modo-foco-root="true"
+        onMouseMove={resetInactivityTimer}
+        onTouchStart={resetInactivityTimer}
+        onClick={() => {
+          if (!controlsVisible) {
+            setControlsVisible(true);
+          }
+        }}
+        data-orientation="portrait"
+        className={`fixed inset-0 top-0 left-0 right-0 bottom-0 z-[999999] min-h-[100dvh] h-[100dvh] w-screen w-[100dvw] select-none flex flex-col items-center justify-center motion-reduce:transition-none transition-colors duration-500 overflow-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] ${
+          isOled ? 'bg-[#050403] text-white' : 'bg-[#F6F4F0] text-coffee'
+        }`}
+        style={bgInlineStyle}
+      >
       {/* Camada de Overlay de Fundo */}
       {!isOled && (
         <div
@@ -493,7 +567,7 @@ export function ModoFocoFullscreen({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onClose();
+                handleSafeClose();
               }}
               className={`p-2 rounded-xl text-xs font-bold transition-all min-h-[42px] min-w-[42px] flex items-center justify-center cursor-pointer ${
                 isOled
@@ -858,7 +932,8 @@ export function ModoFocoFullscreen({
           </div>
         </div>
       </footer>
-    </div>,
+    </div>
+    </ModoFocoErrorBoundary>,
     document.body
   );
 }

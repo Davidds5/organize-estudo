@@ -34,7 +34,7 @@ export default function TermosPage() {
 
           <Link
             href="/privacidade"
-            className="text-xs font-bold text-[#A25E35] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#C85A17] hover:underline flex items-center gap-1"
           >
             <span>Ver Política de Privacidade</span>
             <ExternalLink size={12} />
@@ -45,7 +45,7 @@ export default function TermosPage() {
         <article className="bg-[#FFFFFF] border border-[#E6E2DC] rounded-3xl p-6 sm:p-10 shadow-sm space-y-8">
           {/* Cabeçalho */}
           <header className="border-b border-[#E6E2DC] pb-6 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#A25E35]/10 border border-[#A25E35]/20 rounded-full text-[#A25E35] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#C85A17]/10 border border-[#C85A17]/20 rounded-full text-[#C85A17] text-xs font-bold">
               <FileText size={14} />
               Termos de Uso
             </div>
@@ -70,7 +70,7 @@ export default function TermosPage() {
           {/* 1. OBJETIVO DA PLATAFORMA */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <BookOpen size={18} className="text-[#A25E35]" />
+              <BookOpen size={18} className="text-[#C85A17]" />
               1. Finalidade do OrganizeEstudo
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -84,7 +84,7 @@ export default function TermosPage() {
           {/* 2. CONTA, ACESSO E RESPONSABILIDADES */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <UserCheck size={18} className="text-[#A25E35]" />
+              <UserCheck size={18} className="text-[#C85A17]" />
               2. Cadastro, conta e responsabilidades do usuário
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -113,7 +113,7 @@ export default function TermosPage() {
           {/* 3. CONTEÚDO, CONDUTA E RANKING DA COMUNIDADE */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Trophy size={18} className="text-[#A25E35]" />
+              <Trophy size={18} className="text-[#C85A17]" />
               3. Regras de conduta, conteúdo e ranking comunitário
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -144,7 +144,7 @@ export default function TermosPage() {
           {/* 4. PROPRIEDADE INTELECTUAL */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <FileText size={18} className="text-[#A25E35]" />
+              <FileText size={18} className="text-[#C85A17]" />
               4. Propriedade intelectual e titularidade
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -164,7 +164,7 @@ export default function TermosPage() {
           {/* 5. LIMITES DE RESPONSABILIDADE */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <ShieldAlert size={18} className="text-[#A25E35]" />
+              <ShieldAlert size={18} className="text-[#C85A17]" />
               5. Limite de responsabilidade e natureza do serviço
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -196,7 +196,7 @@ export default function TermosPage() {
           {/* 6. SUSPENSÃO E ENCERRAMENTO */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Ban size={18} className="text-[#A25E35]" />
+              <Ban size={18} className="text-[#C85A17]" />
               6. Suspensão e encerramento de contas
             </h2>
             <div className="space-y-2 text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -221,7 +221,7 @@ export default function TermosPage() {
           {/* 7. LEGISLAÇÃO APLICÁVEL E FORO */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <FileText size={18} className="text-[#A25E35]" />
+              <FileText size={18} className="text-[#C85A17]" />
               7. Legislação aplicável e foro
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -235,7 +235,7 @@ export default function TermosPage() {
           {/* 8. CONTATO E SUPORTE */}
           <section className="space-y-3">
             <h2 className="text-base sm:text-lg font-bold text-[#24211E] flex items-center gap-2">
-              <Mail size={18} className="text-[#A25E35]" />
+              <Mail size={18} className="text-[#C85A17]" />
               8. Canal de dúvidas e contato
             </h2>
             <p className="text-xs sm:text-sm text-[#24211E]/80 leading-relaxed">
@@ -265,7 +265,7 @@ export default function TermosPage() {
               Voltar ao Meu Estudo
             </Link>
 
-            <Link href="/privacidade" className="font-bold text-[#A25E35] hover:underline">
+            <Link href="/privacidade" className="font-bold text-[#C85A17] hover:underline">
               Ler Política de Privacidade →
             </Link>
           </footer>

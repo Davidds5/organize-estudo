@@ -88,7 +88,7 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('🔥 CLOVIN DEV • JORNADA 180D', 104, 120);
+    ctx.fillText('CLOVIN DEV • JORNADA 180D', 104, 120);
 
     // Título Principal
     ctx.fillStyle = '#FFFFFF';
@@ -145,7 +145,7 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
 
     const cards = [
       { label: 'FOCO HOJE', value: `${hoursToday.toFixed(1)}h`, icon: '⏱️' },
-      { label: 'SEQUÊNCIA', value: `${streakDays} dias`, icon: '🔥' },
+      { label: 'SEQUÊNCIA', value: `${streakDays} dias`, icon: '⚡' },
       { label: 'PROGRESSO', value: `${progressPercent}%`, icon: '📈' },
     ];
 

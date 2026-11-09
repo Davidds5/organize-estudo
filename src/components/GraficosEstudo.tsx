@@ -22,6 +22,8 @@ interface GraficosEstudoProps {
   leaderboard: LeaderboardUser[];
   workTargetHours?: number;
   offTargetHours?: number;
+  baseDays?: number;
+  totalCompletedDays?: number;
   onStartPomodoro?: () => void;
 }
 
@@ -30,6 +32,8 @@ export function GraficosEstudo({
   leaderboard,
   workTargetHours = 2.0,
   offTargetHours = 4.0,
+  baseDays = 0,
+  totalCompletedDays,
   onStartPomodoro,
 }: GraficosEstudoProps) {
   const [subTab, setSubTab] = useState<'geral' | 'graficos' | 'ranking'>('geral');
@@ -195,108 +199,131 @@ export function GraficosEstudo({
       </div>
 
       {/* =========================================================================
-          SEÇÃO 1: VISÃO GERAL (APENAS 3 MÉTRICAS COMPACTAS EM LINHA + MINI GRÁFICO)
+          SEÇÃO 1: VISÃO GERAL (RITMO RECENTE)
           ========================================================================= */}
       {subTab === 'geral' && (
         <section className="space-y-4 animate-in fade-in">
-          {/* Grid de 3 Colunas Compactas: Valor Grande, Rótulo Pequeno */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {/* Métrica 1: Total de Horas */}
-            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
-              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
-                Total de Horas
-              </span>
-              <span className="text-xl sm:text-2xl font-black font-mono text-coffee tabular-nums mt-0.5 block">
-                {totalHours}h
-              </span>
+          {/* Se não houver estudos nos últimos 7 dias: substitui tudo por frase útil + botão */}
+          {!last7DaysMini.items.some((d) => d.hours > 0) ? (
+            <div className="bg-card rounded-2xl p-6 sm:p-8 border border-surface-border text-center space-y-3 shadow-xs">
+              <p className="text-xs sm:text-sm font-medium text-coffee">
+                Sem estudos nos últimos 7 dias. Comece com um Pomodoro de 30 min.
+              </p>
+              {onStartPomodoro && (
+                <button
+                  type="button"
+                  onClick={onStartPomodoro}
+                  className="btn-tactile px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Iniciar Pomodoro de 30 min</span>
+                </button>
+              )}
             </div>
+          ) : (
+            <>
+              {/* Grid de 3 Colunas: Rótulos em Caixa Mista, Números Pequenos de Apoio */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                  <span className="text-xs text-coffee-muted font-medium block">
+                    Total de horas
+                  </span>
+                  <span className="text-lg sm:text-xl font-bold font-mono text-coffee tabular-nums mt-0.5 block">
+                    {totalHours}h
+                  </span>
+                </div>
 
-            {/* Métrica 2: Esta Semana */}
-            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
-              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
-                Esta Semana
-              </span>
-              <span className="text-xl sm:text-2xl font-black font-mono text-terracotta tabular-nums mt-0.5 block">
-                {hoursThisWeek}h
-              </span>
-            </div>
+                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                  <span className="text-xs text-coffee-muted font-medium block">
+                    Esta semana
+                  </span>
+                  <span className="text-lg sm:text-xl font-bold font-mono text-terracotta tabular-nums mt-0.5 block">
+                    {hoursThisWeek}h
+                  </span>
+                </div>
 
-            {/* Métrica 3: Dias Estudados */}
-            <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
-              <span className="text-[10px] sm:text-xs font-bold text-coffee-muted uppercase tracking-wider block">
-                Dias Estudados
-              </span>
-              <span className="text-xl sm:text-2xl font-black font-mono text-coffee tabular-nums mt-0.5 block">
-                {daysStudiedCount}
-              </span>
-            </div>
-          </div>
-
-          {/* Mini Gráfico dos Últimos 7 Dias com CTA Direto */}
-          <div className="bg-card rounded-3xl p-4 sm:p-6 border border-surface-border shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-coffee flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-terracotta" />
-                  Ritmo dos Últimos 7 Dias
-                </h3>
-                <p className="text-xs text-coffee-muted mt-0.5">
-                  Consistência recente e cumprimento da meta diária de {workTargetHours}h.
-                </p>
+                <div className="bg-card p-3 sm:p-4 rounded-2xl border border-surface-border text-center shadow-xs">
+                  <span className="text-xs text-coffee-muted font-medium block">
+                    Dias estudados
+                  </span>
+                  <span className="text-lg sm:text-xl font-bold font-mono text-coffee tabular-nums mt-0.5 block">
+                    {totalCompletedDays ?? ((baseDays || 0) + daysStudiedCount)}
+                  </span>
+                  {baseDays > 0 && (
+                    <span className="text-[10px] text-coffee-muted block mt-0.5">
+                      ({baseDays} base + {daysStudiedCount} no app)
+                    </span>
+                  )}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSubTab('graficos')}
-                className="btn-secondary-tactile text-xs font-bold px-3 py-1.5 rounded-xl text-terracotta flex items-center gap-1.5 self-start sm:self-center cursor-pointer min-h-[38px]"
-              >
-                <span>Ver Gráficos Detalhados</span>
-                <BarChart3 className="w-3.5 h-3.5" />
-              </button>
-            </div>
 
-            {/* Mini Colunas SVG/CSS com Iniciais S T Q Q S S D */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 pt-2 items-end min-h-[140px] px-1">
-              {last7DaysMini.items.map((day) => {
-                const heightPercent = Math.max(
-                  day.hours > 0 ? (day.hours / last7DaysMini.maxH) * 100 : 5,
-                  5
-                );
-                return (
-                  <div key={day.dateStr} className="flex flex-col items-center gap-1 group">
-                    <span
-                      className={`font-mono text-[10px] sm:text-xs tabular-nums font-bold ${
-                        day.isToday ? 'text-terracotta' : 'text-coffee-muted'
-                      }`}
-                    >
-                      {day.hours > 0 ? `${day.hours}h` : '-'}
-                    </span>
-                    <div className="w-full flex justify-center items-end h-24 sm:h-28 bg-canvas/60 rounded-xl p-1 border border-surface-border/50">
-                      <div
-                        style={{ height: `${heightPercent}%` }}
-                        className={`w-full max-w-[28px] rounded-lg transition-all ${
-                          day.hours >= workTargetHours
-                            ? 'bg-[#C85A17]'
-                            : day.hours > 0
-                            ? 'bg-[#E3A27A]'
-                            : 'bg-[#D5C5B5]'
-                        } ${day.isToday ? 'ring-2 ring-terracotta/40' : ''}`}
-                      />
-                    </div>
-                    <span
-                      className={`text-xs font-bold ${
-                        day.isToday ? 'text-terracotta font-extrabold' : 'text-coffee'
-                      }`}
-                    >
-                      {day.initial}
-                    </span>
-                    <span className="text-[9px] font-mono text-coffee-muted">
-                      {day.isToday ? 'Hoje' : day.dayNumber}
-                    </span>
+              {/* Mini Gráfico com Barras Finas (Sem Moldura de Card Individual) */}
+              <div className="bg-card rounded-2xl p-4 sm:p-5 border border-surface-border shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-coffee flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-terracotta" />
+                      Ritmo dos últimos 7 dias
+                    </h3>
+                    <p className="text-xs text-coffee-muted mt-0.5">
+                      Meta diária: {workTargetHours}h / dia
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => setSubTab('graficos')}
+                    className="btn-secondary-tactile text-xs font-bold px-3 py-1.5 rounded-xl text-terracotta flex items-center gap-1.5 self-start sm:self-center cursor-pointer min-h-[36px]"
+                  >
+                    <span>Ver gráficos detalhados</span>
+                    <BarChart3 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Barras finas sobre baseline limpo */}
+                <div className="grid grid-cols-7 gap-2 pt-2 items-end min-h-[120px] px-2">
+                  {last7DaysMini.items.map((day) => {
+                    const heightPercent = Math.max(
+                      day.hours > 0 ? (day.hours / last7DaysMini.maxH) * 100 : 4,
+                      4
+                    );
+                    return (
+                      <div key={day.dateStr} className="flex flex-col items-center gap-1.5 group">
+                        <span
+                          className={`font-mono text-[11px] tabular-nums ${
+                            day.isToday ? 'font-bold text-terracotta' : 'text-coffee-muted'
+                          }`}
+                        >
+                          {day.hours > 0 ? `${day.hours}h` : ''}
+                        </span>
+                        <div className="w-full flex justify-center items-end h-20 sm:h-24">
+                          <div
+                            style={{ height: `${heightPercent}%` }}
+                            className={`w-2.5 sm:w-3 rounded-full transition-all duration-300 ${
+                              day.hours >= workTargetHours
+                                ? 'bg-[#C85A17]'
+                                : day.hours > 0
+                                ? 'bg-[#E3A27A]'
+                                : 'bg-[#E5DCD3]'
+                            } ${day.isToday ? 'ring-2 ring-terracotta/40' : ''}`}
+                          />
+                        </div>
+                        <span
+                          className={`text-xs ${
+                            day.isToday ? 'text-terracotta font-bold' : 'text-coffee font-medium'
+                          }`}
+                        >
+                          {day.initial}
+                        </span>
+                        <span className="text-[10px] font-mono text-coffee-muted">
+                          {day.isToday ? 'Hoje' : day.dayNumber}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </section>
       )}
 
@@ -477,7 +504,7 @@ export function GraficosEstudo({
                       {sortedLeaderboard[0].name}
                     </h4>
                     <span className="text-[10px] text-emerald-800 bg-emerald-100 font-bold px-1.5 py-0.5 rounded-full inline-block mt-1">
-                      🔥 {sortedLeaderboard[0].streakDays} dias seguidos
+                      {sortedLeaderboard[0].streakDays} dias seguidos
                     </span>
                   </div>
                   <div className="mt-3 pt-2 border-t border-terracotta/30">
