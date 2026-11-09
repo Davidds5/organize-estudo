@@ -100,8 +100,8 @@ export function Navbar({
     },
     {
       tab: 'historico',
-      label: 'Diário',
-      icon: <BookOpen className="w-3.5 h-3.5 shrink-0" />,
+      label: 'Agenda',
+      icon: <Calendar className="w-3.5 h-3.5 shrink-0" />,
     },
   ];
 

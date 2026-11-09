@@ -192,4 +192,25 @@ model StudyBackup {
   @@map("study_backups")
 }
 
+model PlanItem {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String     // YYYY-MM-DD no fuso do usuário
+  taskId         String?
+  task           StudyTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  title          String
+  priority       String     @default("media") // "alta" | "media" | "baixa"
+  plannedMinutes Int        @default(30)
+  doneMinutes    Int        @default(0)
+  status         String     @default("pendente") // "pendente" | "em_andamento" | "concluido" | "pulado"
+  order          Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @default(now()) @updatedAt
+
+  @@index([userId, date])
+  @@index([taskId])
+  @@map("plan_items")
+}
+
 

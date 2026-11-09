@@ -264,3 +264,32 @@ export const localMigrationSchema = z
       .optional(),
   })
   .strict();
+
+export const planItemSchema = z
+  .object({
+    id: z.string().max(100).optional(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data deve estar no formato YYYY-MM-DD"),
+    taskId: z.string().max(100).optional().nullable(),
+    title: z.string().trim().min(1, "Título é obrigatório").max(200, "Título muito longo"),
+    priority: z.enum(["alta", "media", "baixa"]).default("media"),
+    plannedMinutes: z.number().int().min(5, "Mínimo de 5 minutos").max(720, "Máximo de 12 horas").default(30),
+    doneMinutes: z.number().int().min(0).max(720).default(0),
+    status: z.enum(["pendente", "em_andamento", "concluido", "pulado"]).default("pendente"),
+    order: z.number().int().default(0),
+  })
+  .strict();
+
+export const planItemUpdateSchema = z
+  .object({
+    id: z.string().min(1).max(100),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    taskId: z.string().max(100).optional().nullable(),
+    title: z.string().trim().min(1).max(200).optional(),
+    priority: z.enum(["alta", "media", "baixa"]).optional(),
+    plannedMinutes: z.number().int().min(5).max(720).optional(),
+    doneMinutes: z.number().int().min(0).max(720).optional(),
+    status: z.enum(["pendente", "em_andamento", "concluido", "pulado"]).optional(),
+    order: z.number().int().optional(),
+  })
+  .strict();
+

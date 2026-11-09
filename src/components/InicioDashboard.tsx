@@ -11,8 +11,9 @@ import {
   Flame,
   ChevronRight,
 } from 'lucide-react';
-import { MonthModule, StudyTask } from '@/types';
+import { MonthModule, StudyTask, PlanItem } from '@/types';
 import { DayBarData } from '@/lib/storage';
+import { BlocoHoje } from './BlocoHoje';
 
 interface InicioDashboardProps {
   priorityTask?: StudyTask;
@@ -34,6 +35,13 @@ interface InicioDashboardProps {
   onNavigateToTrilha: () => void;
   onShareProgress?: () => void;
   onExportBackup: () => void;
+  todayPlanItems?: PlanItem[];
+  overdueItems?: PlanItem[];
+  suggestedTasks?: StudyTask[];
+  onTogglePlanItemStatus?: (item: PlanItem) => void;
+  onRescheduleOverdue?: () => void;
+  onAddSuggestedTaskToPlan?: (task: StudyTask) => void;
+  onOpenAddPlanModal?: () => void;
 }
 
 export function InicioDashboard({
@@ -56,8 +64,22 @@ export function InicioDashboard({
   onNavigateToTrilha,
   onShareProgress,
   onExportBackup,
+  todayPlanItems = [],
+  overdueItems = [],
+  suggestedTasks = [],
+  onTogglePlanItemStatus,
+  onRescheduleOverdue,
+  onAddSuggestedTaskToPlan,
+  onOpenAddPlanModal,
 }: InicioDashboardProps) {
   const [dayType, setDayType] = useState<'trabalho' | 'folga'>('trabalho');
+
+  const today = new Date();
+  const todayDateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+    today.getDate()
+  ).padStart(2, '0')}`;
+
+  const activePlanItemToday = todayPlanItems.find((i) => i.status !== 'concluido');
 
   const targetHours = dayType === 'trabalho' ? dailyWorkTargetHours : dailyOffTargetHours;
   const isGoalReached = todayHours >= targetHours && targetHours > 0;
@@ -165,7 +187,9 @@ export function InicioDashboard({
                   <button
                     type="button"
                     onClick={() => onStartStudy(priorityTask)}
-                    className="btn-tactile py-3.5 px-7 rounded-2xl text-base font-bold shadow-tactile flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto min-h-[48px]"
+                    className={`btn-tactile py-3.5 px-7 rounded-2xl text-base font-bold shadow-tactile flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto min-h-[48px] ${
+                      activePlanItemToday ? 'shadow-[0_4px_20px_rgba(200,90,23,0.35)]' : ''
+                    }`}
                   >
                     <Play className="w-4.5 h-4.5 fill-current" />
                     <span>Estudar agora</span>
@@ -286,6 +310,24 @@ export function InicioDashboard({
               </div>
             )}
           </section>
+
+          {/* BLOCO HOJE: Metas planejadas para hoje + Atrasados */}
+          {onTogglePlanItemStatus && (
+            <BlocoHoje
+              todayDateStr={todayDateStr}
+              todayPlanItems={todayPlanItems}
+              overdueItems={overdueItems}
+              suggestedTasks={suggestedTasks}
+              onToggleStatus={onTogglePlanItemStatus}
+              onStartPomodoro={(taskId) => {
+                const matched = taskId ? suggestedTasks.find((t) => t.id === taskId) || priorityTask : priorityTask;
+                onStartStudy(matched);
+              }}
+              onRescheduleOverdue={onRescheduleOverdue || (() => {})}
+              onAddSuggestedTask={onAddSuggestedTaskToPlan || (() => {})}
+              onOpenAddPlanModal={onOpenAddPlanModal || (() => {})}
+            />
+          )}
         </div>
 
         {/* ===================================================================

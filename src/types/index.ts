@@ -35,6 +35,7 @@ export interface StudyTask {
   userEdited?: boolean;
   updatedAt?: string;
   templateKey?: string;
+  priority?: 'alta' | 'media' | 'baixa';
 }
 
 export interface StudyDayRecord {
@@ -99,6 +100,7 @@ export interface AppState {
   tasks: StudyTask[];
   history: StudyDayRecord[];
   months: MonthModule[];
+  planItems?: PlanItem[];
   leaderboard: LeaderboardUser[];
   quickSummary: string;
   deletedTemplateKeys?: string[];
@@ -128,3 +130,23 @@ export interface ToastItem {
   onAction?: () => void;
   durationMs?: number;
 }
+
+export type PlanItemPriority = 'alta' | 'media' | 'baixa';
+export type PlanItemStatus = 'pendente' | 'em_andamento' | 'concluido' | 'pulado';
+
+export interface PlanItem {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  taskId?: string | null;
+  taskTitle?: string | null;
+  title: string;
+  priority: PlanItemPriority;
+  plannedMinutes: number;
+  doneMinutes: number;
+  status: PlanItemStatus;
+  order: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+

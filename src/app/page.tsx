@@ -12,6 +12,9 @@ import {
   ToastItem,
   PomodoroConfig,
   AuthUser,
+  PlanItem,
+  PlanItemPriority,
+  PlanItemStatus,
 } from '@/types';
 import {
   loadAppState,
@@ -27,6 +30,8 @@ import { TrilhaEstudos } from '@/components/TrilhaEstudos';
 import { TimerPomodoro } from '@/components/TimerPomodoro';
 import { GraficosEstudo } from '@/components/GraficosEstudo';
 import { HistoricoDiario } from '@/components/HistoricoDiario';
+import { AgendaView } from '@/components/AgendaView';
+import { ModalAdicionarItemPlano } from '@/components/ModalAdicionarItemPlano';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ModalCompartilharProgresso } from '@/components/ModalCompartilharProgresso';
@@ -46,6 +51,8 @@ export default function HomePage() {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [selectedTaskIdForPomodoro, setSelectedTaskIdForPomodoro] = useState<string | undefined>(undefined);
+  const [planItems, setPlanItems] = useState<PlanItem[]>([]);
+  const [isAddPlanModalOpen, setIsAddPlanModalOpen] = useState(false);
 
   // Banner de Migração Local
   const [showMigrationBanner, setShowMigrationBanner] = useState(false);
@@ -54,7 +61,7 @@ export default function HomePage() {
 
   // Sistema de Toast com Desfazer
   const [toast, setToast] = useState<ToastItem | null>(null);
-  const lastDeletedItemRef = useRef<{ type: 'history' | 'task' | 'month'; data: any } | null>(null);
+  const lastDeletedItemRef = useRef<{ type: 'history' | 'task' | 'month' | 'plan'; data: any } | null>(null);
 
   // Fallback de segurança: remove classe do Modo Foco ao montar o app
   useEffect(() => {
@@ -114,20 +121,25 @@ export default function HomePage() {
 
         if (isMounted) setUser(currentUser);
 
-        // 3. Busca registros, tarefas, meses e preferências do usuário do banco de dados sem cache agressivo
-        const [recordsRes, tasksRes, monthsRes, prefsRes] = await Promise.all([
+        // 3. Busca registros, tarefas, meses, preferências e plano de estudos do usuário do banco de dados sem cache agressivo
+        const [recordsRes, tasksRes, monthsRes, prefsRes, planRes] = await Promise.all([
           fetch('/api/study/records', { cache: 'no-store' }).catch(() => null),
           fetch('/api/study/tasks', { cache: 'no-store' }).catch(() => null),
           fetch('/api/study/months', { cache: 'no-store' }).catch(() => null),
           fetch('/api/user/preferences', { cache: 'no-store' }).catch(() => null),
+          fetch('/api/study/plan', { cache: 'no-store' }).catch(() => null),
         ]);
 
         const recordsData = recordsRes && recordsRes.ok ? await recordsRes.json() : null;
         const tasksData = tasksRes && tasksRes.ok ? await tasksRes.json() : null;
         const monthsData = monthsRes && monthsRes.ok ? await monthsRes.json() : null;
         const prefsData = prefsRes && prefsRes.ok ? await prefsRes.json() : null;
+        const planData = planRes && planRes.ok ? await planRes.json() : null;
 
         if (isMounted) {
+          if (planData && Array.isArray(planData.planItems)) {
+            setPlanItems(planData.planItems);
+          }
           const hasServerTasks = Boolean(tasksData && Array.isArray(tasksData.tasks) && tasksData.tasks.length > 0);
           const hasLocalTasks = Boolean(localState.tasks && localState.tasks.length > 0);
 
@@ -1047,6 +1059,200 @@ export default function HomePage() {
       taskTitle: taskTitle || priorityTask?.title,
       source: 'pomodoro',
     });
+
+    // 2. Integração com PlanItem: se houver item do dia vinculado a esta aula ou com título correspondente,
+    // soma os minutos reais no PlanItem sem duplicar horas
+    const effectiveTaskId = taskId || priorityTask?.id;
+    const matchingPlanItem = planItems.find(
+      (p) =>
+        p.date === todayStr &&
+        ((effectiveTaskId && p.taskId === effectiveTaskId) ||
+          (taskTitle && p.title.toLowerCase().includes(taskTitle.toLowerCase())))
+    );
+
+    if (matchingPlanItem) {
+      const newDone = matchingPlanItem.doneMinutes + minutesStudied;
+      const newStatus: PlanItemStatus =
+        newDone >= matchingPlanItem.plannedMinutes
+          ? 'concluido'
+          : matchingPlanItem.status === 'pendente'
+          ? 'em_andamento'
+          : matchingPlanItem.status;
+
+      setPlanItems((prev) =>
+        prev.map((p) =>
+          p.id === matchingPlanItem.id ? { ...p, doneMinutes: newDone, status: newStatus } : p
+        )
+      );
+
+      syncQueue.execute(
+        '/api/study/plan',
+        'PATCH',
+        { id: matchingPlanItem.id, doneMinutes: newDone, status: newStatus },
+        `Progresso da meta: ${matchingPlanItem.title}`
+      );
+    }
+  };
+
+  // =========================================================================
+  // HANDLERS DA AGENDA (PLAN_ITEMS)
+  // =========================================================================
+  const handleAddPlanItem = async (item: {
+    title: string;
+    date: string;
+    taskId?: string | null;
+    priority: PlanItemPriority;
+    plannedMinutes: number;
+  }) => {
+    try {
+      const res = await fetch('/api/study/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Erro ao agendar estudo');
+      }
+
+      const created: PlanItem = data.planItem;
+      setPlanItems((prev) => [...prev, created]);
+
+      setToast({
+        id: `toast-plan-${Date.now()}`,
+        message: `Meta "${item.title}" agendada!`,
+        actionLabel: 'Desfazer',
+        onAction: () => handleDeletePlanItem(created.id, false),
+        durationMs: 5000,
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Erro ao agendar meta');
+    }
+  };
+
+  const handleTogglePlanItemStatus = (item: PlanItem) => {
+    const newStatus: PlanItemStatus = item.status === 'concluido' ? 'pendente' : 'concluido';
+    setPlanItems((prev) =>
+      prev.map((p) => (p.id === item.id ? { ...p, status: newStatus } : p))
+    );
+    syncQueue.execute(
+      '/api/study/plan',
+      'PATCH',
+      { id: item.id, status: newStatus },
+      `Status da meta: ${item.title}`
+    );
+  };
+
+  const handleDeletePlanItem = (id: string, showToast = true) => {
+    const itemToDelete = planItems.find((p) => p.id === id);
+    if (!itemToDelete) return;
+
+    lastDeletedItemRef.current = { type: 'plan' as any, data: itemToDelete };
+    setPlanItems((prev) => prev.filter((p) => p.id !== id));
+
+    syncQueue.execute(
+      `/api/study/plan?id=${id}`,
+      'DELETE',
+      null,
+      `Excluir meta: ${itemToDelete.title}`
+    );
+
+    if (showToast) {
+      setToast({
+        id: `toast-del-plan-${Date.now()}`,
+        message: `Meta "${itemToDelete.title}" removida.`,
+        actionLabel: 'Desfazer',
+        onAction: () => handleUndoDeletePlanItem(),
+        durationMs: 5000,
+      });
+    }
+  };
+
+  const handleUndoDeletePlanItem = async () => {
+    if (!lastDeletedItemRef.current || lastDeletedItemRef.current.type !== 'plan') return;
+    const item = lastDeletedItemRef.current.data as PlanItem;
+    try {
+      const res = await fetch('/api/study/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: item.title,
+          date: item.date,
+          taskId: item.taskId,
+          priority: item.priority,
+          plannedMinutes: item.plannedMinutes,
+          doneMinutes: item.doneMinutes,
+          status: item.status,
+          order: item.order,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.planItem) {
+        setPlanItems((prev) => [...prev, data.planItem]);
+        setToast({
+          id: `toast-undo-${Date.now()}`,
+          message: `Meta "${item.title}" restaurada!`,
+          durationMs: 3000,
+        });
+      }
+    } catch {
+      // Ignora erro suavemente
+    }
+    lastDeletedItemRef.current = null;
+  };
+
+  const handleReschedulePlanItem = (id: string, newDate: string) => {
+    setPlanItems((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, date: newDate } : p))
+    );
+    syncQueue.execute(
+      '/api/study/plan',
+      'PATCH',
+      { id, date: newDate },
+      'Reagendar meta'
+    );
+    setToast({
+      id: `toast-reschedule-${Date.now()}`,
+      message: 'Meta reagendada com sucesso!',
+      durationMs: 3000,
+    });
+  };
+
+  const handleRescheduleOverdue = async () => {
+    const todayStr = getTodayDateString();
+    try {
+      const res = await fetch('/api/study/plan/reschedule-overdue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetDate: todayStr }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro ao reagendar');
+
+      if (data.count > 0) {
+        setPlanItems((prev) =>
+          prev.map((p) =>
+            p.date < todayStr && p.status !== 'concluido' && p.status !== 'pulado'
+              ? { ...p, date: todayStr }
+              : p
+          )
+        );
+        setToast({
+          id: `toast-overdue-${Date.now()}`,
+          message: `${data.count} metas atrasadas movidas para hoje!`,
+          durationMs: 4000,
+        });
+      } else {
+        setToast({
+          id: `toast-overdue-${Date.now()}`,
+          message: 'Nenhuma meta atrasada pendente.',
+          durationMs: 3000,
+        });
+      }
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Erro ao reagendar metas atrasadas');
+    }
+  };
   };
 
   const handleUpdatePomodoroConfig = (newConfig: PomodoroConfig) => {
@@ -1190,6 +1396,23 @@ export default function HomePage() {
             onNavigateToTrilha={() => setCurrentTab('trilha')}
             onShareProgress={() => setIsShareModalOpen(true)}
             onExportBackup={handleExportBackup}
+            todayPlanItems={planItems.filter((i) => i.date === getTodayDateString())}
+            overdueItems={planItems.filter(
+              (i) => i.date < getTodayDateString() && i.status !== 'concluido' && i.status !== 'pulado'
+            )}
+            suggestedTasks={state.tasks.filter((t) => t.status !== 'completed')}
+            onTogglePlanItemStatus={handleTogglePlanItemStatus}
+            onRescheduleOverdue={handleRescheduleOverdue}
+            onAddSuggestedTaskToPlan={(task) => {
+              handleAddPlanItem({
+                title: task.title,
+                date: getTodayDateString(),
+                taskId: task.id,
+                priority: 'media',
+                plannedMinutes: 30,
+              });
+            }}
+            onOpenAddPlanModal={() => setIsAddPlanModalOpen(true)}
           />
         )}
 
@@ -1237,18 +1460,26 @@ export default function HomePage() {
           />
         )}
 
-        {/* ABA 5: DIÁRIO & HISTÓRICO */}
+        {/* ABA 5: AGENDA & CALENDÁRIO DE ESTUDOS (Substitui o Diário) */}
         {currentTab === 'historico' && (
-          <HistoricoDiario
+          <AgendaView
+            planItems={planItems}
             history={state.history}
             tasks={state.tasks}
             quickSummary={state.quickSummary}
             onUpdateQuickSummary={handleUpdateQuickSummary}
-            onEditRecord={handleEditRecord}
-            onDeleteRecord={handleDeleteRecord}
-            avgHoursPerSession={stats.avgHoursPerSession}
-            avgHoursPerStudyDay={stats.avgHoursPerStudyDay}
+            onAddPlanItem={handleAddPlanItem}
+            onTogglePlanItemStatus={handleTogglePlanItemStatus}
+            onDeletePlanItem={handleDeletePlanItem}
+            onReschedulePlanItem={handleReschedulePlanItem}
+            onRescheduleOverdue={handleRescheduleOverdue}
             onOpenRegistroModal={() => setIsRegisterModalOpen(true)}
+            onStartStudy={(taskId) => {
+              if (taskId) {
+                setSelectedTaskIdForPomodoro(taskId);
+              }
+              setCurrentTab('timer');
+            }}
           />
         )}
 
@@ -1299,6 +1530,15 @@ export default function HomePage() {
         hoursToday={stats.todayHoursLogged}
         streakDays={stats.currentStreak}
         recentTopic={priorityTopicTitle}
+      />
+
+      {/* Modal Adicionar Meta ao Plano (Global / Início) */}
+      <ModalAdicionarItemPlano
+        isOpen={isAddPlanModalOpen}
+        onClose={() => setIsAddPlanModalOpen(false)}
+        selectedDate={getTodayDateString()}
+        tasks={state.tasks}
+        onSave={handleAddPlanItem}
       />
 
       {/* Toast com Desfazer */}
