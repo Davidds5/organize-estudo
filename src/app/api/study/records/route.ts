@@ -121,7 +121,7 @@ export async function POST(request: Request) {
           await tx.studyTask.update({
             where: { id: task.id },
             data: {
-              spentHours: task.spentHours + data.hours,
+              spentHours: Number((task.spentHours + data.hours).toFixed(2)),
               status: task.status === "pending" ? "in_progress" : task.status,
             },
           });

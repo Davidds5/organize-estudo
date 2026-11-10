@@ -55,3 +55,4 @@ Este documento registra formalmente todos os tópicos, sugestões, melhorias e i
 ---
 
 *Documento congelado em 10/11/2026. Nenhuma alteração ativa pendente.*
+

@@ -500,7 +500,7 @@ export default function HomePage() {
         t.id === recordData.taskId
           ? {
             ...t,
-            spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(1)),
+            spentHours: Number(((t.spentHours || 0) + recordData.hours).toFixed(2)),
             status: t.status === 'pending' ? 'in_progress' : t.status,
           }
           : t
@@ -1055,7 +1055,7 @@ export default function HomePage() {
     taskId?: string,
     taskTitle?: string
   ) => {
-    const hours = Math.max(0.1, Number((minutesStudied / 60).toFixed(1)));
+    const hours = Number((Math.floor((minutesStudied / 60) * 100) / 100).toFixed(2));
     const todayStr = getTodayDateString();
 
     handleSaveDayRecord({

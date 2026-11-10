@@ -120,7 +120,7 @@ export const studyRecordSchema = z
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data deve estar no formato AAAA-MM-DD"),
     hours: z
       .number()
-      .min(0.1, "Mínimo de 0.1 hora (6 minutos)")
+      .min(0.01, "Mínimo de 0.01 hora (1 minuto)")
       .max(12, "Máximo de 12 horas por registro"),
     dayType: z.enum(["trabalho", "folga"]),
     topics: z
