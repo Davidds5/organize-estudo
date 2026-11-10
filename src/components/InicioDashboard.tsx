@@ -183,6 +183,7 @@ export function InicioDashboard({
                   <button
                     type="button"
                     onClick={() => onStartStudy(priorityTask)}
+                    title="Inicia o cronômetro Pomodoro focado nesta aula"
                     className={`btn-tactile py-3.5 px-7 rounded-2xl text-base font-bold shadow-tactile flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto min-h-[48px] ${
                       activePlanItemToday ? 'shadow-[0_4px_20px_rgba(200,90,23,0.35)]' : ''
                     }`}
@@ -194,6 +195,7 @@ export function InicioDashboard({
                   <button
                     type="button"
                     onClick={onOpenRegisterModal}
+                    title="Registre horas de estudo ou projetos sem precisar rodar o cronômetro"
                     className="text-xs font-semibold text-[#6B5A50] hover:text-[#C85A17] underline underline-offset-4 decoration-[#BDB0A4] hover:decoration-[#C85A17] transition-colors py-2 px-1 text-center sm:text-left cursor-pointer min-h-[44px] flex items-center justify-center sm:justify-start"
                   >
                     Lançar horas manualmente

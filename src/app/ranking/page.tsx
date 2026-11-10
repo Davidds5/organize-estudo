@@ -141,7 +141,7 @@ export default async function PublicRankingPage() {
                 Regras do Ranking Justo & Anti-Fraude
               </strong>
               <span>
-                Horas pelo Pomodoro contam 100%. Horas manuais (&ldquo;Lançar Horas&rdquo;) são limitadas a 2h/dia no ranking. Teto máximo diário de 12h. Apenas apelidos públicos de alunos voluntários (opt-in).
+                Horas pelo Pomodoro contam 100%. Horas manuais (&ldquo;Lançar Horas&rdquo;) contam 100% no seu painel pessoal, mas valem no máximo 2h por dia no ranking público da comunidade para manter a disputa justa. Teto diário de 12h. Apenas apelidos públicos de alunos voluntários (opt-in).
               </span>
             </div>
           </div>

@@ -119,6 +119,10 @@ export function ModalRegistroDia({
                 </button>
               ))}
             </div>
+
+            <p className="text-[11px] text-coffee-muted leading-relaxed pt-1">
+              Horas manuais contam 100% no seu progresso pessoal e gráficos. No ranking público da comunidade, contam no máximo 2h por dia para manter a disputa justa.
+            </p>
           </div>
 
           {/* 2. O QUE ESTUDOU (INPUT DIRETO) */}

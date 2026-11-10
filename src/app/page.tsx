@@ -34,6 +34,7 @@ import { ModalAdicionarItemPlano } from '@/components/ModalAdicionarItemPlano';
 import { Configuracoes } from '@/components/Configuracoes';
 import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ModalCompartilharProgresso } from '@/components/ModalCompartilharProgresso';
+import { OnboardingModal } from '@/components/OnboardingModal';
 import { ToastUndo } from '@/components/ToastUndo';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
@@ -53,6 +54,18 @@ export default function HomePage() {
   const [selectedTaskIdForPomodoro, setSelectedTaskIdForPomodoro] = useState<string | undefined>(undefined);
   const [planItems, setPlanItems] = useState<PlanItem[]>([]);
   const [isAddPlanModalOpen, setIsAddPlanModalOpen] = useState(false);
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+
+  // Abertura automática do onboarding na primeira visita
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const seen = localStorage.getItem('oe_tutorial_seen');
+      if (!seen) {
+        setIsTutorialOpen(true);
+        localStorage.setItem('oe_tutorial_seen', 'true');
+      }
+    }
+  }, []);
 
   // Banner de Migração Local
   const [showMigrationBanner, setShowMigrationBanner] = useState(false);
@@ -1042,7 +1055,7 @@ export default function HomePage() {
     taskId?: string,
     taskTitle?: string
   ) => {
-    const hours = Number((minutesStudied / 60).toFixed(1));
+    const hours = Math.max(0.1, Number((minutesStudied / 60).toFixed(1)));
     const todayStr = getTodayDateString();
 
     handleSaveDayRecord({
@@ -1509,6 +1522,7 @@ export default function HomePage() {
             onExportBackup={handleExportBackup}
             onUpdateUser={handleUpdateUser}
             onResetCurriculum={handleResetCurriculum}
+            onOpenTutorial={() => setIsTutorialOpen(true)}
           />
         )}
       </main>
@@ -1553,6 +1567,12 @@ export default function HomePage() {
         selectedDate={getTodayDateString()}
         tasks={state.tasks}
         onSave={handleAddPlanItem}
+      />
+
+      {/* Modal Tutorial / Onboarding (5 Passos) */}
+      <OnboardingModal
+        isOpen={isTutorialOpen}
+        onClose={() => setIsTutorialOpen(false)}
       />
 
       {/* Toast com Desfazer */}

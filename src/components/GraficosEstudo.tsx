@@ -458,7 +458,7 @@ export function GraficosEstudo({
               <Shield className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />
               <div>
                 <strong className="text-coffee font-semibold block">Regras do Ranking Justo:</strong>
-                <span>Horas via Pomodoro contam 100%. Horas manuais (&ldquo;Lançar Horas&rdquo;) têm limite de 2h/dia no ranking. Teto máximo diário de 12h/dia.</span>
+                <span>Horas via Pomodoro contam 100%. Horas manuais valem no máximo 2h por dia no ranking público da comunidade, mas contam 100% no seu gráfico e painel pessoal. Teto máximo de 12h/dia.</span>
               </div>
             </div>
 
