@@ -119,6 +119,14 @@ async function main() {
     console.log(`\nNavegando para ${PROD_URL}...`);
     await page.goto(`${PROD_URL}/`, { waitUntil: 'networkidle', timeout: 30000 });
 
+    // Se o modal de onboarding estiver aberto na primeira abertura, fecha
+    const skipBtn = page.locator('button:has-text("Pular tutorial")').first();
+    if (await skipBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('✔ Onboarding em 5 passos detectado e ativo na tela! Clicando em "Pular tutorial"...');
+      await skipBtn.click();
+      await page.waitForTimeout(600);
+    }
+
     // Clica na aba Pomodoro
     console.log('Abrindo aba Pomodoro...');
     const pomodoroNav = page.locator('button:has-text("Pomodoro")').first();

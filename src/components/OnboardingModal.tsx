@@ -160,3 +160,4 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
     </div>
   );
 }
+
