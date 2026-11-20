@@ -96,12 +96,12 @@ export function ModalAdicionarItemPlano({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-plano-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#FAF7F2] border border-[#E6E0D6] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-[#FAF7F2] border border-[#E6E0D6] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-modal-card">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-[#E6E0D6] bg-white/70">
           <div className="flex items-center gap-2.5">

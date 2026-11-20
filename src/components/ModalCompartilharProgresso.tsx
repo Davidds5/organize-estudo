@@ -301,8 +301,8 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-card w-full max-w-lg rounded-3xl p-5 sm:p-6 border border-surface-border shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-modal-backdrop">
+      <div className="bg-card w-full max-w-lg rounded-3xl p-5 sm:p-6 border border-surface-border shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto animate-modal-card">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between border-b border-surface-border pb-3">
           <div className="flex items-center gap-2">

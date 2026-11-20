@@ -68,8 +68,8 @@ export function ModalRegistroDia({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-card w-full max-w-md rounded-3xl border border-surface-border shadow-xl p-5 sm:p-6 space-y-4 my-auto">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-modal-backdrop">
+      <div className="bg-card w-full max-w-md rounded-3xl border border-surface-border shadow-xl p-5 sm:p-6 space-y-4 my-auto animate-modal-card">
         {/* Cabeçalho Minimalista */}
         <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
           <div className="flex items-center gap-2">

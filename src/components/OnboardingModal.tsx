@@ -76,9 +76,9 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-modal-title"
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-modal-backdrop"
     >
-      <div className="bg-card w-full max-w-lg rounded-3xl border border-surface-border shadow-2xl p-6 sm:p-7 space-y-6 relative">
+      <div className="bg-card w-full max-w-lg rounded-3xl border border-surface-border shadow-2xl p-6 sm:p-7 space-y-6 relative animate-modal-card">
         {/* Botão de Fechar Rápido */}
         <button
           onClick={onClose}

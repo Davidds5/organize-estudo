@@ -3,6 +3,7 @@
 import React from 'react';
 import { PlanItem } from '@/types';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AnimatedCounter } from './AnimatedCounter';
 
 interface RoscaCumprimentoProps {
   period: 'dia' | 'semana' | 'mes';
@@ -106,7 +107,7 @@ export function RoscaCumprimento({
                   strokeDasharray={`${strokeDashConcluido} ${circumference}`}
                   strokeDashoffset={offsetConcluido}
                   strokeLinecap="round"
-                  className="transition-all duration-700 ease-out"
+                  className="transition-all duration-400 ease-out"
                 />
               )}
 
@@ -122,7 +123,7 @@ export function RoscaCumprimento({
                   strokeDasharray={`${strokeDashEmAndamento} ${circumference}`}
                   strokeDashoffset={offsetEmAndamento}
                   strokeLinecap="round"
-                  className="transition-all duration-700 ease-out"
+                  className="transition-all duration-400 ease-out"
                 />
               )}
 
@@ -138,15 +139,15 @@ export function RoscaCumprimento({
                   strokeDasharray={`${strokeDashPendente} ${circumference}`}
                   strokeDashoffset={offsetPendente}
                   strokeLinecap="round"
-                  className="transition-all duration-700 ease-out"
+                  className="transition-all duration-400 ease-out"
                 />
               )}
             </svg>
 
-            {/* Número central tabular */}
+            {/* Número central tabular animado */}
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               <span className="font-mono text-2xl font-extrabold text-[#1F140E] tabular-nums leading-none">
-                {pctConcluido}%
+                <AnimatedCounter value={pctConcluido} suffix="%" duration={400} />
               </span>
               <span className="text-[10px] font-semibold text-[#8D7B70] uppercase tracking-wider mt-1">
                 concluído
