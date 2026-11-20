@@ -14,6 +14,7 @@ import {
 import { MonthModule, StudyTask, PlanItem } from '@/types';
 import { DayBarData } from '@/lib/storage';
 import { BlocoHoje } from './BlocoHoje';
+import { AnimatedCounter } from './AnimatedCounter';
 
 interface InicioDashboardProps {
   priorityTask?: StudyTask;
@@ -143,7 +144,7 @@ export function InicioDashboard({
           {/* HERO DOMINANTE: "Continuar de onde parou" */}
           <section
             aria-labelledby="hero-aula-heading"
-            className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-8 lg:p-9 shadow-xs relative overflow-hidden transition-all"
+            className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-8 lg:p-9 shadow-xs relative overflow-hidden transition-all hover-lift animate-reveal stagger-1"
           >
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
@@ -165,7 +166,7 @@ export function InicioDashboard({
 
             {priorityTask ? (
               <>
-                {/* Nome da Aula em Fonte Serifada com Personalidade */}
+                {/* Nome da Aula em Fonte Serifada com Personalidade (sem movimento para legibilidade) */}
                 <h1
                   id="hero-aula-heading"
                   className="font-serif-display text-2xl sm:text-3xl lg:text-[2.15rem] font-semibold text-[#1F140E] tracking-tight leading-[1.2] mt-1 mb-2.5"
@@ -178,17 +179,17 @@ export function InicioDashboard({
                   {progressDetailText}
                 </p>
 
-                {/* Ações: UM Botão Tátil Grande + Link Discreto */}
+                {/* Ações: UM Botão Tátil Grande com deslocamento sutil + Link Discreto */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 pt-1 border-t border-[#E8E1D7]/70">
                   <button
                     type="button"
                     onClick={() => onStartStudy(priorityTask)}
                     title="Inicia o cronômetro Pomodoro focado nesta aula"
-                    className={`btn-tactile py-3.5 px-7 rounded-2xl text-base font-bold shadow-tactile flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto min-h-[48px] ${
+                    className={`btn-tactile py-3.5 px-7 rounded-2xl text-base font-bold shadow-tactile flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto min-h-[48px] transition-transform duration-150 hover:translate-x-0.5 group ${
                       activePlanItemToday ? 'shadow-[0_4px_20px_rgba(200,90,23,0.35)]' : ''
                     }`}
                   >
-                    <Play className="w-4.5 h-4.5 fill-current" />
+                    <Play className="w-4.5 h-4.5 fill-current transition-transform duration-150 group-hover:scale-110" />
                     <span>Estudar agora</span>
                   </button>
 
@@ -231,7 +232,7 @@ export function InicioDashboard({
           {/* LINHA DE PULSO DO DIA (Card tátil com relevo e toque terroso no canto) */}
           <section
             aria-labelledby="pulso-dia-heading"
-            className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-6 shadow-xs relative overflow-hidden space-y-3 transition-all"
+            className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-6 shadow-xs relative overflow-hidden space-y-3 transition-all hover-lift animate-reveal stagger-2"
           >
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
@@ -245,12 +246,12 @@ export function InicioDashboard({
                   {todayHours > 0 ? (
                     isGoalReached ? (
                       <span className="font-bold text-emerald-800">
-                        {todayHours.toFixed(1)}h de {targetHours}h batidas!
+                        <AnimatedCounter value={todayHours} decimals={1} suffix="h" /> de {targetHours}h batidas!
                       </span>
                     ) : (
                       <span>
                         <strong className="text-[#1F140E] tabular-nums font-mono">
-                          {todayHours.toFixed(1)}h
+                          <AnimatedCounter value={todayHours} decimals={1} suffix="h" />
                         </strong>{' '}
                         de {targetHours}h · Falta {remainingToday.toFixed(1)}h para a meta
                       </span>
@@ -266,7 +267,7 @@ export function InicioDashboard({
                 <button
                   type="button"
                   onClick={() => setDayType('trabalho')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer min-h-[32px] ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer min-h-[32px] press ${
                     dayType === 'trabalho'
                       ? 'bg-white text-[#1F140E] shadow-2xs'
                       : 'text-[#6B5A50] hover:text-[#1F140E]'
@@ -278,7 +279,7 @@ export function InicioDashboard({
                 <button
                   type="button"
                   onClick={() => setDayType('folga')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer min-h-[32px] ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer min-h-[32px] press ${
                     dayType === 'folga'
                       ? 'bg-white text-[#1F140E] shadow-2xs'
                       : 'text-[#6B5A50] hover:text-[#1F140E]'
@@ -305,7 +306,7 @@ export function InicioDashboard({
               <div className="flex items-center gap-1.5 text-[11px] text-[#8E3608] font-medium pt-0.5">
                 <Flame className="w-3.5 h-3.5 fill-current text-[#C85A17]" />
                 <span>
-                  {currentStreak} {currentStreak === 1 ? 'dia consecutivo' : 'dias consecutivos'} de foco real
+                  <AnimatedCounter value={currentStreak} /> {currentStreak === 1 ? 'dia consecutivo' : 'dias consecutivos'} de foco real
                 </span>
               </div>
             )}
@@ -313,28 +314,30 @@ export function InicioDashboard({
 
           {/* BLOCO HOJE: Metas planejadas para hoje + Atrasados */}
           {onTogglePlanItemStatus && (
-            <BlocoHoje
-              todayPlanItems={todayPlanItems}
-              overdueItems={overdueItems}
-              suggestedTasks={suggestedTasks}
-              onToggleStatus={onTogglePlanItemStatus}
-              onStartPomodoro={(taskId) => {
-                const matched = taskId ? suggestedTasks.find((t) => t.id === taskId) || priorityTask : priorityTask;
-                onStartStudy(matched);
-              }}
-              onRescheduleOverdue={onRescheduleOverdue || (() => {})}
-              onAddSuggestedTask={onAddSuggestedTaskToPlan || (() => {})}
-              onOpenAddPlanModal={onOpenAddPlanModal || (() => {})}
-            />
+            <div className="animate-reveal stagger-3">
+              <BlocoHoje
+                todayPlanItems={todayPlanItems}
+                overdueItems={overdueItems}
+                suggestedTasks={suggestedTasks}
+                onToggleStatus={onTogglePlanItemStatus}
+                onStartPomodoro={(taskId) => {
+                  const matched = taskId ? suggestedTasks.find((t) => t.id === taskId) || priorityTask : priorityTask;
+                  onStartStudy(matched);
+                }}
+                onRescheduleOverdue={onRescheduleOverdue || (() => {})}
+                onAddSuggestedTask={onAddSuggestedTaskToPlan || (() => {})}
+                onOpenAddPlanModal={onOpenAddPlanModal || (() => {})}
+              />
+            </div>
           )}
         </div>
 
         {/* ===================================================================
             COLUNA SECUNDÁRIA (Lado Direito, 5 Colunas no Desktop)
             =================================================================== */}
-        <div className="lg:col-span-5 space-y-6 sm:space-y-7">
+        <div className="lg:col-span-5 space-y-6 sm:space-y-7 animate-reveal stagger-4">
           {/* CARD DA JORNADA & ÚLTIMOS 7 DIAS (Com relevo e calor de linho/terracota) */}
-          <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden space-y-6 transition-all">
+          <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden space-y-6 transition-all hover-lift">
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
@@ -365,13 +368,13 @@ export function InicioDashboard({
             {/* Número Principal Limpo: "Dia 26 · faltam 154" */}
             <div className="flex items-baseline gap-2 font-mono tabular-nums">
               <span className="text-3xl sm:text-4xl font-extrabold text-[#1F140E] tracking-tight">
-                Dia {completedDays}
+                Dia <AnimatedCounter value={completedDays} />
               </span>
               <span className="text-sm sm:text-base font-medium text-[#8D7B70]">
-                · faltam {remainingDays}
+                · faltam <AnimatedCounter value={remainingDays} />
               </span>
               <span className="text-xs font-bold text-[#C85A17] ml-auto">
-                {progressPercent}%
+                <AnimatedCounter value={progressPercent} suffix="%" />
               </span>
             </div>
 

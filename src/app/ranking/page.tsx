@@ -119,7 +119,7 @@ export default async function PublicRankingPage() {
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 w-full space-y-8">
         {/* Hero Section */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <div className="text-center space-y-3 max-w-2xl mx-auto animate-reveal stagger-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20 text-xs font-bold">
             <Trophy size={14} className="text-amber-600" />
             Classificação Oficial da Semana
@@ -133,7 +133,7 @@ export default async function PublicRankingPage() {
         </div>
 
         {/* Banner Regras do Ranking Justo */}
-        <div className="bg-canvas/60 border border-surface-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-coffee-muted">
+        <div className="bg-canvas/60 border border-surface-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-coffee-muted hover-lift animate-reveal stagger-2">
           <div className="flex items-start gap-3">
             <Shield className="w-5 h-5 text-terracotta shrink-0 mt-0.5" />
             <div>
@@ -158,7 +158,7 @@ export default async function PublicRankingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end pt-2">
             {/* 2º Lugar */}
             {top2 ? (
-              <div className="bg-card p-4 sm:p-5 rounded-3xl border border-surface-border text-center flex flex-col justify-between order-2 sm:order-1 shadow-xs">
+              <div className="bg-card p-4 sm:p-5 rounded-3xl border border-surface-border text-center flex flex-col justify-between order-2 sm:order-1 shadow-xs hover-lift animate-reveal stagger-4">
                 <div>
                   <span className="text-3xl sm:text-4xl">🥈</span>
                   <span className="text-[10px] font-extrabold text-coffee-muted block uppercase tracking-wider mt-1">
@@ -187,7 +187,7 @@ export default async function PublicRankingPage() {
 
             {/* 1º Lugar */}
             {top1 && (
-              <div className="bg-terracotta/10 border-2 border-terracotta p-5 sm:p-6 rounded-3xl text-center flex flex-col justify-between order-1 sm:order-2 shadow-sm scale-102 sm:scale-105">
+              <div className="bg-terracotta/10 border-2 border-terracotta p-5 sm:p-6 rounded-3xl text-center flex flex-col justify-between order-1 sm:order-2 shadow-sm scale-102 sm:scale-105 hover-lift animate-reveal stagger-3">
                 <div>
                   <span className="text-4xl sm:text-5xl">👑</span>
                   <span className="text-[11px] font-black text-terracotta block uppercase tracking-wider mt-1">
@@ -214,7 +214,7 @@ export default async function PublicRankingPage() {
 
             {/* 3º Lugar */}
             {top3 ? (
-              <div className="bg-card p-4 sm:p-5 rounded-3xl border border-surface-border text-center flex flex-col justify-between order-3 sm:order-3 shadow-xs">
+              <div className="bg-card p-4 sm:p-5 rounded-3xl border border-surface-border text-center flex flex-col justify-between order-3 sm:order-3 shadow-xs hover-lift animate-reveal stagger-5">
                 <div>
                   <span className="text-3xl sm:text-4xl">🥉</span>
                   <span className="text-[10px] font-extrabold text-coffee-muted block uppercase tracking-wider mt-1">
@@ -244,7 +244,7 @@ export default async function PublicRankingPage() {
         )}
 
         {/* Tabela de Classificação Completa */}
-        <div className="bg-card rounded-3xl border border-surface-border p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-card rounded-3xl border border-surface-border p-5 sm:p-6 shadow-xs space-y-4 hover-lift animate-reveal stagger-6">
           <div className="flex items-center justify-between border-b border-surface-border pb-3">
             <h2 className="text-base sm:text-lg font-bold text-coffee flex items-center gap-2">
               <Award className="w-5 h-5 text-terracotta" />
@@ -278,7 +278,7 @@ export default async function PublicRankingPage() {
               {leaderboard.map((student, idx) => (
                 <div
                   key={student.key}
-                  className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-canvas hover:bg-canvas/80 border border-surface-border transition-colors gap-3"
+                  className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-canvas hover:bg-canvas/80 border border-surface-border transition-all gap-3 hover-lift press cursor-pointer"
                 >
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                     <span className="w-7 sm:w-8 text-center font-mono font-extrabold text-sm sm:text-base text-coffee-muted">

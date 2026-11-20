@@ -36,6 +36,7 @@ import { ModalRegistroDia } from '@/components/ModalRegistroDia';
 import { ModalCompartilharProgresso } from '@/components/ModalCompartilharProgresso';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { ToastUndo } from '@/components/ToastUndo';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import { Sparkles, CloudCheck, Plus } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
 import { syncQueue } from '@/lib/sync-queue';
@@ -440,12 +441,7 @@ export default function HomePage() {
   };
 
   if (!mounted) {
-    return (
-      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3">
-        <div className="w-9 h-9 border-3 border-terracotta border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold text-coffee-muted">Carregando seu Segundo Cérebro...</p>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const stats = calculateStats(state);
@@ -1393,138 +1389,140 @@ export default function HomePage() {
 
       {/* Conteúdo Principal */}
       <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] landscape:pb-[calc(72px+env(safe-area-inset-bottom,16px))] sm:pb-16 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
-        {/* ABA 1: INÍCIO (HERO DOMINANTE, RÉGUA DA JORNADA & PULSO DO DIA) */}
-        {currentTab === 'dashboard' && (
-          <InicioDashboard
-            priorityTask={priorityTask}
-            targetMonthData={targetMonthData}
-            completedDays={stats.totalCompletedDays}
-            totalTargetDays={state.settings.totalTargetDays}
-            remainingDays={stats.remainingDays}
-            progressPercent={stats.progressPercent}
-            todayHours={stats.todayHoursLogged}
-            dailyWorkTargetHours={state.settings.dailyWorkTargetHours}
-            dailyOffTargetHours={state.settings.dailyOffTargetHours}
-            currentStreak={stats.currentStreak}
-            projectedDateStr={stats.projectedDateStr}
-            currentMilestoneText={currentMilestoneText}
-            last7Days={stats.last7Days}
-            isBackupWarning={isBackupWarning}
-            onStartStudy={(task) => {
-              if (task) {
-                setSelectedTaskIdForPomodoro(task.id);
-              }
-              setCurrentTab('timer');
-            }}
-            onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
-            onNavigateToTrilha={() => setCurrentTab('trilha')}
-            onShareProgress={() => setIsShareModalOpen(true)}
-            onExportBackup={handleExportBackup}
-            todayPlanItems={planItems.filter((i) => i.date === getTodayDateString())}
-            overdueItems={planItems.filter(
-              (i) => i.date < getTodayDateString() && i.status !== 'concluido' && i.status !== 'pulado'
-            )}
-            suggestedTasks={state.tasks.filter((t) => t.status !== 'completed')}
-            onTogglePlanItemStatus={handleTogglePlanItemStatus}
-            onRescheduleOverdue={handleRescheduleOverdue}
-            onAddSuggestedTaskToPlan={(task) => {
-              handleAddPlanItem({
-                title: task.title,
-                date: getTodayDateString(),
-                taskId: task.id,
-                priority: 'media',
-                plannedMinutes: 30,
-              });
-            }}
-            onOpenAddPlanModal={() => setIsAddPlanModalOpen(true)}
-          />
-        )}
+        <div key={currentTab} className="page-enter">
+          {/* ABA 1: INÍCIO (HERO DOMINANTE, RÉGUA DA JORNADA & PULSO DO DIA) */}
+          {currentTab === 'dashboard' && (
+            <InicioDashboard
+              priorityTask={priorityTask}
+              targetMonthData={targetMonthData}
+              completedDays={stats.totalCompletedDays}
+              totalTargetDays={state.settings.totalTargetDays}
+              remainingDays={stats.remainingDays}
+              progressPercent={stats.progressPercent}
+              todayHours={stats.todayHoursLogged}
+              dailyWorkTargetHours={state.settings.dailyWorkTargetHours}
+              dailyOffTargetHours={state.settings.dailyOffTargetHours}
+              currentStreak={stats.currentStreak}
+              projectedDateStr={stats.projectedDateStr}
+              currentMilestoneText={currentMilestoneText}
+              last7Days={stats.last7Days}
+              isBackupWarning={isBackupWarning}
+              onStartStudy={(task) => {
+                if (task) {
+                  setSelectedTaskIdForPomodoro(task.id);
+                }
+                setCurrentTab('timer');
+              }}
+              onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
+              onNavigateToTrilha={() => setCurrentTab('trilha')}
+              onShareProgress={() => setIsShareModalOpen(true)}
+              onExportBackup={handleExportBackup}
+              todayPlanItems={planItems.filter((i) => i.date === getTodayDateString())}
+              overdueItems={planItems.filter(
+                (i) => i.date < getTodayDateString() && i.status !== 'concluido' && i.status !== 'pulado'
+              )}
+              suggestedTasks={state.tasks.filter((t) => t.status !== 'completed')}
+              onTogglePlanItemStatus={handleTogglePlanItemStatus}
+              onRescheduleOverdue={handleRescheduleOverdue}
+              onAddSuggestedTaskToPlan={(task) => {
+                handleAddPlanItem({
+                  title: task.title,
+                  date: getTodayDateString(),
+                  taskId: task.id,
+                  priority: 'media',
+                  plannedMinutes: 30,
+                });
+              }}
+              onOpenAddPlanModal={() => setIsAddPlanModalOpen(true)}
+            />
+          )}
 
-        {/* ABA 2: CRONOGRAMA / TRILHA (ORGANIZADA, LIMPA E 100% CUSTOMIZÁVEL) */}
-        {currentTab === 'trilha' && (
-          <TrilhaEstudos
-            tasks={state.tasks}
-            months={state.months}
-            onToggleStatus={handleToggleTaskStatus}
-            onBatchCompleteMonth={handleBatchCompleteMonth}
-            onAddTask={handleAddTask}
-            onEditTask={handleEditTask}
-            onDeleteTask={handleDeleteTask}
-            onReorderTask={handleReorderTask}
-            onToggleSubtask={handleToggleSubtask}
-            onEditMonth={handleEditMonth}
-            onAddMonth={handleAddMonth}
-            onDeleteMonth={handleDeleteMonth}
-            onBatchTaskAction={handleBatchTaskAction}
-            onResetCurriculum={handleResetCurriculum}
-          />
-        )}
+          {/* ABA 2: CRONOGRAMA / TRILHA (ORGANIZADA, LIMPA E 100% CUSTOMIZÁVEL) */}
+          {currentTab === 'trilha' && (
+            <TrilhaEstudos
+              tasks={state.tasks}
+              months={state.months}
+              onToggleStatus={handleToggleTaskStatus}
+              onBatchCompleteMonth={handleBatchCompleteMonth}
+              onAddTask={handleAddTask}
+              onEditTask={handleEditTask}
+              onDeleteTask={handleDeleteTask}
+              onReorderTask={handleReorderTask}
+              onToggleSubtask={handleToggleSubtask}
+              onEditMonth={handleEditMonth}
+              onAddMonth={handleAddMonth}
+              onDeleteMonth={handleDeleteMonth}
+              onBatchTaskAction={handleBatchTaskAction}
+              onResetCurriculum={handleResetCurriculum}
+            />
+          )}
 
-        {/* ABA 3: POMODORO TRADICIONAL (REGRA 30 MIN FOCO / 5 MIN DESCANSO) */}
-        {currentTab === 'timer' && (
-          <TimerPomodoro
-            tasks={state.tasks}
-            config={state.settings.pomodoroConfig}
-            onSessionCompleted={handlePomodoroSessionCompleted}
-            onUpdateConfig={handleUpdatePomodoroConfig}
-            initialTaskId={selectedTaskIdForPomodoro}
-          />
-        )}
+          {/* ABA 3: POMODORO TRADICIONAL (REGRA 30 MIN FOCO / 5 MIN DESCANSO) */}
+          {currentTab === 'timer' && (
+            <TimerPomodoro
+              tasks={state.tasks}
+              config={state.settings.pomodoroConfig}
+              onSessionCompleted={handlePomodoroSessionCompleted}
+              onUpdateConfig={handleUpdatePomodoroConfig}
+              initialTaskId={selectedTaskIdForPomodoro}
+            />
+          )}
 
-        {/* ABA 4: GRÁFICOS COMPARATIVOS & RANKING */}
-        {currentTab === 'metricas' && (
-          <GraficosEstudo
-            history={state.history}
-            leaderboard={state.leaderboard}
-            workTargetHours={state.settings.dailyWorkTargetHours}
-            offTargetHours={state.settings.dailyOffTargetHours}
-            baseDays={state.settings.baseDays || 0}
-            totalCompletedDays={stats.totalCompletedDays}
-            onStartPomodoro={() => setCurrentTab('timer')}
-          />
-        )}
+          {/* ABA 4: GRÁFICOS COMPARATIVOS & RANKING */}
+          {currentTab === 'metricas' && (
+            <GraficosEstudo
+              history={state.history}
+              leaderboard={state.leaderboard}
+              workTargetHours={state.settings.dailyWorkTargetHours}
+              offTargetHours={state.settings.dailyOffTargetHours}
+              baseDays={state.settings.baseDays || 0}
+              totalCompletedDays={stats.totalCompletedDays}
+              onStartPomodoro={() => setCurrentTab('timer')}
+            />
+          )}
 
-        {/* ABA 5: AGENDA & CALENDÁRIO DE ESTUDOS (Substitui o Diário) */}
-        {currentTab === 'historico' && (
-          <AgendaView
-            planItems={planItems}
-            history={state.history}
-            tasks={state.tasks}
-            quickSummary={state.quickSummary}
-            onUpdateQuickSummary={handleUpdateQuickSummary}
-            onAddPlanItem={handleAddPlanItem}
-            onTogglePlanItemStatus={handleTogglePlanItemStatus}
-            onUpdatePlanItem={handleUpdatePlanItem}
-            onDeletePlanItem={handleDeletePlanItem}
-            onReschedulePlanItem={handleReschedulePlanItem}
-            onRescheduleOverdue={handleRescheduleOverdue}
-            onOpenRegistroModal={() => setIsRegisterModalOpen(true)}
-            onDeleteRecord={handleDeleteRecord}
-            onEditRecord={handleEditRecord}
-            onStartStudy={(taskId) => {
-              if (taskId) {
-                setSelectedTaskIdForPomodoro(taskId);
-              }
-              setCurrentTab('timer');
-            }}
-          />
-        )}
+          {/* ABA 5: AGENDA & CALENDÁRIO DE ESTUDOS (Substitui o Diário) */}
+          {currentTab === 'historico' && (
+            <AgendaView
+              planItems={planItems}
+              history={state.history}
+              tasks={state.tasks}
+              quickSummary={state.quickSummary}
+              onUpdateQuickSummary={handleUpdateQuickSummary}
+              onAddPlanItem={handleAddPlanItem}
+              onTogglePlanItemStatus={handleTogglePlanItemStatus}
+              onUpdatePlanItem={handleUpdatePlanItem}
+              onDeletePlanItem={handleDeletePlanItem}
+              onReschedulePlanItem={handleReschedulePlanItem}
+              onRescheduleOverdue={handleRescheduleOverdue}
+              onOpenRegistroModal={() => setIsRegisterModalOpen(true)}
+              onDeleteRecord={handleDeleteRecord}
+              onEditRecord={handleEditRecord}
+              onStartStudy={(taskId) => {
+                if (taskId) {
+                  setSelectedTaskIdForPomodoro(taskId);
+                }
+                setCurrentTab('timer');
+              }}
+            />
+          )}
 
-        {/* ABA 6: CONFIGURAÇÕES & BACKUP */}
-        {currentTab === 'config' && (
-          <Configuracoes
-            appState={state}
-            user={user}
-            onUpdateSettings={handleUpdateSettings}
-            onImportState={handleImportState}
-            onResetData={handleResetData}
-            isBackupWarning={isBackupWarning}
-            onExportBackup={handleExportBackup}
-            onUpdateUser={handleUpdateUser}
-            onResetCurriculum={handleResetCurriculum}
-            onOpenTutorial={() => setIsTutorialOpen(true)}
-          />
-        )}
+          {/* ABA 6: CONFIGURAÇÕES & BACKUP */}
+          {currentTab === 'config' && (
+            <Configuracoes
+              appState={state}
+              user={user}
+              onUpdateSettings={handleUpdateSettings}
+              onImportState={handleImportState}
+              onResetData={handleResetData}
+              isBackupWarning={isBackupWarning}
+              onExportBackup={handleExportBackup}
+              onUpdateUser={handleUpdateUser}
+              onResetCurriculum={handleResetCurriculum}
+              onOpenTutorial={() => setIsTutorialOpen(true)}
+            />
+          )}
+        </div>
       </main>
 
       {/* Botão Flutuante (FAB) de Registrar no Mobile (< 640px) */}

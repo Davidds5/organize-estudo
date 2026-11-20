@@ -53,7 +53,7 @@ function LoginForm() {
   return (
     <div className="min-h-screen bg-canvas text-stone flex flex-col justify-between p-4 sm:p-8">
       {/* Top Header */}
-      <div className="max-w-md w-full mx-auto pt-6 sm:pt-12 text-center">
+      <div className="max-w-md w-full mx-auto pt-6 sm:pt-12 text-center animate-reveal stagger-1">
         <div className="inline-flex items-center justify-center gap-2.5 px-4 py-2 bg-card border border-stone/15 rounded-full shadow-tactile-sm mb-5">
           <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center text-accent">
             <BookOpen size={18} />
@@ -72,10 +72,10 @@ function LoginForm() {
       </div>
 
       {/* Login Card */}
-      <div className="max-w-md w-full mx-auto my-6">
-        <div className="bg-card border border-stone/15 rounded-2xl p-6 sm:p-8 shadow-tactile">
+      <div className="max-w-md w-full mx-auto my-6 animate-reveal stagger-2">
+        <div className="bg-card border border-stone/15 rounded-2xl p-6 sm:p-8 shadow-tactile hover-lift">
           {error && (
-            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-800 text-xs sm:text-sm font-medium flex items-center gap-2">
+            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-800 text-xs sm:text-sm font-medium flex items-center gap-2 animate-item-add">
               <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
               <span>{error}</span>
             </div>

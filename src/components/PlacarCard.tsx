@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Target, Clock, AlertTriangle, Sparkles, Download, Flame, Trophy, CalendarDays, Compass, Share2 } from 'lucide-react';
+import { AnimatedCounter } from './AnimatedCounter';
 
 interface PlacarCardProps {
   totalTargetDays: number;
@@ -80,7 +81,7 @@ export function PlacarCard({
 
             <div className="flex items-baseline gap-3">
               <span className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#1F140E] font-mono tabular-nums tracking-tight">
-                {completedDays}
+                <AnimatedCounter value={completedDays} />
               </span>
               <span className="text-xl sm:text-2xl text-coffee-faint font-mono font-medium">
                 / {totalTargetDays} dias
@@ -94,24 +95,24 @@ export function PlacarCard({
 
           {/* Lado Direito: Métricas em Cards Táteis */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full md:w-auto">
-            <div className="bg-canvas/80 p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <div className="bg-canvas/80 p-3 sm:p-3.5 rounded-2xl border border-surface-border hover-lift">
               <div className="flex items-center gap-1.5 text-xs text-coffee-faint mb-1">
                 <Clock className="w-3.5 h-3.5 text-terracotta" />
                 <span>Restantes</span>
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-coffee font-mono tabular-nums">
-                {remainingDays}
+                <AnimatedCounter value={remainingDays} />
               </div>
               <span className="text-[10px] text-coffee-muted">dias de foco</span>
             </div>
 
-            <div className="bg-canvas/80 p-3 sm:p-3.5 rounded-2xl border border-surface-border">
+            <div className="bg-canvas/80 p-3 sm:p-3.5 rounded-2xl border border-surface-border hover-lift">
               <div className="flex items-center gap-1.5 text-xs text-coffee-faint mb-1">
                 <Sparkles className="w-3.5 h-3.5 text-terracotta" />
                 <span>Progresso</span>
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-terracotta font-mono tabular-nums">
-                {progressPercent}%
+                <AnimatedCounter value={progressPercent} suffix="%" />
               </div>
               <span className="text-[10px] text-coffee-muted">da jornada</span>
             </div>

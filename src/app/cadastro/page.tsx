@@ -69,7 +69,7 @@ function CadastroForm() {
   return (
     <div className="min-h-screen bg-canvas text-stone flex flex-col justify-between p-4 sm:p-8">
       {/* Top Header */}
-      <div className="max-w-lg w-full mx-auto pt-4 sm:pt-8 text-center">
+      <div className="max-w-lg w-full mx-auto pt-4 sm:pt-8 text-center animate-reveal stagger-1">
         <div className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 bg-card border border-stone/15 rounded-full shadow-tactile-sm mb-4">
           <div className="w-7 h-7 rounded-full bg-accent/15 flex items-center justify-center text-accent">
             <BookOpen size={16} />
@@ -85,10 +85,10 @@ function CadastroForm() {
       </div>
 
       {/* Signup Form */}
-      <div className="max-w-lg w-full mx-auto my-6">
-        <div className="bg-card border border-stone/15 rounded-2xl p-6 sm:p-8 shadow-tactile">
+      <div className="max-w-lg w-full mx-auto my-6 animate-reveal stagger-2">
+        <div className="bg-card border border-stone/15 rounded-2xl p-6 sm:p-8 shadow-tactile hover-lift">
           {error && (
-            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-800 text-xs sm:text-sm font-medium flex items-center gap-2">
+            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-800 text-xs sm:text-sm font-medium flex items-center gap-2 animate-item-add">
               <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
               <span>{error}</span>
             </div>
@@ -186,7 +186,7 @@ function CadastroForm() {
                 <button
                   type="button"
                   onClick={() => setStartTemplate("standard")}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer hover-lift press ${
                     startTemplate === "standard"
                       ? "bg-accent/10 border-accent text-stone shadow-tactile-sm"
                       : "bg-canvas/50 border-stone/15 text-stone/80 hover:border-stone/30"
@@ -209,7 +209,7 @@ function CadastroForm() {
                 <button
                   type="button"
                   onClick={() => setStartTemplate("empty")}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer hover-lift press ${
                     startTemplate === "empty"
                       ? "bg-accent/10 border-accent text-stone shadow-tactile-sm"
                       : "bg-canvas/50 border-stone/15 text-stone/80 hover:border-stone/30"
