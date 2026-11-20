@@ -563,7 +563,7 @@ export function TimerPomodoro({
   return (
     <div className="space-y-5 max-w-2xl mx-auto">
       {/* Seletor de Modos Táteis: Foco (30m) vs Descanso (5m) vs Descanso Longo (15m) */}
-      <div className="flex items-center justify-center gap-2 bg-[#FAF7F2] p-1.5 rounded-2xl border border-[#E8E1D7] shadow-xs relative overflow-hidden">
+      <div className="flex items-center justify-center gap-2 bg-[#FAF7F2] p-1.5 rounded-2xl border border-[#E8E1D7] shadow-xs relative overflow-hidden animate-reveal stagger-1">
         {/* Decoração sutil no canto */}
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
         <button
@@ -573,7 +573,7 @@ export function TimerPomodoro({
             setMode('focus');
             setSecondsRemaining(getInitialSeconds('focus'));
           }}
-          className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer press ${
             mode === 'focus' ? 'btn-tactile shadow-xs' : 'text-coffee-muted hover:text-coffee'
           }`}
         >
@@ -588,7 +588,7 @@ export function TimerPomodoro({
             setMode('shortBreak');
             setSecondsRemaining(getInitialSeconds('shortBreak'));
           }}
-          className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer press ${
             mode === 'shortBreak'
               ? 'btn-tactile bg-emerald-600 shadow-xs'
               : 'text-coffee-muted hover:text-coffee'
@@ -605,7 +605,7 @@ export function TimerPomodoro({
             setMode('longBreak');
             setSecondsRemaining(getInitialSeconds('longBreak'));
           }}
-          className={`hidden xs:flex flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all items-center justify-center gap-1.5 cursor-pointer ${
+          className={`hidden xs:flex flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all items-center justify-center gap-1.5 cursor-pointer press ${
             mode === 'longBreak'
               ? 'btn-tactile bg-[#8E3608] shadow-xs'
               : 'text-coffee-muted hover:text-coffee'
@@ -617,7 +617,7 @@ export function TimerPomodoro({
 
       {/* Card Principal do Pomodoro */}
       <div
-        className={`bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] shadow-xs text-center relative overflow-hidden transition-all ${
+        className={`bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] shadow-xs text-center relative overflow-hidden transition-all hover-lift animate-reveal stagger-2 ${
           hasCardWallpaper && prefs.wallpaperOverlay === 'dark' ? 'text-white' : 'text-coffee'
         }`}
         style={cardStyle}

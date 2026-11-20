@@ -105,9 +105,9 @@ export function BlocoHoje({
             return (
               <div
                 key={item.id}
-                className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                className={`p-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 hover-lift press ${
                   isCompleted
-                    ? 'bg-white/50 border-[#E8E1D7] text-[#8D7B70]'
+                    ? 'bg-white/50 border-[#E8E1D7] text-[#8D7B70] opacity-85'
                     : 'bg-white border-[#E6E0D6] shadow-xs text-[#1F140E]'
                 }`}
               >
@@ -126,7 +126,7 @@ export function BlocoHoje({
                     aria-label={isCompleted ? 'Marcar como pendente' : 'Marcar como concluído'}
                   >
                     {isCompleted ? (
-                      <CheckCircle2 className="w-5 h-5 fill-current" />
+                      <CheckCircle2 className="w-5 h-5 fill-current animate-check-icon" />
                     ) : (
                       <Circle className="w-5 h-5 stroke-[2]" />
                     )}
@@ -134,7 +134,7 @@ export function BlocoHoje({
 
                   <div className="min-w-0 flex-1">
                     <p
-                      className={`text-xs sm:text-sm font-semibold truncate ${
+                      className={`text-xs sm:text-sm font-semibold truncate transition-all duration-200 ${
                         isCompleted ? 'line-through text-[#8D7B70]' : 'text-[#1F140E]'
                       }`}
                     >

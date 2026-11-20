@@ -318,7 +318,7 @@ export function Configuracoes({
           SEÇÃO 1: CONTA
           ========================================================================= */}
       {user && (
-        <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4">
+        <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4 hover-lift animate-reveal stagger-1">
           <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-terracotta" />
@@ -400,7 +400,7 @@ export function Configuracoes({
       {/* =========================================================================
           SEÇÃO 2: RANKING
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4">
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-4 hover-lift animate-reveal stagger-2">
         <div className="flex items-center gap-2 border-b border-surface-border/60 pb-3">
           <Trophy className="w-4 h-4 text-amber-600" />
           <h2 className="text-base font-bold text-coffee">
@@ -439,7 +439,7 @@ export function Configuracoes({
       {/* =========================================================================
           SEÇÃO 3: BACKUP
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5">
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5 hover-lift animate-reveal stagger-3">
         <div className="flex items-center gap-2 border-b border-surface-border/60 pb-3">
           <Cloud className="w-4 h-4 text-terracotta" />
           <h2 className="text-base font-bold text-coffee">
@@ -585,7 +585,7 @@ export function Configuracoes({
       {/* =========================================================================
           SEÇÃO 4: DADOS E PRIVACIDADE
           ========================================================================= */}
-      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5">
+      <div className="bg-card rounded-2xl p-5 border border-surface-border shadow-xs space-y-5 hover-lift animate-reveal stagger-4">
         <div className="flex items-center justify-between border-b border-surface-border/60 pb-3">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-terracotta" />

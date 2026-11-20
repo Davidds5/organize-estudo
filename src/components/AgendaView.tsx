@@ -95,6 +95,7 @@ export function AgendaView({
   // Estado do Mês Selecionado no Calendário
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth()); // 0 a 11
+  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
 
   // Estado do Dia Selecionado (padrão: hoje)
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -116,6 +117,7 @@ export function AgendaView({
   // Navegação do Mês
   const handlePrevMonth = () => {
     triggerHaptic(10);
+    setSlideDirection('prev');
     if (currentMonth === 0) {
       setCurrentMonth(11);
       setCurrentYear((y) => y - 1);
@@ -126,6 +128,7 @@ export function AgendaView({
 
   const handleNextMonth = () => {
     triggerHaptic(10);
+    setSlideDirection('next');
     if (currentMonth === 11) {
       setCurrentMonth(0);
       setCurrentYear((y) => y + 1);
@@ -384,7 +387,16 @@ export function AgendaView({
             </div>
 
             {/* Grade dos Dias do Mês */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            <div
+              key={`${currentYear}-${currentMonth}`}
+              className={`grid grid-cols-7 gap-1 sm:gap-2 ${
+                slideDirection === 'next'
+                  ? 'animate-slide-next'
+                  : slideDirection === 'prev'
+                  ? 'animate-slide-prev'
+                  : ''
+              }`}
+            >
               {calendarDays.map((day) => {
                 const info = dataByDay[day.dateStr];
                 const isToday = day.dateStr === todayStr;
@@ -404,7 +416,7 @@ export function AgendaView({
                       triggerHaptic(10);
                       setSelectedDate(day.dateStr);
                     }}
-                    className={`min-h-[64px] sm:min-h-[76px] p-1.5 sm:p-2 rounded-2xl border flex flex-col justify-between items-stretch text-left transition-all duration-150 cursor-pointer ${
+                    className={`min-h-[64px] sm:min-h-[76px] p-1.5 sm:p-2 rounded-2xl border flex flex-col justify-between items-stretch text-left transition-all duration-150 cursor-pointer hover-lift press ${
                       isSelected
                         ? 'bg-[#1F140E] text-white border-[#1F140E] shadow-tactile scale-[1.02] z-10'
                         : isToday
