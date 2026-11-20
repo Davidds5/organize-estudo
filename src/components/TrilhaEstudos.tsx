@@ -879,7 +879,7 @@ export function TrilhaEstudos({
           Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
         </div>
       ) : (
-        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 shadow-xs relative">
+        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 shadow-xs relative animate-reveal stagger-2">
           {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus) */}
           <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
             <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full" />
@@ -896,7 +896,9 @@ export function TrilhaEstudos({
             return (
               <div
                 key={task.id}
-                className={`relative group transition-colors hover:bg-canvas/30 ${
+                className={`relative group transition-all duration-200 hover-lift press ${
+                  task.status === 'completed' ? 'opacity-85' : ''
+                } hover:bg-canvas/30 ${
                   isSwiped ? 'overflow-hidden' : 'overflow-visible'
                 } ${isMenuOpen ? 'z-30' : 'z-0'}`}
                 onTouchStart={(e) => {
@@ -978,7 +980,7 @@ export function TrilhaEstudos({
                         aria-label="Alternar status"
                       >
                         {task.status === 'completed' && (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100" />
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 animate-check-icon" />
                         )}
                         {task.status === 'in_progress' && (
                           <Clock className="w-5 h-5 text-amber-600 fill-amber-100 animate-pulse" />
@@ -1001,8 +1003,8 @@ export function TrilhaEstudos({
                       }}
                     >
                       <h3
-                        className={`text-xs sm:text-sm font-semibold text-coffee truncate ${
-                          task.status === 'completed' ? 'line-through opacity-65' : ''
+                        className={`text-xs sm:text-sm font-semibold text-coffee truncate transition-all duration-200 ${
+                          task.status === 'completed' ? 'line-through opacity-65 text-coffee-muted' : ''
                         }`}
                       >
                         {task.title}

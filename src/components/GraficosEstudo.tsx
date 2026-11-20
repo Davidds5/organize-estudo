@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { GraficoDistribuicaoHoras } from './GraficoDistribuicaoHoras';
+import { AnimatedCounter } from './AnimatedCounter';
 
 interface GraficosEstudoProps {
   history: StudyDayRecord[];
@@ -227,33 +228,33 @@ export function GraficosEstudo({
             <>
               {/* Grid de 3 Colunas: Rótulos em Caixa Mista, Números Pequenos de Apoio */}
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden transition-all hover-lift press animate-reveal stagger-1">
                   <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Total de horas
                   </span>
                   <span className="text-lg sm:text-xl font-bold font-mono text-coffee tabular-nums mt-0.5 block">
-                    {totalHours}h
+                    <AnimatedCounter value={totalHours} decimals={1} suffix="h" />
                   </span>
                 </div>
 
-                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden transition-all hover-lift press animate-reveal stagger-2">
                   <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Esta semana
                   </span>
                   <span className="text-lg sm:text-xl font-bold font-mono text-terracotta tabular-nums mt-0.5 block">
-                    {hoursThisWeek}h
+                    <AnimatedCounter value={hoursThisWeek} decimals={1} suffix="h" />
                   </span>
                 </div>
 
-                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden">
+                <div className="bg-[#FAF7F2] p-3 sm:p-4 rounded-2xl border border-[#E8E1D7] text-center shadow-xs relative overflow-hidden transition-all hover-lift press animate-reveal stagger-3">
                   <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-[#C85A17]/[0.035] to-transparent rounded-bl-full pointer-events-none" />
                   <span className="text-xs text-coffee-muted font-medium block">
                     Dias estudados
                   </span>
                   <span className="text-lg sm:text-xl font-bold font-mono text-coffee tabular-nums mt-0.5 block">
-                    {totalCompletedDays ?? ((baseDays || 0) + daysStudiedCount)}
+                    <AnimatedCounter value={totalCompletedDays ?? ((baseDays || 0) + daysStudiedCount)} />
                   </span>
                   {baseDays > 0 && (
                     <span className="text-[10px] text-coffee-muted block mt-0.5">
@@ -264,7 +265,7 @@ export function GraficosEstudo({
               </div>
 
               {/* Mini Gráfico com Barras Finas (Sem Moldura de Card Individual) */}
-              <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-6 border border-[#E8E1D7] shadow-xs space-y-4 relative overflow-hidden transition-all">
+              <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-6 border border-[#E8E1D7] shadow-xs space-y-4 relative overflow-hidden transition-all hover-lift animate-reveal stagger-4">
                 <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full pointer-events-none" />
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
                   <div>
@@ -560,7 +561,7 @@ export function GraficosEstudo({
                 return (
                   <div
                     key={user.id}
-                    className={`interactive-item p-3 sm:p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${user.isCurrentUser
+                    className={`interactive-item hover-lift press p-3 sm:p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${user.isCurrentUser
                       ? 'bg-terracotta/5 border-terracotta/30 shadow-xs'
                       : 'bg-canvas/50 border-surface-border'
                       }`}

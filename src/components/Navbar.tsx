@@ -148,10 +148,10 @@ export function Navbar({
                   key={item.tab}
                   onClick={() => onSelectTab(item.tab)}
                   title={item.label}
-                  className={`rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer press ${
                     isActive
-                      ? 'btn-tactile px-3 py-1.5 text-white'
-                      : 'btn-secondary-tactile px-2 xl:px-3 py-1.5 text-coffee'
+                      ? 'btn-tactile px-3 py-1.5 text-white scale-[1.02]'
+                      : 'btn-secondary-tactile px-2 xl:px-3 py-1.5 text-coffee hover-lift'
                   }`}
                 >
                   {item.icon}
@@ -166,8 +166,8 @@ export function Navbar({
             {/* Atalho Configurações */}
             <button
               onClick={() => onSelectTab('config')}
-              className={`p-1.5 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer ${
-                currentTab === 'config' ? 'btn-tactile text-white' : 'btn-secondary-tactile text-coffee'
+              className={`p-1.5 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer press ${
+                currentTab === 'config' ? 'btn-tactile text-white scale-[1.02]' : 'btn-secondary-tactile text-coffee hover-lift'
               }`}
               title="Ajustes & Backup"
             >
