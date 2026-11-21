@@ -143,53 +143,55 @@ export function Navbar({
         data-navbar-side="true"
         aria-label="Navegação Lateral Principal"
         className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col bg-[#F7F3EE] border-r border-surface-border transition-all duration-200 ease-in-out select-none ${
-          isSidebarCollapsed ? 'w-[72px]' : 'w-[240px]'
+          isSidebarCollapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
         {/* Topo da Sidebar: Logo + Botão Colapsar */}
-        <div className={`flex items-center h-16 border-b border-surface-border px-3 ${
-          isSidebarCollapsed ? 'justify-center' : 'justify-between'
-        }`}>
+        <div
+          className={`flex items-center h-16 border-b border-surface-border px-3 ${
+            isSidebarCollapsed ? 'justify-center' : 'justify-between gap-2'
+          }`}
+        >
           {!isSidebarCollapsed ? (
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#C85A17] to-[#8E3608] flex items-center justify-center text-white shadow-xs shrink-0">
-                <Flame className="w-4 h-4 text-[#FAF6F0]" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-[#1F140E] text-base tracking-tight whitespace-nowrap">
-                    Organize<span className="text-terracotta">Estudo</span>
-                  </span>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-terracotta/10 text-terracotta border border-terracotta/20 whitespace-nowrap shrink-0 leading-none">
-                    180D
-                  </span>
+            <>
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#C85A17] to-[#8E3608] flex items-center justify-center text-white shadow-xs shrink-0">
+                  <Flame className="w-4 h-4 text-[#FAF6F0]" />
                 </div>
-                <p className="text-[10px] text-coffee-muted font-medium truncate">
-                  Clovin DEV
-                </p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-[#1F140E] text-[15px] tracking-tight whitespace-nowrap">
+                      Organize<span className="text-terracotta">Estudo</span>
+                    </span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-terracotta/10 text-terracotta border border-terracotta/20 whitespace-nowrap shrink-0 leading-none">
+                      180D
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-coffee-muted font-medium truncate">
+                    Clovin DEV
+                  </p>
+                </div>
               </div>
-            </div>
+
+              <button
+                type="button"
+                onClick={() => onToggleSidebar?.(!isSidebarCollapsed)}
+                className="w-7 h-7 rounded-lg text-coffee-muted hover:text-coffee hover:bg-[#EDE4D8] flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-auto"
+                title="Recolher barra lateral"
+                aria-label="Recolher barra lateral"
+              >
+                <ChevronLeft size={16} />
+              </button>
+            </>
           ) : (
             <div
               className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#C85A17] to-[#8E3608] flex items-center justify-center text-white shadow-xs shrink-0 cursor-pointer"
               onClick={() => onToggleSidebar?.(!isSidebarCollapsed)}
-              title="Expandir menu lateral"
+              title="Expandir barra lateral"
             >
               <Flame className="w-4 h-4 text-[#FAF6F0]" />
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={() => onToggleSidebar?.(!isSidebarCollapsed)}
-            className={`p-1.5 rounded-lg text-coffee-muted hover:text-coffee hover:bg-[#EDE4D8] transition-colors cursor-pointer ${
-              isSidebarCollapsed ? 'hidden' : 'block'
-            }`}
-            title={isSidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-            aria-label={isSidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-          >
-            {isSidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-          </button>
         </div>
 
         {/* Botão Primário: Registrar Estudo */}

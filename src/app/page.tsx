@@ -1387,7 +1387,7 @@ export default function HomePage() {
 
   return (
     <div className={`min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative transition-all duration-200 ease-in-out ${
-      isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[240px]'
+      isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
     }`}>
       {/* Decorações sutis de atmosfera linho/terracota no fundo da página */}
       <div className="pointer-events-none fixed top-0 right-0 w-[550px] h-[550px] bg-gradient-to-bl from-[#C85A17]/[0.035] via-[#C85A17]/[0.015] to-transparent rounded-bl-full blur-2xl -z-10" />
