@@ -184,6 +184,31 @@ body {
     transform: translateX(3px);
     transition: transform var(--duration-fast, 120ms) var(--ease-hover);
   }
+
+  /* Linha de aula no Cronograma: eleva 1 a 2px com fundo suavemente mais claro */
+  .hover-task-row {
+    transition: transform var(--duration-fast, 120ms) var(--ease-hover),
+                background-color var(--duration-fast, 120ms) var(--ease-hover);
+  }
+  .hover-task-row:hover {
+    transform: translateY(-1.5px) !important;
+    background-color: #FFFFFF !important;
+  }
+}
+
+.hover-task-row:active {
+  transform: scale(0.99) !important;
+  background-color: #F2ECE4 !important;
+  transition-duration: 90ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-task-row,
+  .hover-task-row:hover,
+  .hover-task-row:active {
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 /* ==========================================================================

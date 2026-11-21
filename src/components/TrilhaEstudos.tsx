@@ -8,7 +8,6 @@ import {
   Circle,
   Plus,
   ChevronDown,
-  ChevronUp,
   Search,
   ExternalLink,
   Edit3,
@@ -30,7 +29,6 @@ import {
   ArrowRight,
   Target,
   MoreHorizontal,
-  Info,
 } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
 import { INITIAL_TASKS_SEED } from '@/lib/storage';
@@ -214,6 +212,32 @@ export function TrilhaEstudos({
       task.description.toLowerCase().includes(query)
     );
   });
+
+  // Agrupamento de aulas: pendentes e em andamento primeiro; concluídas agrupadas
+  const activeTasks = filteredTasks.filter((t) => t.status !== 'completed');
+  const completedTasks = filteredTasks.filter((t) => t.status === 'completed');
+  const [isCompletedGroupOpen, setIsCompletedGroupOpen] = useState(false);
+
+  // Exibir tag de tecnologia somente quando houver mistura no mesmo módulo
+  const uniqueCategories = Array.from(new Set(monthTasks.map((t) => t.category).filter(Boolean)));
+  const hasMixedCategories = uniqueCategories.length > 1;
+
+  // Formatação de horas: "3h46 de 2h" só quando houver horas gastas; concluída sem horas não mostra "0h / 2h"
+  const formatTaskHours = (spentHours?: number, estimatedHours?: number, isCompleted?: boolean): string | null => {
+    if (spentHours && spentHours > 0) {
+      const h = Math.floor(spentHours);
+      const m = Math.round((spentHours - h) * 60);
+      const spentStr = m === 0 ? `${h}h` : h === 0 ? `${m}min` : `${h}h${String(m).padStart(2, '0')}`;
+      return estimatedHours ? `${spentStr} de ${estimatedHours}h` : spentStr;
+    }
+    if (isCompleted) {
+      return null;
+    }
+    if (estimatedHours && estimatedHours > 0) {
+      return `${estimatedHours}h estimadas`;
+    }
+    return null;
+  };
 
   // Sugestões da Trilha (aulas do template que ainda NÃO foram salvas na conta do usuário)
   const monthTemplates = React.useMemo(() => {
@@ -930,289 +954,370 @@ export function TrilhaEstudos({
           LISTA DE AULAS COMPACTA COM DIVISORES FINOS (ESTILO CLOVIN TÁTIL)
           ========================================================================= */}
       {filteredTasks.length === 0 ? (
-        <div className="bg-[#FAF7F2] rounded-3xl p-6 text-center border border-[#E8E1D7] text-coffee-muted text-xs relative overflow-hidden shadow-xs">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
-          Nenhuma aula neste módulo. Clique em <strong>&quot;+ Nova Aula&quot;</strong> para começar seu próprio plano!
+        <div className="bg-[#FAF7F2] rounded-3xl p-8 sm:p-10 text-center border border-[#E8E1D7] space-y-3.5 shadow-xs relative overflow-hidden transition-all animate-reveal">
+          <div className="w-12 h-12 rounded-2xl bg-terracotta/10 text-terracotta flex items-center justify-center mx-auto border border-terracotta/20">
+            <BookOpen className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-coffee">
+              Nenhuma aula neste módulo ainda
+            </h3>
+            <p className="text-xs text-coffee-muted mt-1 max-w-sm mx-auto leading-relaxed">
+              {searchQuery
+                ? 'Nenhuma aula corresponde aos termos da sua busca.'
+                : 'Adicione sua primeira aula ou use as sugestões da trilha para organizar seus estudos.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="btn-tactile px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs press"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nova aula</span>
+          </button>
         </div>
       ) : (
-        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 shadow-xs relative animate-reveal stagger-2">
+        <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] shadow-xs relative overflow-hidden animate-reveal stagger-2">
           {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus) */}
           <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
             <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full" />
           </div>
-          {filteredTasks.map((task) => {
-            const isExpanded = expandedTaskId === task.id;
-            const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
-            const subtasks = task.subtasks || [];
-            const completedSubCount = subtasks.filter((s) => s.completed).length;
-            const isSelected = selectedTaskIds.includes(task.id);
-            const isMenuOpen = openMenuTaskId === task.id;
-            const isSwiped = swipedTaskId === task.id;
 
-            return (
-              <div
-                key={task.id}
-                className={`relative group transition-all duration-200 hover-lift press ${
-                  task.status === 'completed' ? 'opacity-85' : ''
-                } hover:bg-canvas/30 ${
-                  isSwiped ? 'overflow-hidden' : 'overflow-visible'
-                } ${isMenuOpen ? 'z-30' : 'z-0'}`}
-                onTouchStart={(e) => {
-                  touchStartRef.current = {
-                    id: task.id,
-                    x: e.touches[0].clientX,
-                    y: e.touches[0].clientY,
-                  };
-                }}
-                onTouchEnd={(e) => {
-                  if (!touchStartRef.current || touchStartRef.current.id !== task.id) return;
-                  const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
-                  const deltaY = Math.abs(e.changedTouches[0].clientY - touchStartRef.current.y);
-                  if (deltaX < -50 && deltaY < 35) {
-                    setSwipedTaskId(task.id);
-                  } else if (deltaX > 40) {
-                    setSwipedTaskId(null);
-                  }
-                  touchStartRef.current = null;
-                }}
-              >
-                {/* Ação deslizar para excluir (mobile) */}
-                {isSwiped && (
-                  <div className="absolute inset-y-0 right-0 z-10 flex items-center bg-red-600 text-white animate-in slide-in-from-right duration-200">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSwipedTaskId(null);
-                        onDeleteTask(task.id);
-                      }}
-                      className="px-4 h-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Excluir</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSwipedTaskId(null)}
-                      className="px-2.5 h-full bg-red-700 text-white/80 text-xs font-bold"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
+          {/* Helper de Renderização de Linha de Tarefa */}
+          {(() => {
+            const renderTaskRow = (task: StudyTask) => {
+              const isExpanded = expandedTaskId === task.id;
+              const catInfo = CATEGORY_LABELS[task.category] || CATEGORY_LABELS.geral;
+              const subtasks = task.subtasks || [];
+              const completedSubCount = subtasks.filter((s) => s.completed).length;
+              const isSelected = selectedTaskIds.includes(task.id);
+              const isMenuOpen = openMenuTaskId === task.id;
+              const isSwiped = swipedTaskId === task.id;
+              const isCompleted = task.status === 'completed';
+              const hoursText = formatTaskHours(task.spentHours, task.estimatedHours, isCompleted);
 
-                {/* Linha Principal Compacta com Divisores Finos */}
-                <div className="p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
-                  {/* Status & Título */}
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    {isSelectionMode ? (
-                      <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSelectTask(task.id);
-                        }}
-                        className="flex-shrink-0 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1"
-                      >
-                        <div
-                          className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all ${
-                            isSelected
-                              ? 'bg-terracotta border-terracotta text-white'
-                              : 'border-coffee-muted/40 bg-white hover:border-terracotta'
-                          }`}
-                        >
-                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
-                      </div>
-                    ) : (
+              return (
+                <div
+                  key={task.id}
+                  className={`relative group transition-all duration-150 hover-task-row press ${
+                    isSwiped ? 'overflow-hidden' : 'overflow-visible'
+                  } ${isMenuOpen ? 'z-30' : 'z-0'}`}
+                  onTouchStart={(e) => {
+                    touchStartRef.current = {
+                      id: task.id,
+                      x: e.touches[0].clientX,
+                      y: e.touches[0].clientY,
+                    };
+                  }}
+                  onTouchEnd={(e) => {
+                    if (!touchStartRef.current || touchStartRef.current.id !== task.id) return;
+                    const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+                    const deltaY = Math.abs(e.changedTouches[0].clientY - touchStartRef.current.y);
+                    if (deltaX < -50 && deltaY < 35) {
+                      setSwipedTaskId(task.id);
+                    } else if (deltaX > 40) {
+                      setSwipedTaskId(null);
+                    }
+                    touchStartRef.current = null;
+                  }}
+                >
+                  {/* Ação deslizar para excluir (mobile) */}
+                  {isSwiped && (
+                    <div className="absolute inset-y-0 right-0 z-10 flex items-center bg-red-600 text-white animate-in slide-in-from-right duration-200">
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const nextSt = handleNextStatus(task.status);
-                          if (nextSt === 'completed') triggerHaptic(10);
-                          onToggleStatus(task.id, nextSt);
+                        onClick={() => {
+                          setSwipedTaskId(null);
+                          onDeleteTask(task.id);
                         }}
-                        className="flex-shrink-0 transition-transform active:scale-90 min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1 cursor-pointer"
-                        title="Alternar status (pendente / ativo / concluído)"
-                        aria-label="Alternar status"
+                        className="px-4 h-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
-                        {task.status === 'completed' && (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 animate-check-icon" />
-                        )}
-                        {task.status === 'in_progress' && (
-                          <Clock className="w-5 h-5 text-amber-600 fill-amber-100 animate-pulse" />
-                        )}
-                        {task.status === 'pending' && (
-                          <Circle className="w-5 h-5 text-coffee-faint hover:text-terracotta" />
-                        )}
+                        <Trash2 className="w-4 h-4" />
+                        <span>Excluir</span>
                       </button>
-                    )}
-
-                    {/* Título & Detalhes Discretos em Texto Simples */}
-                    <div
-                      className="min-w-0 flex-1 cursor-pointer"
-                      onClick={() => {
-                        if (isSelectionMode) {
-                          toggleSelectTask(task.id);
-                        } else {
-                          setExpandedTaskId(isExpanded ? null : task.id);
-                        }
-                      }}
-                    >
-                      <h3
-                        className={`text-xs sm:text-sm font-semibold text-coffee truncate transition-all duration-200 ${
-                          task.status === 'completed' ? 'line-through opacity-65 text-coffee-muted' : ''
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => setSwipedTaskId(null)}
+                        className="px-2.5 h-full bg-red-700 text-white/80 text-xs font-bold"
                       >
-                        {task.title}
-                      </h3>
+                        ✕
+                      </button>
+                    </div>
+                  )}
 
-                      <div className="flex items-center gap-2 text-[11px] text-coffee-muted font-normal mt-0.5 flex-wrap">
-                        <span>{catInfo.label}</span>
-                        {task.estimatedHours && (
-                          <>
-                            <span className="text-coffee-faint/60">·</span>
-                            <span className="font-mono">
-                              {task.spentHours || 0}h / {task.estimatedHours}h
-                            </span>
-                          </>
-                        )}
-                        {subtasks.length > 0 && (
-                          <>
-                            <span className="text-coffee-faint/60">·</span>
-                            <span className="font-mono">
+                  {/* Linha Principal Compacta (tocar na linha expande/recolhe) */}
+                  <div
+                    onClick={() => {
+                      if (isSelectionMode) {
+                        toggleSelectTask(task.id);
+                      } else {
+                        setExpandedTaskId(isExpanded ? null : task.id);
+                      }
+                    }}
+                    className="p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3 cursor-pointer select-none"
+                  >
+                    {/* Status Checkbox & Título */}
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      {isSelectionMode ? (
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSelectTask(task.id);
+                          }}
+                          className="flex-shrink-0 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1"
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all ${
+                              isSelected
+                                ? 'bg-terracotta border-terracotta text-white'
+                                : 'border-coffee-muted/40 bg-white hover:border-terracotta'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const nextSt = handleNextStatus(task.status);
+                            if (nextSt === 'completed') triggerHaptic(10);
+                            onToggleStatus(task.id, nextSt);
+                          }}
+                          className="flex-shrink-0 transition-transform active:scale-90 min-h-[40px] min-w-[40px] flex items-center justify-center -ml-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17]"
+                          title="Alternar status (pendente / ativo / concluído)"
+                          aria-label="Alternar status"
+                        >
+                          {task.status === 'completed' && (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 stroke-[2] animate-check-icon shrink-0" />
+                          )}
+                          {task.status === 'in_progress' && (
+                            <Clock className="w-5 h-5 text-amber-600 fill-amber-100 animate-pulse shrink-0" />
+                          )}
+                          {task.status === 'pending' && (
+                            <Circle className="w-5 h-5 text-coffee-faint hover:text-terracotta shrink-0" />
+                          )}
+                        </button>
+                      )}
+
+                      {/* Título & Detalhes Discretos em Texto Simples */}
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          className={`text-xs sm:text-sm font-semibold truncate transition-colors duration-200 ${
+                            isCompleted
+                              ? 'text-[#24211E] line-through decoration-coffee/35'
+                              : 'text-coffee'
+                          }`}
+                        >
+                          {task.title}
+                        </h3>
+
+                        <div className="flex items-center gap-2 text-[11px] text-coffee-muted font-normal mt-0.5 flex-wrap">
+                          {hasMixedCategories && (
+                            <>
+                              <span className="font-medium text-coffee-muted">{catInfo.label}</span>
+                              <span className="text-coffee-faint/60">·</span>
+                            </>
+                          )}
+                          {hoursText && (
+                            <>
+                              <span className="font-mono text-coffee-muted">{hoursText}</span>
+                              {subtasks.length > 0 && <span className="text-coffee-faint/60">·</span>}
+                            </>
+                          )}
+                          {subtasks.length > 0 && (
+                            <span className="font-mono text-coffee-muted">
                               {completedSubCount}/{subtasks.length} tópicos
                             </span>
-                          </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Ações da Linha: apenas Menu "⋯" único */}
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center gap-1 flex-shrink-0"
+                    >
+                      <div className="relative" data-task-menu>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMenuTaskId(isMenuOpen ? null : task.id)}
+                          className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17]"
+                          title="Opções da aula"
+                          aria-label="Opções da aula"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div className="absolute right-0 top-full mt-1.5 w-44 bg-card border border-[#E8E1D7] rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTaskId(null);
+                                setEditingTask({ ...task });
+                              }}
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-coffee hover:bg-[#F7F3EE] text-left cursor-pointer transition-colors"
+                            >
+                              <Edit3 className="w-3.5 h-3.5 text-terracotta" />
+                              <span>Editar Aula</span>
+                            </button>
+
+                            {/* Opção Mover para outro mês */}
+                            {months.length > 1 && (
+                              <div className="pt-1.5 border-t border-[#E8E1D7] px-2 py-1 space-y-1">
+                                <span className="text-[10px] font-bold text-coffee-muted uppercase tracking-wider block">
+                                  Mover para:
+                                </span>
+                                <div className="flex flex-wrap gap-1">
+                                  {months
+                                    .filter((m) => m.month !== task.month)
+                                    .map((m) => (
+                                      <button
+                                        key={m.month}
+                                        type="button"
+                                        onClick={async (e) => {
+                                          e.stopPropagation();
+                                          setOpenMenuTaskId(null);
+                                          if (onBatchTaskAction) {
+                                            await onBatchTaskAction([task.id], 'move', m.month);
+                                          }
+                                        }}
+                                        className="px-2 py-1 bg-white hover:bg-terracotta/10 hover:text-terracotta border border-surface-border rounded-lg text-[10px] font-bold text-coffee cursor-pointer transition-colors"
+                                      >
+                                        Mês {m.month}
+                                      </button>
+                                    ))}
+                                </div>
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTaskId(null);
+                                onDeleteTask(task.id);
+                              }}
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 text-left cursor-pointer transition-colors border-t border-[#E8E1D7] mt-1 pt-1.5"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Excluir</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Ações da Linha: apenas Menu "⋯" e Expandir visíveis */}
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1 flex-shrink-0"
-                  >
-                    {/* Menu "⋯" com Editar e Excluir */}
-                    <div className="relative" data-task-menu>
-                      <button
-                        type="button"
-                        onClick={() => setOpenMenuTaskId(isMenuOpen ? null : task.id)}
-                        className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
-                        title="Opções da aula"
-                        aria-label="Opções da aula"
-                      >
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
+                  {/* Detalhes Expansíveis (Accordion aberto ao tocar na linha) */}
+                  {isExpanded && (
+                    <div className="px-4 pb-4 pt-1 border-t border-surface-border/60 bg-canvas/40 space-y-3 text-xs">
+                      {task.description && (
+                        <p className="text-coffee-muted leading-relaxed">
+                          {task.description}
+                        </p>
+                      )}
 
-                      {isMenuOpen && (
-                        <div className="absolute right-0 top-full mt-1.5 w-36 bg-card border border-[#E8E1D7] rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 space-y-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuTaskId(null);
-                              setEditingTask({ ...task });
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-coffee hover:bg-[#F7F3EE] text-left cursor-pointer transition-colors"
-                          >
-                            <Edit3 className="w-3.5 h-3.5 text-terracotta" />
-                            <span>Editar Aula</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuTaskId(null);
-                              onDeleteTask(task.id);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 text-left cursor-pointer transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Excluir</span>
-                          </button>
+                      {task.link && (() => {
+                        try {
+                          const parsedUrl = new URL(task.link);
+                          if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return null;
+                          return (
+                            <div>
+                              <a
+                                href={task.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-terracotta font-bold flex items-center gap-1 hover:underline inline-flex min-h-[36px]"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" /> Abrir Link de Estudo
+                              </a>
+                            </div>
+                          );
+                        } catch {
+                          return null;
+                        }
+                      })()}
+
+                      {/* Subtarefas Checklist */}
+                      {subtasks.length > 0 && (
+                        <div className="bg-card p-3 rounded-xl border border-surface-border space-y-1.5">
+                          <span className="font-bold text-coffee flex items-center gap-1">
+                            <ListTodo className="w-3.5 h-3.5 text-terracotta" />
+                            Checklist da Aula ({completedSubCount}/{subtasks.length}):
+                          </span>
+
+                          <div className="space-y-1 pt-1">
+                            {subtasks.map((sub) => (
+                              <div
+                                key={sub.id}
+                                onClick={() => onToggleSubtask(task.id, sub.id)}
+                                className="flex items-center gap-2 p-1.5 rounded hover:bg-canvas cursor-pointer min-h-[36px]"
+                              >
+                                <div
+                                  className={`w-4 h-4 rounded flex items-center justify-center border ${
+                                    sub.completed
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'border-coffee/30 bg-white'
+                                  }`}
+                                >
+                                  {sub.completed && <Check className="w-2.5 h-2.5" />}
+                                </div>
+                                <span className={sub.completed ? 'line-through text-coffee-muted' : 'text-coffee'}>
+                                  {sub.title}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
+                  )}
+                </div>
+              );
+            };
 
-                    {/* Botão Expandir Accordion */}
+            return (
+              <>
+                {/* 1. AULAS ATIVAS (PENDENTES E EM ANDAMENTO) */}
+                {activeTasks.length > 0 && (
+                  <div className="divide-y divide-[#E8E1D7]/70">
+                    {activeTasks.map((t) => renderTaskRow(t))}
+                  </div>
+                )}
+
+                {/* 2. AULAS CONCLUÍDAS (AGRUPADAS EM "CONCLUÍDAS (N)", RECOLHIDAS POR PADRÃO) */}
+                {completedTasks.length > 0 && (
+                  <div className={activeTasks.length > 0 ? 'border-t border-[#E8E1D7]' : ''}>
                     <button
                       type="button"
-                      onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                      className="btn-secondary-tactile p-2 rounded-lg text-coffee-muted hover:text-coffee min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
-                      title={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}
-                      aria-label={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}
+                      onClick={() => setIsCompletedGroupOpen(!isCompletedGroupOpen)}
+                      className="w-full p-3.5 sm:px-4 flex items-center justify-between text-xs font-bold text-coffee-muted hover:text-coffee bg-[#FAF7F2] hover:bg-[#F4ECE1]/60 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17]"
+                      aria-expanded={isCompletedGroupOpen}
                     >
-                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 stroke-[2.2]" />
+                        <span>Concluídas ({completedTasks.length})</span>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          isCompletedGroupOpen ? 'rotate-180' : ''
+                        }`}
+                      />
                     </button>
-                  </div>
-                </div>
-
-                {/* Detalhes Expansíveis (Accordion) */}
-                {isExpanded && (
-                  <div className="px-4 pb-4 pt-1 border-t border-surface-border/60 bg-canvas/40 space-y-3 text-xs">
-                    {task.description && (
-                      <p className="text-coffee-muted leading-relaxed">
-                        {task.description}
-                      </p>
-                    )}
-
-                    {task.link && (() => {
-                      try {
-                        const parsedUrl = new URL(task.link);
-                        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return null;
-                        return (
-                          <div>
-                            <a
-                              href={task.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-terracotta font-bold flex items-center gap-1 hover:underline inline-flex min-h-[36px]"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" /> Abrir Link de Estudo
-                            </a>
-                          </div>
-                        );
-                      } catch {
-                        return null;
-                      }
-                    })()}
-
-                    {/* Subtarefas Checklist */}
-                    {subtasks.length > 0 && (
-                      <div className="bg-card p-3 rounded-xl border border-surface-border space-y-1.5">
-                        <span className="font-bold text-coffee flex items-center gap-1">
-                          <ListTodo className="w-3.5 h-3.5 text-terracotta" />
-                          Checklist da Aula ({completedSubCount}/{subtasks.length}):
-                        </span>
-
-                        <div className="space-y-1 pt-1">
-                          {subtasks.map((sub) => (
-                            <div
-                              key={sub.id}
-                              onClick={() => onToggleSubtask(task.id, sub.id)}
-                              className="flex items-center gap-2 p-1.5 rounded hover:bg-canvas cursor-pointer min-h-[36px]"
-                            >
-                              <div
-                                className={`w-4 h-4 rounded flex items-center justify-center border ${
-                                  sub.completed
-                                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                                    : 'border-coffee/30 bg-white'
-                                }`}
-                              >
-                                {sub.completed && <Check className="w-2.5 h-2.5" />}
-                              </div>
-                              <span className={sub.completed ? 'line-through text-coffee-muted' : 'text-coffee'}>
-                                {sub.title}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
+                    {isCompletedGroupOpen && (
+                      <div className="divide-y divide-[#E8E1D7]/70 border-t border-[#E8E1D7]/60">
+                        {completedTasks.map((t) => renderTaskRow(t))}
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </>
             );
-          })}
+          })()}
         </div>
       )}
 
