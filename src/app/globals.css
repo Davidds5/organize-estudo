@@ -458,7 +458,8 @@ a:focus:not(:focus-visible) {
   width: 24px;
   border-radius: 9999px;
   background-color: #C85A17;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: left 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
               opacity 150ms ease-out;
 }
 
