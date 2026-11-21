@@ -12,7 +12,6 @@ import {
   PlusCircle,
   Flame,
   ChevronLeft,
-  ChevronRight,
   ChevronDown,
   LogOut,
   ShieldCheck,
