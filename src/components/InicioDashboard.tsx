@@ -148,7 +148,6 @@ export function InicioDashboard({
           >
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.02] to-transparent rounded-tr-full pointer-events-none" />
 
             {/* Subtítulo intencional com sublinhado suave */}
             <div className="flex items-center justify-between gap-3 mb-2">
@@ -340,7 +339,6 @@ export function InicioDashboard({
           <div className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden space-y-6 transition-all hover-lift">
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
 
             {/* JORNADA: Régua dos 6 Meses com Dia 26 · faltam 154 */}
             <section

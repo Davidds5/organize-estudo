@@ -624,7 +624,6 @@ export function TimerPomodoro({
       >
         {/* Decoração sutil de calor de linho/terracota no canto */}
         <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-36 h-36 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
         {/* Overlay se papel de parede ativo no card */}
         {hasCardWallpaper && (
           <div

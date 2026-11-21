@@ -209,7 +209,6 @@ export function GraficosEstudo({
             <div className="bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] text-center space-y-3 shadow-xs relative overflow-hidden transition-all">
               {/* Decoração sutil de calor de linho/terracota no canto */}
               <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-28 h-28 bg-gradient-to-tr from-[#A25265]/[0.02] to-transparent rounded-tr-full pointer-events-none" />
               <p className="text-xs sm:text-sm font-medium text-coffee">
                 Sem estudos nos últimos 7 dias. Comece com um Pomodoro de 30 min.
               </p>
@@ -385,7 +384,6 @@ export function GraficosEstudo({
           <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-7 border border-[#E8E1D7] shadow-xs space-y-5 relative overflow-hidden transition-all">
             {/* Decoração sutil de calor de linho/terracota no canto */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#A25265]/[0.025] to-transparent rounded-tr-full pointer-events-none" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
