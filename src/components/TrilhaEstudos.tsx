@@ -633,30 +633,34 @@ export function TrilhaEstudos({
         <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
           <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full" />
         </div>
-        {/* LINHA 1: TÍTULO DO MÓDULO + SEMANAS + TOGGLE DETALHES */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-coffee leading-tight truncate">
+        {/* LINHA 1: CABEÇALHO DO MÓDULO (MÊS N COMO TÍTULO PEQUENO + NOME EDITADO ABAIXO) */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-[#C85A17] uppercase tracking-wider">
+                Mês {currentMonthData.month}
+              </span>
+              {currentMonthData.weeks && (
+                <span className="text-[11px] font-medium text-coffee-muted">
+                  · {currentMonthData.weeks}
+                </span>
+              )}
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-coffee leading-tight truncate mt-0.5">
               {currentMonthData.title}
             </h2>
-            {currentMonthData.weeks && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-canvas border border-surface-border text-coffee-muted shrink-0">
-                {currentMonthData.weeks}
-              </span>
-            )}
           </div>
 
-          {/* Toggle de Detalhes do Módulo (recolhido por padrão) */}
+          {/* Toggle de Detalhes do Módulo (texto "Detalhes" que expande foco e marco) */}
           {(currentMonthData.subtitle || currentMonthData.focus || currentMonthData.milestone) && (
             <button
               type="button"
               onClick={() => setIsDetailsOpen(!isDetailsOpen)}
-              className="btn-secondary-tactile px-2.5 py-1 rounded-xl text-[11px] font-bold text-coffee-muted hover:text-coffee flex items-center gap-1 cursor-pointer shrink-0 min-h-[38px]"
-              title={isDetailsOpen ? 'Recolher detalhes do módulo' : 'Ver descrição, foco e marco'}
+              className="btn-secondary-tactile px-3 py-1.5 rounded-xl text-xs font-bold text-coffee-muted hover:text-coffee flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17] press"
+              title={isDetailsOpen ? 'Recolher detalhes do módulo' : 'Ver foco e marco do módulo'}
               aria-expanded={isDetailsOpen}
             >
-              <Info className="w-3.5 h-3.5 text-terracotta" />
-              <span className="hidden xs:inline">Detalhes</span>
+              <span>Detalhes</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   isDetailsOpen ? 'rotate-180' : ''
