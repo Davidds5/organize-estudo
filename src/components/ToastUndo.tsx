@@ -37,7 +37,7 @@ export function ToastUndo({ toast, onClose }: ToastUndoProps) {
   if (!toast) return null;
 
   return (
-    <div className="fixed bottom-20 md:bottom-8 right-4 left-4 md:left-auto md:w-96 z-50 animate-toast">
+    <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom,16px))] lg:bottom-8 right-4 left-4 sm:left-auto sm:w-96 z-50 animate-toast">
       <div className="bg-[#1F140E] text-[#FAF6F0] rounded-2xl p-4 shadow-2xl border border-white/10 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs sm:text-sm font-medium leading-tight">

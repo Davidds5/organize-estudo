@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AppState,
@@ -56,6 +56,60 @@ export default function HomePage() {
   const [planItems, setPlanItems] = useState<PlanItem[]>([]);
   const [isAddPlanModalOpen, setIsAddPlanModalOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+
+  // Estado da Barra Lateral (Desktop >= 1024px) com persistência em localStorage
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      if (saved !== null) {
+        setIsSidebarCollapsed(saved === 'true');
+      }
+    } catch {
+      // Ignora erro em modo restrito
+    }
+  }, []);
+
+  const handleToggleSidebar = (collapsed: boolean) => {
+    setIsSidebarCollapsed(collapsed);
+    try {
+      localStorage.setItem('sidebar_collapsed', String(collapsed));
+    } catch {
+      // Ignora erro
+    }
+  };
+
+  // Badges de Status Reativos: Timer rodando & Tarefas atrasadas
+  const [hasActiveTimer, setHasActiveTimer] = useState(false);
+  useEffect(() => {
+    const checkTimer = () => {
+      try {
+        const raw = localStorage.getItem('organize_estudo_pomodoro_timer_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setHasActiveTimer(parsed.status === 'running');
+        } else {
+          setHasActiveTimer(false);
+        }
+      } catch {
+        setHasActiveTimer(false);
+      }
+    };
+    checkTimer();
+    const interval = setInterval(checkTimer, 1000);
+    window.addEventListener('storage', checkTimer);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', checkTimer);
+    };
+  }, []);
+
+  const hasOverdueTasks = useMemo(() => {
+    const today = getTodayDateString();
+    return planItems.some(
+      (i) => i.date < today && i.status !== 'concluido' && i.status !== 'pulado'
+    );
+  }, [planItems]);
 
   // Abertura automática do onboarding na primeira visita
   useEffect(() => {
@@ -1332,10 +1386,12 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative">
+    <div className={`min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative transition-all duration-200 ease-in-out ${
+      isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[240px]'
+    }`}>
       {/* Decorações sutis de atmosfera linho/terracota no fundo da página */}
       <div className="pointer-events-none fixed top-0 right-0 w-[550px] h-[550px] bg-gradient-to-bl from-[#C85A17]/[0.035] via-[#C85A17]/[0.015] to-transparent rounded-bl-full blur-2xl -z-10" />
-      {/* Top Navbar com perfil do usuário logado */}
+      {/* Top Navbar & Sidebar com perfil do usuário logado */}
       <Navbar
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
@@ -1345,6 +1401,11 @@ export default function HomePage() {
         todayHours={stats.todayHoursLogged}
         user={user}
         onLogout={handleLogout}
+        onOpenTutorial={() => setIsTutorialOpen(true)}
+        hasActiveTimer={hasActiveTimer}
+        hasOverdueTasks={hasOverdueTasks}
+        isSidebarCollapsed={isSidebarCollapsed}
+        onToggleSidebar={handleToggleSidebar}
       />
 
       {/* Banner de Migração de Dados Locais (Compacto em 1 linha) */}
@@ -1528,7 +1589,7 @@ export default function HomePage() {
       {!isRegisterModalOpen && currentTab !== 'timer' && (
         <button
           onClick={() => setIsRegisterModalOpen(true)}
-          style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px) + 12px)' }}
+          style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px) + 16px)' }}
           className="sm:hidden fixed right-4 z-40 btn-tactile rounded-full w-12 h-12 shadow-tactile flex items-center justify-center cursor-pointer transition-all active:scale-95"
           title="Registrar Estudo"
           aria-label="Registrar Estudo"
