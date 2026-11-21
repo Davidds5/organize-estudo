@@ -635,7 +635,7 @@ export function TrilhaEstudos({
                       className={`w-3.5 h-3.5 shrink-0 stroke-[2.5] ${
                         isSelected ? 'text-white' : 'text-emerald-700'
                       }`}
-                      title="Módulo 100% concluído"
+                      aria-label="Módulo 100% concluído"
                     />
                   )}
                 </button>
