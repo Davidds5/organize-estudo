@@ -156,14 +156,14 @@ body {
   }
 
   .interactive-card:hover {
-    transform: translateY(-1.5px);
-    box-shadow: 0 6px 16px -4px rgba(36, 33, 30, 0.05);
-    border-color: rgba(200, 90, 23, 0.25);
+    transform: translateY(-2.5px) !important;
+    box-shadow: 0 12px 28px -4px rgba(36, 33, 30, 0.1) !important;
+    border-color: rgba(200, 90, 23, 0.3) !important;
   }
 
   .interactive-item:hover {
-    transform: translateX(2px);
-    background-color: #FAF8F5;
+    transform: translateX(3px) !important;
+    background-color: #FAF8F5 !important;
   }
 
   .hover-lift {
@@ -172,8 +172,9 @@ body {
                 border-color var(--duration-normal, 200ms) var(--ease-hover);
   }
   .hover-lift:hover {
-    transform: translateY(-2.5px);
-    box-shadow: 0 10px 24px -4px rgba(36, 33, 30, 0.08);
+    transform: translateY(-3px) !important;
+    box-shadow: 0 12px 28px -4px rgba(36, 33, 30, 0.12), 0 0 0 1px rgba(200, 90, 23, 0.18) !important;
+    border-color: rgba(200, 90, 23, 0.35) !important;
   }
   .hover-lift:hover .hover-icon-lift {
     transform: translateY(-1.5px) scale(1.05);
@@ -202,7 +203,7 @@ body {
 }
 
 .animate-reveal {
-  animation: revealIn var(--duration-slow, 350ms) var(--ease-entrance) both;
+  animation: revealIn var(--duration-slow, 350ms) var(--ease-entrance) backwards;
 }
 
 .reveal {
@@ -242,7 +243,7 @@ body {
 }
 
 .page-enter {
-  animation: pageFadeIn 180ms var(--ease-entrance) both;
+  animation: pageFadeIn 180ms var(--ease-entrance) backwards;
 }
 
 /* FEEDBACK DE TOQUE CELULAR (.press / :active 120ms) */

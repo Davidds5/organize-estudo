@@ -42,7 +42,7 @@ export function BlocoHoje({
   return (
     <section
       aria-labelledby="bloco-hoje-heading"
-      className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-7 shadow-xs space-y-4 relative overflow-hidden transition-all"
+      className="bg-[#FAF7F2] border border-[#E8E1D7] rounded-3xl p-5 sm:p-7 shadow-xs space-y-4 relative overflow-hidden transition-all hover-lift"
     >
       {/* Decoração sutil de calor de linho/terracota no canto */}
       <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#C85A17]/[0.055] via-[#C85A17]/[0.02] to-transparent rounded-bl-full pointer-events-none" />
@@ -202,7 +202,7 @@ export function BlocoHoje({
                 {suggestedTasks.slice(0, 3).map((task) => (
                   <div
                     key={task.id}
-                    className="p-3 bg-white border border-[#E6E0D6] rounded-2xl flex items-center justify-between gap-2.5 text-xs shadow-2xs"
+                    className="p-3 bg-white border border-[#E6E0D6] rounded-2xl flex items-center justify-between gap-2.5 text-xs shadow-2xs hover-lift press transition-all"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-[#1F140E] truncate">
