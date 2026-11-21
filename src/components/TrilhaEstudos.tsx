@@ -197,6 +197,10 @@ export function TrilhaEstudos({
     .filter((t) => t.month === currentMonthData.month)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
+  // Mês ativo de estudo no plano geral (primeiro mês que contém tarefas não concluídas)
+  const activeStudyMonth =
+    tasks.find((t) => t.status !== 'completed')?.month ?? months[0]?.month ?? 1;
+
   const completedCount = monthTasks.filter((t) => t.status === 'completed').length;
   const totalCount = monthTasks.length;
   const monthPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -547,8 +551,8 @@ export function TrilhaEstudos({
         {/* Decoração sutil de calor de linho/terracota no canto */}
         <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs sm:text-sm font-black text-coffee uppercase tracking-wider truncate">
-            Cronograma de Módulos:
+          <span className="text-xs sm:text-sm font-bold text-coffee truncate">
+            Módulos
           </span>
 
           <button
@@ -572,9 +576,11 @@ export function TrilhaEstudos({
           >
             {months.map((mod) => {
               const isSelected = mod.month === currentMonthData.month;
+              const isCurrentStudyMonth = mod.month === activeStudyMonth;
               const mTasks = tasks.filter((t) => t.month === mod.month);
               const comp = mTasks.filter((t) => t.status === 'completed').length;
               const tot = mTasks.length;
+              const isMonthCompleted = tot > 0 && comp === tot;
 
               return (
                 <button
@@ -584,18 +590,30 @@ export function TrilhaEstudos({
                     setSelectedMonth(mod.month);
                     if (isSelectionMode) setSelectedTaskIds([]);
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 cursor-pointer min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17] focus-visible:ring-offset-1 ${
-                    isSelected ? 'btn-tactile shadow-xs' : 'btn-secondary-tactile'
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 flex-shrink-0 cursor-pointer min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17] focus-visible:ring-offset-1 press ${
+                    isSelected
+                      ? 'btn-tactile shadow-xs text-white'
+                      : isCurrentStudyMonth
+                      ? 'bg-[#F4ECE1] border-2 border-[#C85A17]/60 text-[#1F140E] hover:border-[#C85A17]'
+                      : 'btn-secondary-tactile text-coffee'
                   }`}
                 >
                   <span>Mês {mod.month}</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-canvas text-coffee-muted'
+                    className={`text-[11px] font-mono tabular-nums ${
+                      isSelected ? 'text-white/85' : 'text-coffee-muted'
                     }`}
                   >
-                    {comp}/{tot}
+                    ({comp}/{tot})
                   </span>
+                  {isMonthCompleted && (
+                    <Check
+                      className={`w-3.5 h-3.5 shrink-0 stroke-[2.5] ${
+                        isSelected ? 'text-white' : 'text-emerald-700'
+                      }`}
+                      title="Módulo 100% concluído"
+                    />
+                  )}
                 </button>
               );
             })}
