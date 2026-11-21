@@ -422,15 +422,53 @@ a:focus:not(:focus-visible) {
   animation: slidePrev var(--duration-normal, 200ms) var(--ease-entrance) both;
 }
 
-/* 6. BOTTOM NAVBAR FEEDBACK TÁTIL & ATIVO */
-.bottom-nav-item {
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-              color 120ms ease-out;
+/* 6. BOTTOM NAVBAR & SIDEBAR FEEDBACK TÁTIL & ATIVO */
+.bottom-nav-item,
+.nav-touch-item {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 150ms ease-out,
+              background-color 150ms ease-out;
 }
 
-.bottom-nav-item:active {
-  transform: scale(0.93) !important;
-  transition-duration: 90ms !important;
+.bottom-nav-item:active,
+.nav-touch-item:active {
+  transform: scale(0.96) !important;
+  opacity: 0.9;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-touch-item:hover svg,
+  .bottom-nav-item:hover svg {
+    transform: translateY(-2px);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-sidebar-item:hover {
+    background-color: #FAF6F0;
+    color: #1F140E;
+    transform: translateX(3px);
+    transition: transform 150ms ease-out, background-color 150ms ease-out;
+  }
+}
+
+.nav-indicator-pill {
+  position: absolute;
+  top: 2px;
+  height: 3px;
+  width: 24px;
+  border-radius: 9999px;
+  background-color: #C85A17;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 150ms ease-out;
+}
+
+.nav-indicator-side {
+  position: absolute;
+  left: 0;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background-color: #C85A17;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* 7. PREFERS-REDUCED-MOTION (ACESSIBILIDADE) */
@@ -511,7 +549,8 @@ html.modo-foco-open body {
 }
 
 html.modo-foco-open [data-navbar-top],
-html.modo-foco-open [data-navbar-bottom] {
+html.modo-foco-open [data-navbar-bottom],
+html.modo-foco-open [data-navbar-side] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
