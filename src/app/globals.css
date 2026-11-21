@@ -246,7 +246,17 @@ body {
   animation: pageFadeIn 180ms var(--ease-entrance) backwards;
 }
 
-/* FEEDBACK DE TOQUE CELULAR (.press / :active 120ms) */
+/* Reset de contorno em clique com mouse (mantendo foco acessível para teclado) */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none;
+}
+
+:focus-visible {
+  outline: 2px solid #C85A17 !important;
+  outline-offset: 2px !important;
+}
 .press {
   transition: transform var(--duration-fast, 120ms) var(--ease-press),
               filter var(--duration-fast, 120ms) ease-out;

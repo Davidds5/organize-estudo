@@ -101,6 +101,31 @@ export function TrilhaEstudos({
   const touchStartRef = React.useRef<{ id: string; x: number; y: number } | null>(null);
   const actionsMenuRef = React.useRef<HTMLDivElement>(null);
 
+  // Controle de overflow/scroll da barra de abas de meses
+  const monthsScrollRef = React.useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkMonthsScroll = React.useCallback(() => {
+    const el = monthsScrollRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 2);
+    setCanScrollRight(scrollWidth > clientWidth && scrollLeft + clientWidth < scrollWidth - 4);
+  }, []);
+
+  React.useEffect(() => {
+    checkMonthsScroll();
+    const el = monthsScrollRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', checkMonthsScroll, { passive: true });
+    window.addEventListener('resize', checkMonthsScroll);
+    return () => {
+      el.removeEventListener('scroll', checkMonthsScroll);
+      window.removeEventListener('resize', checkMonthsScroll);
+    };
+  }, [checkMonthsScroll, months.length]);
+
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
       if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target as Node)) {
@@ -536,9 +561,15 @@ export function TrilhaEstudos({
           </button>
         </div>
 
-        {/* Chips de Módulos com Scroll Horizontal e Indicador de Continuidade */}
+        {/* Chips de Módulos com Scroll Horizontal e Indicador Condicional de Continuidade */}
         <div className="relative">
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none scroll-smooth">
+          {canScrollLeft && (
+            <div className="pointer-events-none absolute left-0 top-0 bottom-1 w-6 bg-gradient-to-r from-[#FAF7F2] to-transparent z-10" />
+          )}
+          <div
+            ref={monthsScrollRef}
+            className="flex gap-2 overflow-x-auto pb-1 px-0.5 pr-4 scrollbar-none scroll-smooth"
+          >
             {months.map((mod) => {
               const isSelected = mod.month === currentMonthData.month;
               const mTasks = tasks.filter((t) => t.month === mod.month);
@@ -548,11 +579,12 @@ export function TrilhaEstudos({
               return (
                 <button
                   key={mod.month}
+                  type="button"
                   onClick={() => {
                     setSelectedMonth(mod.month);
                     if (isSelectionMode) setSelectedTaskIds([]);
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 cursor-pointer min-h-[44px] ${
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 flex-shrink-0 cursor-pointer min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17] focus-visible:ring-offset-1 ${
                     isSelected ? 'btn-tactile shadow-xs' : 'btn-secondary-tactile'
                   }`}
                 >
@@ -568,8 +600,10 @@ export function TrilhaEstudos({
               );
             })}
           </div>
-          {/* Indicador sutil de que há mais abas à direita */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-6 bg-gradient-to-l from-card to-transparent" />
+          {/* Indicador de continuidade exibido estritamente quando há overflow à direita */}
+          {canScrollRight && (
+            <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[#FAF7F2] to-transparent z-10" />
+          )}
         </div>
       </div>
 
