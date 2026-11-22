@@ -218,22 +218,22 @@ export default function HomePage() {
 
           const serverTasksMapped: StudyTask[] = hasServerTasks
             ? tasksData.tasks.map((t: any) => ({
-                id: t.id,
-                month: t.month,
-                week: t.week,
-                category: t.category,
-                title: t.title,
-                description: t.description || '',
-                status: t.status,
-                order: t.order,
-                estimatedHours: t.estimatedHours,
-                spentHours: t.spentHours,
-                link: t.link || undefined,
-                notes: t.notes || undefined,
-                subtasks: t.subtasks || [],
-                completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
-                isCustom: t.isCustom,
-              }))
+              id: t.id,
+              month: t.month,
+              week: t.week,
+              category: t.category,
+              title: t.title,
+              description: t.description || '',
+              status: t.status,
+              order: t.order,
+              estimatedHours: t.estimatedHours,
+              spentHours: t.spentHours,
+              link: t.link || undefined,
+              notes: t.notes || undefined,
+              subtasks: t.subtasks || [],
+              completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : undefined,
+              isCustom: t.isCustom,
+            }))
             : [];
 
           // Regra soberana: a tela só mostra o que está salvo no banco
@@ -252,16 +252,16 @@ export default function HomePage() {
 
           const serverRecordsMapped: StudyDayRecord[] = hasServerRecords
             ? recordsData.records.map((r: any) => ({
-                id: r.id,
-                date: r.date,
-                hours: r.hours,
-                topics: r.topics || [],
-                dayType: r.dayType,
-                rating: r.rating,
-                notes: r.notes || '',
-                taskId: r.taskId,
-                taskTitle: r.taskTitle,
-              }))
+              id: r.id,
+              date: r.date,
+              hours: r.hours,
+              topics: r.topics || [],
+              dayType: r.dayType,
+              rating: r.rating,
+              notes: r.notes || '',
+              taskId: r.taskId,
+              taskTitle: r.taskTitle,
+            }))
             : [];
 
           const finalRecords: StudyDayRecord[] = [...serverRecordsMapped];
@@ -284,14 +284,14 @@ export default function HomePage() {
 
           const serverMonths: MonthModule[] = monthsData && Array.isArray(monthsData.months)
             ? monthsData.months.map((m: any) => ({
-                month: m.month,
-                title: m.title,
-                subtitle: m.subtitle || '',
-                weeks: m.weeks || '',
-                focus: m.focus || '',
-                milestone: m.milestone || '',
-                userEdited: m.userEdited,
-              }))
+              month: m.month,
+              title: m.title,
+              subtitle: m.subtitle || '',
+              weeks: m.weeks || '',
+              focus: m.focus || '',
+              milestone: m.milestone || '',
+              userEdited: m.userEdited,
+            }))
             : [];
 
           // Mescla protetiva de módulos: dados do banco têm prioridade absoluta.
@@ -714,10 +714,10 @@ export default function HomePage() {
       tasks: prev.tasks.map((t) =>
         t.month === monthNumber
           ? {
-              ...t,
-              status: newStatus,
-              completedAt: markCompleted ? nowIso : undefined,
-            }
+            ...t,
+            status: newStatus,
+            completedAt: markCompleted ? nowIso : undefined,
+          }
           : t
       ),
     }));
@@ -796,9 +796,9 @@ export default function HomePage() {
       tasks: prev.tasks.filter((t) => t.id !== taskId),
       settings: tKey
         ? {
-            ...prev.settings,
-            deletedTemplateKeys: Array.from(new Set([...(prev.settings.deletedTemplateKeys || []), tKey])),
-          }
+          ...prev.settings,
+          deletedTemplateKeys: Array.from(new Set([...(prev.settings.deletedTemplateKeys || []), tKey])),
+        }
         : prev.settings,
     }));
 
@@ -986,10 +986,10 @@ export default function HomePage() {
             months: [...prev.months, restoredMonth].sort((a, b) => a.month - b.month),
             tasks: prevMoveTo
               ? prev.tasks.map((t) =>
-                  restoredTasks.some((rt: any) => rt.id === t.id)
-                    ? { ...t, month: restoredMonth.month }
-                    : t
-                )
+                restoredTasks.some((rt: any) => rt.id === t.id)
+                  ? { ...t, month: restoredMonth.month }
+                  : t
+              )
               : [...prev.tasks, ...restoredTasks],
           }));
 
@@ -1055,10 +1055,10 @@ export default function HomePage() {
         action === 'delete'
           ? `${taskIds.length} aulas excluídas.`
           : action === 'move'
-          ? `${taskIds.length} aulas movidas para o Módulo ${targetMonth}.`
-          : action === 'complete'
-          ? `${taskIds.length} aulas marcadas como concluídas.`
-          : `${taskIds.length} aulas marcadas como pendentes.`;
+            ? `${taskIds.length} aulas movidas para o Módulo ${targetMonth}.`
+            : action === 'complete'
+              ? `${taskIds.length} aulas marcadas como concluídas.`
+              : `${taskIds.length} aulas marcadas como pendentes.`;
 
       setToast({
         id: `toast-${Date.now()}`,
@@ -1136,8 +1136,8 @@ export default function HomePage() {
         newDone >= matchingPlanItem.plannedMinutes
           ? 'concluido'
           : matchingPlanItem.status === 'pendente'
-          ? 'em_andamento'
-          : matchingPlanItem.status;
+            ? 'em_andamento'
+            : matchingPlanItem.status;
 
       setPlanItems((prev) =>
         prev.map((p) =>
@@ -1386,7 +1386,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className={`min-h-screen bg-canvas pb-32 sm:pb-16 text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative transition-all duration-200 ease-in-out ${
+    <div className={`min-h-screen bg-canvas text-coffee selection:bg-terracotta/20 selection:text-terracotta overflow-x-hidden relative transition-all duration-200 ease-in-out ${
       isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
     }`}>
       {/* Decorações sutis de atmosfera linho/terracota no fundo da página */}
@@ -1448,7 +1448,7 @@ export default function HomePage() {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-[calc(104px+env(safe-area-inset-bottom,16px))] landscape:pb-[calc(72px+env(safe-area-inset-bottom,16px))] sm:pb-16 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
+      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-[calc(116px+env(safe-area-inset-bottom,20px))] landscape:pb-[calc(72px+env(safe-area-inset-bottom,16px))] sm:pb-16 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
         <div key={currentTab} className="page-enter">
           {/* ABA 1: INÍCIO (HERO DOMINANTE, RÉGUA DA JORNADA & PULSO DO DIA) */}
           {currentTab === 'dashboard' && (

@@ -617,13 +617,11 @@ export function TimerPomodoro({
 
       {/* Card Principal do Pomodoro */}
       <div
-        className={`bg-[#FAF7F2] rounded-3xl p-6 sm:p-8 border border-[#E8E1D7] shadow-xs text-center relative overflow-hidden transition-all hover-lift animate-reveal stagger-2 ${
+        className={`bg-[#FAF7F2] rounded-3xl p-4 sm:p-8 border border-[#E8E1D7] shadow-xs text-center relative overflow-hidden transition-all hover-lift animate-reveal stagger-2 ${
           hasCardWallpaper && prefs.wallpaperOverlay === 'dark' ? 'text-white' : 'text-coffee'
         }`}
         style={cardStyle}
       >
-        {/* Decoração sutil de calor de linho/terracota no canto */}
-        <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-bl from-[#C85A17]/[0.06] via-[#C85A17]/[0.025] to-transparent rounded-bl-full pointer-events-none" />
         {/* Overlay se papel de parede ativo no card */}
         {hasCardWallpaper && (
           <div
@@ -692,10 +690,10 @@ export function TimerPomodoro({
         </div>
 
         {/* Display do Cronômetro Pomodoro */}
-        <div className="relative z-10 my-6 sm:my-8">
+        <div className="relative z-10 my-3 sm:my-8">
           <div className="inline-block relative">
             <div
-              className={`text-7xl sm:text-8xl md:text-9xl font-black font-mono tabular-nums tracking-tighter ${
+              className={`text-6xl sm:text-8xl md:text-9xl font-black font-mono tabular-nums tracking-tighter ${
                 hasCardWallpaper && prefs.wallpaperOverlay === 'dark'
                   ? mode === 'focus'
                     ? 'text-white'
@@ -793,7 +791,7 @@ export function TimerPomodoro({
         </div>
 
         {/* Contador de Ciclos Concluídos */}
-        <div className="relative z-10 mt-8 pt-5 border-t border-surface-border flex items-center justify-between text-xs">
+        <div className="relative z-10 mt-4 sm:mt-8 pt-3 sm:pt-5 border-t border-surface-border flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <span className="font-bold text-coffee">Ciclos de Foco Hoje:</span>
             <div className="flex items-center gap-1">

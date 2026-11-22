@@ -108,8 +108,8 @@ export function TrilhaEstudos({
     const el = monthsScrollRef.current;
     if (!el) return;
     const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 2);
-    setCanScrollRight(scrollWidth > clientWidth && scrollLeft + clientWidth < scrollWidth - 4);
+    setCanScrollLeft(scrollLeft > 4);
+    setCanScrollRight(scrollWidth - (scrollLeft + clientWidth) > 6);
   }, []);
 
   React.useEffect(() => {
@@ -572,8 +572,6 @@ export function TrilhaEstudos({
           CABEÇALHO: SELETOR DE MÓDULOS / MESES
           ========================================================================= */}
       <div className="bg-[#FAF7F2] rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-2.5 relative overflow-hidden transition-all">
-        {/* Decoração sutil de calor de linho/terracota no canto */}
-        <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#C85A17]/[0.045] to-transparent rounded-bl-full pointer-events-none" />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs sm:text-sm font-bold text-coffee truncate">
             Módulos
@@ -592,11 +590,11 @@ export function TrilhaEstudos({
         {/* Chips de Módulos com Scroll Horizontal e Indicador Condicional de Continuidade */}
         <div className="relative">
           {canScrollLeft && (
-            <div className="pointer-events-none absolute left-0 top-0 bottom-1 w-6 bg-gradient-to-r from-[#FAF7F2] to-transparent z-10" />
+            <div className="pointer-events-none absolute left-0 top-0 bottom-1 w-10 bg-gradient-to-r from-[#FAF7F2] via-[#FAF7F2]/80 to-transparent z-10" />
           )}
           <div
             ref={monthsScrollRef}
-            className="flex gap-2 overflow-x-auto pb-1 px-0.5 pr-4 scrollbar-none scroll-smooth"
+            className="flex gap-2 overflow-x-auto pb-1 px-1 pr-6 scrollbar-none scroll-smooth"
           >
             {months.map((mod) => {
               const isSelected = mod.month === currentMonthData.month;
@@ -617,8 +615,6 @@ export function TrilhaEstudos({
                   className={`px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 flex-shrink-0 cursor-pointer min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A17] focus-visible:ring-offset-1 press ${
                     isSelected
                       ? 'btn-tactile shadow-xs text-white'
-                      : isCurrentStudyMonth
-                      ? 'bg-[#F4ECE1] border-2 border-[#C85A17]/60 text-[#1F140E] hover:border-[#C85A17]'
                       : 'btn-secondary-tactile text-coffee'
                   }`}
                 >
@@ -630,6 +626,12 @@ export function TrilhaEstudos({
                   >
                     ({comp}/{tot})
                   </span>
+                  {isCurrentStudyMonth && !isSelected && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0"
+                      title="Mês em andamento"
+                    />
+                  )}
                   {isMonthCompleted && (
                     <Check
                       className={`w-3.5 h-3.5 shrink-0 stroke-[2.5] ${
@@ -642,9 +644,9 @@ export function TrilhaEstudos({
               );
             })}
           </div>
-          {/* Indicador de continuidade exibido estritamente quando há overflow à direita */}
+          {/* Indicador suave de continuidade exibido estritamente quando há overflow à direita */}
           {canScrollRight && (
-            <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[#FAF7F2] to-transparent z-10" />
+            <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-12 bg-gradient-to-l from-[#FAF7F2] via-[#FAF7F2]/80 to-transparent z-10" />
           )}
         </div>
       </div>
@@ -653,10 +655,6 @@ export function TrilhaEstudos({
           CABEÇALHO ENXUTO DO MÊS ATUAL (STICKY AO ROLAR A LISTA)
           ========================================================================= */}
       <div className="sticky top-14 sm:top-16 z-20 bg-[#FAF7F2]/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 border border-[#E8E1D7] shadow-xs space-y-3 relative transition-all">
-        {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus com overflow-hidden) */}
-        <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full" />
-        </div>
         {/* LINHA 1: CABEÇALHO DO MÓDULO (MÊS N COMO TÍTULO PEQUENO + NOME EDITADO ABAIXO) */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -670,7 +668,7 @@ export function TrilhaEstudos({
                 </span>
               )}
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-coffee leading-tight truncate mt-0.5">
+            <h2 className="text-base sm:text-lg font-bold text-coffee leading-tight line-clamp-2 mt-0.5">
               {currentMonthData.title}
             </h2>
           </div>
@@ -979,11 +977,6 @@ export function TrilhaEstudos({
         </div>
       ) : (
         <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] shadow-xs relative overflow-hidden animate-reveal stagger-2">
-          {/* Decoração sutil de calor de linho/terracota no canto (isolada para não cortar menus) */}
-          <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-            <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full" />
-          </div>
-
           {/* Helper de Renderização de Linha de Tarefa */}
           {(() => {
             const renderTaskRow = (task: StudyTask) => {
@@ -1313,6 +1306,17 @@ export function TrilhaEstudos({
                         {completedTasks.map((t) => renderTaskRow(t))}
                       </div>
                     )}
+                    {activeTasks.length === 0 && !isCompletedGroupOpen && (
+                      <div className="p-4 text-center text-xs text-coffee-muted border-t border-[#E8E1D7]/60 bg-[#FAF7F2]/50">
+                        <p className="font-bold text-coffee flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 inline shrink-0" />
+                          Todas as {completedTasks.length} aulas deste módulo estão concluídas!
+                        </p>
+                        <p className="text-[11px] mt-1 text-coffee-muted">
+                          Toque em &quot;Concluídas ({completedTasks.length})&quot; acima para rever os conteúdos.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -1347,7 +1351,6 @@ export function TrilhaEstudos({
           </div>
 
           <div className="bg-[#FAF7F2] rounded-3xl border border-[#E8E1D7] divide-y divide-[#E8E1D7]/70 overflow-hidden shadow-xs relative">
-            <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.04] to-transparent rounded-bl-full pointer-events-none" />
             {suggestedTasks.map((sug) => {
               const catInfo = CATEGORY_LABELS[sug.category] || CATEGORY_LABELS.geral;
               return (

@@ -264,8 +264,7 @@ export function GraficosEstudo({
               </div>
 
               {/* Mini Gráfico com Barras Finas (Sem Moldura de Card Individual) */}
-              <div className="bg-[#FAF7F2] rounded-3xl p-5 sm:p-6 border border-[#E8E1D7] shadow-xs space-y-4 relative overflow-hidden transition-all hover-lift animate-reveal stagger-4">
-                <div className="absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl from-[#C85A17]/[0.05] to-transparent rounded-bl-full pointer-events-none" />
+              <div className="bg-[#FAF7F2] rounded-3xl p-4 sm:p-6 border border-[#E8E1D7] shadow-xs space-y-3 relative overflow-hidden transition-all hover-lift animate-reveal stagger-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border/60 pb-3">
                   <div>
                     <h3 className="text-sm font-semibold text-coffee flex items-center gap-2">
@@ -302,7 +301,7 @@ export function GraficosEstudo({
                         >
                           {day.hours > 0 ? `${day.hours}h` : ''}
                         </span>
-                        <div className="w-full flex justify-center items-end h-20 sm:h-24">
+                        <div className="w-full flex justify-center items-end h-16 sm:h-24">
                           <div
                             style={{ height: `${heightPercent}%` }}
                             className={`w-2.5 sm:w-3 rounded-full transition-all duration-300 ${
