@@ -7,7 +7,7 @@ async function main() {
   console.log("👑 CRIANDO CONTA MASTER ADMINISTRADOR DO DAVID");
   console.log("=======================================================\n");
 
-  const email = "ds2945294@gmail.com";
+  const email = process.env.TEST_EMAIL ?? 'demo@example.com';
   const rawPassword = "ClovinAdmin2026!";
 
   // 1. Limpa conta existente com todas as relações em cascata

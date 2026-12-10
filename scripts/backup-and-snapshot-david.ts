@@ -5,7 +5,7 @@ import path from 'path';
 const prisma = new PrismaClient();
 
 async function backupAndSnapshot() {
-  const email = 'ds2945294@gmail.com';
+  const email = process.env.TEST_EMAIL ?? 'demo@example.com';
   console.log(`Buscando dados de ${email}...`);
 
   const user = await prisma.user.findUnique({
@@ -33,7 +33,7 @@ async function backupAndSnapshot() {
     fs.mkdirSync(backupDir, { recursive: true });
   }
 
-  const backupFilePath = path.join(backupDir, `backup-david-ds2945294-pre-agenda-${timestamp}.json`);
+  const backupFilePath = path.join(backupDir, `backup-david-pre-agenda-${timestamp}.json`);
   const snapshot = {
     userId: user.id,
     email: user.email,

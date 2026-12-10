@@ -12,7 +12,7 @@ if (!fs.existsSync(screenshotDir)) {
 
 const prisma = new PrismaClient();
 
-async function getAuthCookie(email = 'ds2945294@gmail.com') {
+async function getAuthCookie(email = process.env.TEST_EMAIL ?? 'demo@example.com') {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new Error('Usuário não encontrado: ' + email);
   return await signSessionToken({
@@ -38,7 +38,7 @@ async function run() {
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
   });
 
-  const davidToken = await getAuthCookie('ds2945294@gmail.com');
+  const davidToken = await getAuthCookie();
 
   console.log('1. Capturando Início Desktop com Bloco Hoje (Conta David)...');
   const deskContext = await browser.newContext({

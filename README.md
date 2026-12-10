@@ -1,43 +1,54 @@
-# 🎯 OrganizeEstudo (Jornada 180 Dias)
+# OrganizeEstudo — Plataforma Web de Planejamento e Rotina de Estudos
 
-Web App oficial do David (Clovin DEV) para acompanhamento, registro e planejamento da meta dos **180 Dias de Estudo Efetivo** rumo ao Fullstack / SaaS Pro.
+> **Problema:** estudantes autodidatas e universitários abandonam cronogramas em planilhas por falta de acompanhamento visual de constância, timer integrado e organização mobile-first.
+>
+> **Solução:** aplicação web Full Stack multi-usuário (PWA) em produção para planejamento de metas, controle de horas estudadas, cronograma semanal, Pomodoro em tela cheia e histórico de evolução.
 
----
-
-## 🎨 Design System Clovin Tátil (`/front_padrao`)
-- **Paleta Terrosa Mineral:** Linho `#F7F3EE`, Branco Puro `#FFFFFF`, Café Escuro `#1F140E`, Terracota `#C85A17`.
-- **Física & Relevo Tátil:** Botões `.btn-tactile` e `.btn-secondary-tactile` com deslocamento físico e sombras offset profundas.
-- **Mobile First & PWA:** Barra de navegação inferior fixa para controle com uma mão e suporte a PWA (Adicionar à Tela de Início).
+- **Aplicação em produção:** https://organize-estudo.vercel.app
 
 ---
 
-## 🚀 Como Executar
+## Stack & Arquitetura
 
-### 1. No Computador:
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, PWA
+- **Backend:** Node.js (Next.js Route Handlers), Prisma ORM, PostgreSQL (Neon), Zod
+- **Segurança & Performance:** Autenticação com `jose` (JWT) + `bcryptjs`, rate limiting com Upstash Redis
+- **Infra & CI:** Vercel + GitHub Actions (`lint` e `tsc --noEmit`)
+
+---
+
+## Funcionalidades Principais
+
+- **Painel multi-usuário autenticado:** cada estudante acompanha seus próprios módulos, metas diárias e progresso real.
+- **Modo Foco / Pomodoro:** timer dedicado para sessões de estudo sem distração com persistência automática.
+- **Navegação responsiva:** barra inferior no mobile e sidebar colapsável no desktop.
+- **Backup e exportação:** salvaguarda dos registros de estudo diretamente pela interface.
+
+---
+
+## Decisões Técnicas
+
+1. **Validação estrita de entrada com Zod:** todas as rotas de API validam payloads antes de persistir no PostgreSQL via Prisma.
+2. **Isolamento por usuário autenticado:** consultas filtradas pelo `userId` da sessão JWT no servidor, evitando exposição de dados entre contas.
+3. **Proteção contra abuso em rotas sensíveis:** rate limiting distribuído com Upstash Redis nas rotas de autenticação.
+
+---
+
+## Como Rodar Localmente
+
 ```bash
+# 1. Clone e instale as dependências
+git clone https://github.com/Davidds5/organize-estudo.git
+cd organize-estudo
 npm install
+
+# 2. Configure as variáveis de ambiente
+cp .env.example .env
+
+# 3. Banco de dados e servidor local
+npx prisma generate
+npx prisma migrate deploy
 npm run dev
 ```
-Acesse em: `http://localhost:3000`
 
-### 2. Abrir no Celular (Mesma Rede Wi-Fi):
-```bash
-npx next dev -H 0.0.0.0 -p 3000
-```
-No navegador do celular, digite o IP da sua máquina (ex: `http://192.168.1.15:3000`).
-
-### 3. Deploy Gratuito na Vercel (Para Acessar de Qualquer Lugar):
-1. Suba o repositório no seu GitHub.
-2. Acesse a [Vercel](https://vercel.com) e importe o repositório `OrganizeEstudo`.
-3. Pronto! O app estará no ar com link HTTPS (ex: `https://organize-estudo.vercel.app`) para você abrir no Safari/Chrome do celular e tocar em **"Adicionar à Tela de Início"**.
-
----
-
-## 📊 Funcionalidades
-- **Placar dos 180 Dias:** Dias cumpridos (seed inicial: 26/180), dias restantes, % e barra visual.
-- **Meta Diária de Horas:** Alternador inteligente *Trabalho (1h30–2h)* vs *Folga (3h–5h)* com medição em tempo real.
-- **Timer Pomodoro em Blocos de 30m:** Metodologia 4 passos (Vídeo 10m ➔ Fundamento 5m ➔ Código 10m ➔ Desafio 5m) com cálculo por timestamp imune ao bloqueio de tela.
-- **Trilha dos 6 Meses:** Módulos M1 a M6 com checkboxes interativos (Concluído, Em Andamento, Pendente) e adição de aulas customizadas.
-- **Histórico & Diário:** Lista de sessões estudadas com notas, estrelas e resumo de foco rápido.
-- **Backup Local:** Exportar e Importar JSON para nunca perder seus dados e sincronizar entre dispositivos.
-
+Acesse `http://localhost:3000`.

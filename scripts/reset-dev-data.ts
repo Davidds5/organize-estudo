@@ -63,7 +63,7 @@ async function main() {
   console.log(`✅ Backup integral salvo com sucesso em: ${backupFilePath}\n`);
 
   // 6. Localizar usuário principal
-  const targetEmail = process.env.ADMIN_EMAIL || "ds2945294@gmail.com";
+  const targetEmail = process.env.ADMIN_EMAIL || (process.env.TEST_EMAIL ?? 'demo@example.com');
   const user = await prisma.user.findUnique({
     where: { email: targetEmail },
   });

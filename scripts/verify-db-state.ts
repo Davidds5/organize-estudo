@@ -11,7 +11,7 @@ async function check() {
   console.log('Tabelas encontradas:', tableCheck.map((t: any) => t.table_name));
 
   console.log('\n--- 2. AULAS DO MÊS 1 DE DAVID ---');
-  const user = await prisma.user.findUnique({ where: { email: 'ds2945294@gmail.com' } });
+  const user = await prisma.user.findUnique({ where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' } });
   if (!user) {
     console.log('David não encontrado');
     return;

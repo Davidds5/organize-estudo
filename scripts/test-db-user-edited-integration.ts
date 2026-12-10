@@ -126,7 +126,7 @@ async function runIntegrationTest() {
 
   // 6. Confirmação do AGENTS.md: conta do David intacta
   const david = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     select: { id: true, email: true, baseDays: true },
   });
   const tasksCount = await prisma.studyTask.count({ where: { userId: david!.id } });

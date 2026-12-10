@@ -11,7 +11,7 @@ if (!fs.existsSync(screenshotDir)) {
 
 const prisma = new PrismaClient();
 
-async function getAuthCookie(email = 'ds2945294@gmail.com') {
+async function getAuthCookie(email = process.env.TEST_EMAIL ?? 'demo@example.com') {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new Error('Usuário não encontrado: ' + email);
   return await signSessionToken({

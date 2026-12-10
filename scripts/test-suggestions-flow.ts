@@ -162,7 +162,7 @@ async function runTest() {
 
   console.log('6. Verificando integridade da conta de David...');
   const david = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { tasks: true, months: true },
   });
   console.log(`David: ${david?.tasks.length} tarefas, ${david?.months.length} módulos, baseDays ${david?.baseDays}`);

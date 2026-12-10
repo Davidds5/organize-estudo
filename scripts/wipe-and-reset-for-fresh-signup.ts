@@ -51,7 +51,7 @@ async function main() {
   console.log("🎉 PRONTO PARA O NOVO CADASTRO!");
   console.log("=======================================================");
   console.log("Agora você pode voltar para a tela de Cadastro (/cadastro),");
-  console.log("digitar seu e-mail (ds2945294@gmail.com), seu apelido (Clovin)");
+  console.log(`digitar seu e-mail (${process.env.TEST_EMAIL ?? 'demo@example.com'}), seu apelido (Clovin)`);
   console.log("e a NOVA SENHA que você desejar!");
   console.log("O sistema criará sua conta como ADMIN automaticamente com baseDays = 26.");
   console.log("=======================================================\n");

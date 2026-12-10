@@ -2,7 +2,7 @@ import { prisma } from '../src/lib/prisma';
 
 async function main() {
   const david = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { tasks: true, months: true, studyRecords: true },
   });
 

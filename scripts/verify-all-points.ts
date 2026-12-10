@@ -197,14 +197,14 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
   // ---------------------------------------------------------------------------
   // VERIFICAÇÃO FINAL AGENTS.MD (DAVID SILVA)
   // ---------------------------------------------------------------------------
-  console.log("\n--- VERIFICAÇÃO FINAL: AGENTS.MD (ds2945294@gmail.com) ---");
+  console.log(`\n--- VERIFICAÇÃO FINAL: AGENTS.MD (${process.env.TEST_EMAIL ?? 'demo@example.com'}) ---`);
   const david = await prisma.user.findUnique({
-    where: { email: "ds2945294@gmail.com" },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { _count: { select: { tasks: true, months: true } } },
   });
   assert.strictEqual(david?._count.tasks, 25, "David deve ter 25 tarefas");
   assert.strictEqual(david?._count.months, 6, "David deve ter 6 meses");
-  console.log("🛡️ AGENTS.md CONFIRMADO: ds2945294@gmail.com continua 100% íntegro!");
+  console.log(`🛡️ AGENTS.md CONFIRMADO: ${process.env.TEST_EMAIL ?? 'demo@example.com'} continua 100% íntegro!`);
 
   await browser.close();
   console.log("\n==================================================================");

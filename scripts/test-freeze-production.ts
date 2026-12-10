@@ -23,7 +23,7 @@ async function runFreezeTests() {
 
   // Snapshot inicial da conta do David
   const davidBefore = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { tasks: true, months: true, studyRecords: true },
   });
   console.log('\n--- VERIFICAÇÃO INICIAL (CONTA DAVID) ---');
@@ -261,7 +261,7 @@ async function runFreezeTests() {
     // -------------------------------------------------------------------------
     console.log('\n--- AUDITORIA FINAL (CONTA DAVID) ---');
     const davidAfter = await prisma.user.findUnique({
-      where: { email: 'ds2945294@gmail.com' },
+      where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
       include: { tasks: true, months: true, studyRecords: true },
     });
 

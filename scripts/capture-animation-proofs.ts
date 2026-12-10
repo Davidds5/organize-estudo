@@ -24,7 +24,7 @@ async function waitForServer(url: string, timeoutMs = 15000): Promise<boolean> {
 async function main() {
   console.log('=== AUDITORIA 1: SELECT DE VERIFICAÇÃO INICIAL DA CONTA DO DAVID ===');
   const davidBefore = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { tasks: true, months: true, studyRecords: true },
   });
 
@@ -43,7 +43,7 @@ async function main() {
   console.log(JSON.stringify(davidBeforeSnapshot, null, 2));
 
   if (!davidBefore) {
-    throw new Error('Usuário ds2945294@gmail.com não encontrado!');
+    throw new Error(`Usuário ${process.env.TEST_EMAIL ?? 'demo@example.com'} não encontrado!`);
   }
 
   const token = await signSessionToken({
@@ -226,7 +226,7 @@ async function main() {
   // -------------------------------------------------------------------------
   console.log('\n=== AUDITORIA 2: SELECT DE AUDITORIA FINAL DA CONTA DO DAVID ===');
   const davidAfter = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { tasks: true, months: true, studyRecords: true },
   });
 

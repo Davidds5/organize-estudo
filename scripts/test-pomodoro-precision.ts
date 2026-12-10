@@ -151,7 +151,7 @@ async function main() {
     // -------------------------------------------------------------------------
     console.log('\n--- 4. AUDITORIA FINAL DA CONTA DO DAVID (SELECT) ---');
     const david = await prisma.user.findUnique({
-      where: { email: 'ds2945294@gmail.com' },
+      where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
       include: { tasks: true, months: true, studyRecords: true },
     });
 

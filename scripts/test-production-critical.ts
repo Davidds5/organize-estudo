@@ -173,10 +173,10 @@ async function main() {
 
   // Conferência estrita da conta do David
   const davidUser = await prisma.user.findUnique({
-    where: { email: "ds2945294@gmail.com" },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { months: true, tasks: true, studyRecords: true },
   });
-  console.log(`\nContagens da conta do David (ds2945294@gmail.com):`);
+  console.log(`\nContagens da conta do David (${process.env.TEST_EMAIL ?? 'demo@example.com'}):`);
   console.log(`- Módulos: ${davidUser?.months.length} (esperado 1)`);
   console.log(`- Tarefas: ${davidUser?.tasks.length} (esperado 0)`);
   console.log(`- Registros: ${davidUser?.studyRecords.length} (esperado 0)`);

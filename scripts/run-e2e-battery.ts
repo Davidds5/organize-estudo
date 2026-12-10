@@ -9,7 +9,7 @@ import path from "path";
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const PROD_URL = "https://organize-estudo.vercel.app";
 const SCREENSHOT_DIR = "C:/Users/david/.gemini/antigravity/brain/6f635924-a10c-4b1f-b5ca-404a64b55101/screenshots";
-const DAVID_EMAIL = "ds2945294@gmail.com";
+const DAVID_EMAIL = process.env.TEST_EMAIL ?? 'demo@example.com';
 
 // Result tracker
 export interface TestResult {
@@ -214,7 +214,7 @@ async function main() {
   console.log("=================================================================\n");
 
   davidBaseline = await getDavidCounts();
-  console.log("Contagens iniciais da conta do David (ds2945294@gmail.com):", davidBaseline);
+  console.log(`Contagens iniciais da conta do David (${DAVID_EMAIL}):`, davidBaseline);
 
   await createTestAccounts();
   await verifyDavidUntouched("Criação de contas de teste");
@@ -2307,7 +2307,7 @@ async function main() {
   let md = "# Relatório de Testes de Ponta a Ponta — OrganizeEstudo\n\n";
   md += `**Data da Execução:** ${new Date().toLocaleString("pt-BR")}\n`;
   md += `**Alvos Testados:** \`http://localhost:3000\` (Código Fase 2) e \`${PROD_URL}\` (Produção Vercel)\n`;
-  md += `**Blindagem do Usuário (ds2945294@gmail.com):** ✅ Confirmado 100% inalterado (Módulos: ${davidBaseline.months}, Tarefas: ${davidBaseline.tasks}, Registros: ${davidBaseline.records}, Subtarefas: ${davidBaseline.subtasks}, BaseDays: ${davidBaseline.baseDays})\n\n`;
+  md += `**Blindagem do Usuário (${DAVID_EMAIL}):** ✅ Confirmado 100% inalterado (Módulos: ${davidBaseline.months}, Tarefas: ${davidBaseline.tasks}, Registros: ${davidBaseline.records}, Subtarefas: ${davidBaseline.subtasks}, BaseDays: ${davidBaseline.baseDays})\n\n`;
 
   md += "| nº | teste | PASS/FAIL/NÃO AUTOMATIZÁVEL | evidência | severidade |\n";
   md += "|:--:|:------|:---------------------------:|:----------|:----------:|\n";

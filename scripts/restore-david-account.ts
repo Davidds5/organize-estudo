@@ -8,7 +8,7 @@ export {};
 
 async function main() {
   console.log("=== RESTAURAÇÃO ADITIVA BLINDADA: CONTA DAVID SILVA ===");
-  const email = "ds2945294@gmail.com";
+  const email = process.env.TEST_EMAIL ?? 'demo@example.com';
 
   // 1. Localizar o usuário e seu estado inicial
   const user = await prisma.user.findUnique({
@@ -63,7 +63,7 @@ async function main() {
     preference: user.preference,
   };
 
-  const backupFilePath = path.join(backupDir, `backup-david-ds2945294-${timestamp}.json`);
+  const backupFilePath = path.join(backupDir, `backup-david-${timestamp}.json`);
   fs.writeFileSync(backupFilePath, JSON.stringify(snapshotData, null, 2), "utf-8");
   console.log(`✅ Arquivo de backup JSON salvo em: ${backupFilePath}`);
 

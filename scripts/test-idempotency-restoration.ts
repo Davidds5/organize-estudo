@@ -161,10 +161,10 @@ async function main() {
 
   // 5. VERIFICAÇÃO DE SEGURANÇA NA CONTA DO DAVID
   const david = await prisma.user.findUnique({
-    where: { email: "ds2945294@gmail.com" },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: { months: true, tasks: true, studyRecords: true },
   });
-  console.log(`\nVerificação da conta do David (ds2945294@gmail.com):`);
+  console.log(`\nVerificação da conta do David (${process.env.TEST_EMAIL ?? 'demo@example.com'}):`);
   console.log(`- Módulos: ${david?.months.length}`);
   console.log(`- Tarefas: ${david?.tasks.length}`);
   console.log(`- Registros: ${david?.studyRecords.length}`);

@@ -13,7 +13,7 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function getAuthCookie() {
-  const user = await prisma.user.findUnique({ where: { email: 'ds2945294@gmail.com' } });
+  const user = await prisma.user.findUnique({ where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' } });
   if (!user) throw new Error('Usuário não encontrado');
   return await signSessionToken({
     userId: user.id,

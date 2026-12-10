@@ -241,7 +241,7 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
     // -------------------------------------------------------------------------
     console.log("\n--- TESTE 7: Verificação Estrita do AGENTS.md (Conta do David) ---");
     const davidUser = await prisma.user.findUnique({
-      where: { email: "ds2945294@gmail.com" },
+      where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
       include: {
         _count: {
           select: { tasks: true, months: true, backups: true },
@@ -253,7 +253,7 @@ https://organize-estudo.vercel.app/cadastro?ref=share`;
     assert.strictEqual(davidUser?.role, "ADMIN");
     assert.strictEqual(davidUser?._count.tasks, 25, "David deve ter exatamente 25 tarefas");
     assert.strictEqual(davidUser?._count.months, 6, "David deve ter exatamente 6 meses");
-    console.log("🛡️ AGENTS.md CONFIRMADO: Dados de ds2945294@gmail.com 100% íntegros e intactos!");
+    console.log(`🛡️ AGENTS.md CONFIRMADO: Dados de ${process.env.TEST_EMAIL ?? 'demo@example.com'} 100% íntegros e intactos!`);
 
     console.log("\n==================================================================");
     console.log("TODOS OS TESTES DOS 7 ITENS PASSARAM COM SUCESSO ABSOLUTO! 🚀");

@@ -4,7 +4,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   const user = await prisma.user.findUnique({
-    where: { email: "ds2945294@gmail.com" },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: {
       tasks: {
         where: { month: 1 },

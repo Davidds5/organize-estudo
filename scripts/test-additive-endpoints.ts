@@ -151,7 +151,7 @@ async function testAdditiveEndpoints() {
   // 4. CONFERÊNCIA RIGOROSA DA CONTA DO DAVID (AGENTS.md)
   console.log('\n🔍 Conferindo integridade da conta do David (AGENTS.md)...');
   const david = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
     include: {
       tasks: true,
       months: true,

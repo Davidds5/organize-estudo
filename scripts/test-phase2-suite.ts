@@ -263,7 +263,7 @@ async function runPhase2Suite() {
     // -------------------------------------------------------------------------
     console.log('\n--- TESTE 6: VALIDAÇÃO DA RESTAURAÇÃO ADITIVA COM O MÊS 1 DO DAVID ---');
     const davidUser = await prisma.user.findUnique({
-      where: { email: 'ds2945294@gmail.com' },
+      where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
       include: { months: true, tasks: true },
     });
 

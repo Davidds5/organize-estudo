@@ -7,7 +7,7 @@ import { prisma } from '../src/lib/prisma';
 const screenshotDir = 'C:\\Users\\david\\.gemini\\antigravity\\brain\\6f635924-a10c-4b1f-b5ca-404a64b55101\\screenshots';
 
 async function run() {
-  const user = await prisma.user.findUnique({ where: { email: 'ds2945294@gmail.com' } });
+  const user = await prisma.user.findUnique({ where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' } });
   if (!user) throw new Error('David não encontrado');
 
   const token = await signSessionToken({

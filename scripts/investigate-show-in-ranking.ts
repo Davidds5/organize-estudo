@@ -5,7 +5,7 @@ import path from 'path';
 async function main() {
   console.log('--- 1. DADOS DO USUÁRIO DAVID ---');
   const david = await prisma.user.findUnique({
-    where: { email: 'ds2945294@gmail.com' },
+    where: { email: process.env.TEST_EMAIL ?? 'demo@example.com' },
   });
   console.log('David FULL:', david);
 
@@ -31,7 +31,7 @@ async function main() {
     for (const f of files) {
       try {
         const content = JSON.parse(fs.readFileSync(path.join(backupDir, f), 'utf-8'));
-        const u = content.user || content.users?.find?.((x: any) => x.email === 'ds2945294@gmail.com');
+        const u = content.user || content.users?.find?.((x: any) => x.email === (process.env.TEST_EMAIL ?? 'demo@example.com'));
         if (u) {
           console.log(`Backup: ${f} -> showInRanking: ${u.showInRanking}, updatedAt: ${u.updatedAt}`);
         }
