@@ -2,10 +2,24 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { calculateUserRankingMetrics } from "@/lib/fairRanking";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getAuthToken, verifySessionToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
+const rules = {
+  title: "Regras Oficiais do Ranking Justo",
+  description:
+    "Horas via Pomodoro contam integralmente. Horas de lançamento manual têm limite de 2h/dia no ranking. Limite global de 12h/dia.",
+};
+
 export async function GET(request: Request) {
+  const token = await getAuthToken();
+  if (token && (await verifySessionToken(token))?.isDemo) {
+    return NextResponse.json({ ok: true, updatedAt: new Date().toISOString(), rules, leaderboard: [] }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   // Rate limiting público por IP (60 req/min)
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -83,11 +97,7 @@ export async function GET(request: Request) {
     const response = NextResponse.json({
       ok: true,
       updatedAt: now.toISOString(),
-      rules: {
-        title: "Regras Oficiais do Ranking Justo",
-        description:
-          "Horas via Pomodoro contam integralmente. Horas de lançamento manual têm limite de 2h/dia no ranking. Limite global de 12h/dia.",
-      },
+      rules,
       leaderboard: rankedList,
     });
 

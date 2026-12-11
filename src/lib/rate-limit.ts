@@ -14,6 +14,8 @@ interface MemoryRecord {
   resetAt: number;
 }
 const memoryStore = new Map<string, MemoryRecord>();
+const demoMemoryStore = new Map<string, MemoryRecord>();
+let nextDemoCleanup = 0;
 
 // Upstash Redis client singleton (se configurado nas variáveis de ambiente da Vercel)
 let upstashRatelimit: Ratelimit | null = null;
@@ -33,12 +35,17 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
   }
 }
 
-function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
+function memoryRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+  store = memoryStore
+): RateLimitResult {
   const now = Date.now();
-  const record = memoryStore.get(key);
+  const record = store.get(key);
 
   if (!record || record.resetAt <= now) {
-    memoryStore.set(key, { count: 1, resetAt: now + windowMs });
+    store.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
   }
 
@@ -65,7 +72,8 @@ function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimi
 export async function checkRateLimit(
   key: string,
   limit: number = 10,
-  windowMs: number = 60 * 1000
+  windowMs: number = 60 * 1000,
+  options?: { skipPostgres: boolean }
 ): Promise<RateLimitResult> {
   // 1. Se Upstash Redis estiver configurado
   if (upstashRatelimit) {
@@ -80,8 +88,22 @@ export async function checkRateLimit(
         retryAfterSeconds: res.success ? 0 : retryAfterSeconds,
       };
     } catch (err) {
-      console.error("Erro no Upstash Redis, caindo para armazenamento Postgres:", err);
+      console.error("Erro no Upstash Redis:", err);
     }
+  }
+
+  if (options?.skipPostgres) {
+    const now = Date.now();
+    if (now >= nextDemoCleanup) {
+      for (const [bucketKey, record] of demoMemoryStore) {
+        if (record.resetAt <= now) demoMemoryStore.delete(bucketKey);
+      }
+      nextDemoCleanup = now + windowMs;
+    }
+    if (!demoMemoryStore.has(key) && demoMemoryStore.size >= 10_000) {
+      return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
+    }
+    return memoryRateLimit(key, limit, windowMs, demoMemoryStore);
   }
 
   // 2. Armazenamento compartilhado no PostgreSQL (Neon)

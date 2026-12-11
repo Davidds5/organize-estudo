@@ -8,6 +8,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const session = await getSession();
+    if (session?.isDemo) {
+      return NextResponse.json({ ok: true, leaderboard: [] }, {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     const currentUserId = session?.userId;
 
     // Buscar apenas usuários que ativaram showInRanking e estão com status ACTIVE

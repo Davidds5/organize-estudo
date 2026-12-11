@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoUser } from "@/lib/demo-fixtures";
 import { getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -17,6 +18,10 @@ export async function GET() {
   }
 
   const session = authStatus.session;
+
+  if (session.isDemo) {
+    return NextResponse.json({ user: getDemoUser() }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
     const user = await prisma.user.findUnique({

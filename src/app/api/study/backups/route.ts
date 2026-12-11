@@ -14,6 +14,10 @@ export async function GET() {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
+  if (session.isDemo) {
+    return NextResponse.json({ backups: [] }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   const backups = await prisma.studyBackup.findMany({
     where: { userId: session.userId },
     orderBy: { createdAt: "desc" },

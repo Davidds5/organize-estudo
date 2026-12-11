@@ -107,6 +107,7 @@ export interface AppState {
 }
 
 export interface AuthUser {
+  isDemo?: boolean;
   id: string;
   name: string;
   displayName: string;

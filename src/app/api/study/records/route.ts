@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoRecords } from "@/lib/demo-fixtures";
 import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyRecordSchema } from "@/lib/validations";
@@ -25,6 +26,10 @@ export async function GET() {
   }
 
   const session = authStatus.session;
+
+  if (session.isDemo) {
+    return NextResponse.json({ records: getDemoRecords(), isDemo: true }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
     const records = await prisma.studyRecord.findMany({

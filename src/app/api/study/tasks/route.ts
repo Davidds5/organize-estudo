@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoTasks } from "@/lib/demo-fixtures";
 import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyTaskSchema } from "@/lib/validations";
@@ -28,6 +29,10 @@ export async function GET() {
   }
 
   const session = authStatus.session;
+
+  if (session.isDemo) {
+    return NextResponse.json({ tasks: getDemoTasks(), isDemo: true }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
     const tasks = await prisma.studyTask.findMany({

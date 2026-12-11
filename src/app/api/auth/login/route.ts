@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DEMO_SESSION } from "@/lib/demo-session";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validations";
 import { comparePassword, signSessionToken, setAuthCookie } from "@/lib/auth";
@@ -21,6 +22,9 @@ export async function POST(request: Request) {
     }
 
     const { email, password } = parsed.data;
+    if (email === DEMO_SESSION.email) {
+      return NextResponse.json({ error: "Este e-mail é reservado ao modo demonstração." }, { status: 400 });
+    }
 
     // SEC-09: Rate limit independente por IP (bloqueia scanners e força bruta distribuída)
     const ipRate = await checkRateLimit(`login:ip:${ip}`, 20, 60 * 1000);

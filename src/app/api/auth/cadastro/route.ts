@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DEMO_SESSION } from "@/lib/demo-session";
 import { prisma } from "@/lib/prisma";
 import { signupSchema, sanitizeSignupRef } from "@/lib/validations";
 import { hashPassword, signSessionToken, setAuthCookie } from "@/lib/auth";
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
     }
 
     const { name, displayName, email, password, startTemplate, timezone, showInRanking, ref } = parsed.data;
+    if (email === DEMO_SESSION.email) {
+      return NextResponse.json({ error: "Este e-mail é reservado ao modo demonstração." }, { status: 400 });
+    }
 
     const existingUser = await prisma.user.findUnique({
       where: { email },

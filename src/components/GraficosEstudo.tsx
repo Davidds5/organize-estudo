@@ -26,6 +26,7 @@ interface GraficosEstudoProps {
   baseDays?: number;
   totalCompletedDays?: number;
   onStartPomodoro?: () => void;
+  isDemo?: boolean;
 }
 
 export function GraficosEstudo({
@@ -36,12 +37,13 @@ export function GraficosEstudo({
   baseDays = 0,
   totalCompletedDays,
   onStartPomodoro,
+  isDemo = false,
 }: GraficosEstudoProps) {
   const [subTab, setSubTab] = useState<'geral' | 'graficos' | 'ranking'>('geral');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isOptInBannerDismissed, setIsOptInBannerDismissed] = useState(() => {
-    if (typeof window !== 'undefined') {
+    if (!isDemo && typeof window !== 'undefined') {
       return sessionStorage.getItem('dismiss_ranking_optin_banner') === 'true';
     }
     return false;
@@ -420,7 +422,7 @@ export function GraficosEstudo({
             </div>
 
             {/* Banner Dispensável de Opt-in no Ranking para quem ainda não decidiu */}
-            {!currentUserInLeaderboard && !isOptInBannerDismissed && (
+            {!isDemo && !currentUserInLeaderboard && !isOptInBannerDismissed && (
               <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-start gap-2.5">
                   <Trophy size={16} className="text-amber-600 shrink-0 mt-0.5" />

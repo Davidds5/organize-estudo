@@ -42,12 +42,15 @@ import { triggerHaptic } from '@/utils/haptics';
 import { syncQueue } from '@/lib/sync-queue';
 import { mergeTasksSafely, mergeMonthsSafely, getTaskTemplateKey } from '@/lib/merge-tasks';
 import { cleanupModoFocoClass } from '@/components/ModoFocoFullscreen';
+import { DEMO_READ_ONLY_MESSAGE } from '@/lib/demo-session';
 
 export default function HomePage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const isDataLoadedRef = useRef(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const canUseLocalStorage = user !== null && !user.isDemo;
+  const [demoLogoutPending, setDemoLogoutPending] = useState(false);
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -60,6 +63,7 @@ export default function HomePage() {
   // Estado da Barra Lateral (Desktop >= 1024px) com persistência em localStorage
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   useEffect(() => {
+    if (!canUseLocalStorage) return;
     try {
       const saved = localStorage.getItem('sidebar_collapsed');
       if (saved !== null) {
@@ -68,10 +72,11 @@ export default function HomePage() {
     } catch {
       // Ignora erro em modo restrito
     }
-  }, []);
+  }, [canUseLocalStorage]);
 
   const handleToggleSidebar = (collapsed: boolean) => {
     setIsSidebarCollapsed(collapsed);
+    if (!canUseLocalStorage) return;
     try {
       localStorage.setItem('sidebar_collapsed', String(collapsed));
     } catch {
@@ -82,6 +87,7 @@ export default function HomePage() {
   // Badges de Status Reativos: Timer rodando & Tarefas atrasadas
   const [hasActiveTimer, setHasActiveTimer] = useState(false);
   useEffect(() => {
+    if (!canUseLocalStorage) return;
     const checkTimer = () => {
       try {
         const raw = localStorage.getItem('organize_estudo_pomodoro_timer_v2');
@@ -102,7 +108,7 @@ export default function HomePage() {
       clearInterval(interval);
       window.removeEventListener('storage', checkTimer);
     };
-  }, []);
+  }, [canUseLocalStorage]);
 
   const hasOverdueTasks = useMemo(() => {
     const today = getTodayDateString();
@@ -113,14 +119,14 @@ export default function HomePage() {
 
   // Abertura automática do onboarding na primeira visita
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (canUseLocalStorage) {
       const seen = localStorage.getItem('oe_tutorial_seen');
       if (!seen) {
         setIsTutorialOpen(true);
         localStorage.setItem('oe_tutorial_seen', 'true');
       }
     }
-  }, []);
+  }, [canUseLocalStorage]);
 
   // Banner de Migração Local
   const [showMigrationBanner, setShowMigrationBanner] = useState(false);
@@ -142,23 +148,19 @@ export default function HomePage() {
   useEffect(() => {
     let isMounted = true;
 
-    // Timer de segurança absoluta: se a rede ou banco oscilar, garante montagem em 3.5s
-    const fallbackTimer = setTimeout(() => {
-      if (isMounted) setMounted(true);
-    }, 3500);
-
-    async function loadData() {
+    let loadingData = false;
+    let loadedDemo: boolean | undefined;
+    async function loadData(refresh = false) {
+      if (loadingData) return;
+      loadingData = true;
       try {
-        // 1. Carrega dados locais como fallback imediato
-        const localState = loadAppState();
-        if (isMounted) setState(localState);
-
-        // 2. Busca usuário autenticado com tolerância a falhas
+        // Identifica a sessão antes de acessar dados locais ou ativar a fila.
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-        const userRes = await fetch('/api/auth/me', { signal: controller.signal }).catch(() => null);
+        const userRes = await fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal }).catch(() => null);
         clearTimeout(timeoutId);
+        if (!isMounted) return;
 
         if (userRes && userRes.status === 503) {
           // Servidor com erro de banco temporário: PRESERVA dados locais, NÃO desloga
@@ -184,7 +186,21 @@ export default function HomePage() {
           return;
         }
 
-        if (isMounted) setUser(currentUser);
+        const demo = currentUser.isDemo === true;
+        if (loadedDemo !== undefined && loadedDemo !== demo) {
+          window.location.reload();
+          return;
+        }
+        loadedDemo = demo;
+        syncQueue.setDemoMode(demo);
+        setUser(currentUser);
+
+        if (!demo && refresh && syncQueue.hasPending() && !(await syncQueue.processQueue())) {
+          console.warn("syncQueue não pôde ser descarregada. Mantendo estado local intacto.");
+          return;
+        }
+        const localState = demo ? null : loadAppState();
+        if (localState && !isDataLoadedRef.current) setState(localState);
 
         // 3. Busca registros, tarefas, meses, preferências e plano de estudos do usuário do banco de dados sem cache agressivo
         const [recordsRes, tasksRes, monthsRes, prefsRes, planRes] = await Promise.all([
@@ -202,6 +218,30 @@ export default function HomePage() {
         const planData = planRes && planRes.ok ? await planRes.json() : null;
 
         if (isMounted) {
+          if (demo) {
+            if (
+              recordsData?.isDemo !== true || tasksData?.isDemo !== true ||
+              monthsData?.isDemo !== true || prefsData?.isDemo !== true ||
+              planData?.isDemo !== true
+            ) return;
+
+            setState({
+              version: INITIAL_STATE.version,
+              history: recordsData.records,
+              tasks: tasksData.tasks,
+              months: monthsData.months,
+              settings: prefsData.preference.settings,
+              quickSummary: prefsData.preference.focusNotes,
+              leaderboard: [],
+            });
+            setPlanItems(planData.planItems);
+            isDataLoadedRef.current = true;
+            return;
+          }
+
+          if (!localState || [recordsData, tasksData, monthsData, prefsData, planData].some((data) => data?.isDemo === true)) {
+            return;
+          }
           if (planData && Array.isArray(planData.planItems)) {
             setPlanItems(planData.planItems);
           }
@@ -339,7 +379,7 @@ export default function HomePage() {
       } catch (err) {
         console.error('Erro ao carregar dados remotos:', err);
       } finally {
-        clearTimeout(fallbackTimer);
+        loadingData = false;
         if (isMounted) setMounted(true);
       }
     }
@@ -363,44 +403,39 @@ export default function HomePage() {
         return;
       }
 
-      // 2. Se houver operações na fila, descarrega primeiro antes de buscar dados
-      if (syncQueue.hasPending()) {
-        const flushed = await syncQueue.processQueue();
-        if (!flushed) {
-          // Se o descarregamento falhar (offline ou erro), NÃO chama loadData(); mantém estado local e status de erro
-          console.warn("syncQueue não pôde ser descarregada. Mantendo estado local intacto.");
-          return;
-        }
-      }
-
       lastVisibilitySyncTime = Date.now();
-      await loadData();
+      await loadData(true);
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       isMounted = false;
-      clearTimeout(fallbackTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [router]);
 
   // Salva backup local silencioso com blindagem estrita contra sobrescrita destrutiva
   useEffect(() => {
-    if (mounted && isDataLoadedRef.current) {
+    if (mounted && canUseLocalStorage && isDataLoadedRef.current) {
       const currentLocal = loadAppState();
       if (state.tasks.length === 0 && currentLocal.tasks && currentLocal.tasks.length > 0) {
         return;
       }
       saveAppState(state);
     }
-  }, [state, mounted]);
+  }, [state, mounted, canUseLocalStorage]);
+
+  const showDemoReadOnly = () => {
+    if (!user?.isDemo) return false;
+    setToast({ id: `toast-demo-${Date.now()}`, message: DEMO_READ_ONLY_MESSAGE, durationMs: 5000 });
+    return true;
+  };
 
   // =========================================================================
   // MIGRAÇÃO DE DADOS LOCAIS -> NUVEM (IDEMPOTENTE)
   // =========================================================================
   const handleMigrateLocalData = async () => {
-    if (!user) return;
+    if (!canUseLocalStorage || !user) return;
     setMigrationLoading(true);
 
     try {
@@ -459,6 +494,10 @@ export default function HomePage() {
   };
 
   const handleLogout = async () => {
+    if (user?.isDemo) {
+      await handleDemoLogout('/login');
+      return;
+    }
     if (syncQueue.hasPending()) {
       setToast({
         id: `toast-logout-${Date.now()}`,
@@ -473,8 +512,10 @@ export default function HomePage() {
     } finally {
       // Limpeza segura de dados locais após confirmação de logout no servidor
       try {
-        localStorage.removeItem('organize_estudo_data_v3');
-        localStorage.removeItem('organize_estudo_pomodoro_prefs_v1');
+        if (canUseLocalStorage) {
+          localStorage.removeItem('organize_estudo_data_v3');
+          localStorage.removeItem('organize_estudo_pomodoro_prefs_v1');
+        }
       } catch {
         // Ignora erro
       }
@@ -482,7 +523,25 @@ export default function HomePage() {
     }
   };
 
+  const handleDemoLogout = async (destination: '/login' | '/cadastro') => {
+    if (demoLogoutPending) return;
+    setDemoLogoutPending(true);
+    try {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!res.ok) throw new Error('Falha ao sair da demonstração.');
+      window.location.href = destination;
+    } catch {
+      setDemoLogoutPending(false);
+      setToast({
+        id: `toast-demo-logout-${Date.now()}`,
+        message: 'Não foi possível sair da demonstração. Tente novamente.',
+        durationMs: 5000,
+      });
+    }
+  };
+
   const handleUpdateUser = async (updatedFields: Partial<AuthUser>) => {
+    if (showDemoReadOnly()) return;
     const res = await fetch('/api/user/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -496,6 +555,17 @@ export default function HomePage() {
 
   if (!mounted) {
     return <PageSkeleton />;
+  }
+
+  if (!user || (user.isDemo && !isDataLoadedRef.current)) {
+    return (
+      <main className="min-h-screen bg-canvas px-4 py-16 text-center text-coffee">
+        <h1 className="font-bold">Não foi possível carregar o painel.</h1>
+        <button type="button" className="btn-tactile mt-4 px-4 py-2" onClick={() => window.location.reload()}>
+          Tentar novamente
+        </button>
+      </main>
+    );
   }
 
   const stats = calculateStats(state);
@@ -536,6 +606,7 @@ export default function HomePage() {
   // HANDLERS DE HISTÓRICO COM PERSISTÊNCIA ONLINE & OTIMISTA
   // =========================================================================
   const handleSaveDayRecord = async (recordData: Omit<StudyDayRecord, 'id'>) => {
+    if (showDemoReadOnly()) return;
     triggerHaptic(10);
     const tempId = `temp-${Date.now()}`;
     const newRecord: StudyDayRecord = {
@@ -590,6 +661,7 @@ export default function HomePage() {
   };
 
   const handleEditRecord = async (updatedRecord: StudyDayRecord) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({
       ...prev,
       history: prev.history.map((r) => (r.id === updatedRecord.id ? updatedRecord : r)),
@@ -606,6 +678,7 @@ export default function HomePage() {
   };
 
   const handleDeleteRecord = async (id: string) => {
+    if (showDemoReadOnly()) return;
     const itemToDelete = state.history.find((r) => r.id === id);
     if (!itemToDelete) return;
 
@@ -661,6 +734,7 @@ export default function HomePage() {
   // HANDLERS DE TRILHA & AULAS
   // =========================================================================
   const handleToggleTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
+    if (showDemoReadOnly()) return;
     const target = state.tasks.find((t) => t.id === taskId);
     if (!target) return;
 
@@ -706,6 +780,7 @@ export default function HomePage() {
   };
 
   const handleBatchCompleteMonth = async (monthNumber: number, markCompleted: boolean) => {
+    if (showDemoReadOnly()) return;
     const newStatus: TaskStatus = markCompleted ? 'completed' : 'pending';
     const nowIso = new Date().toISOString();
 
@@ -738,6 +813,7 @@ export default function HomePage() {
   };
 
   const handleAddTask = async (taskData: Omit<StudyTask, 'id'>) => {
+    if (showDemoReadOnly()) return;
     const tempId = `task-temp-${Date.now()}`;
     const newTask: StudyTask = {
       ...taskData,
@@ -764,6 +840,7 @@ export default function HomePage() {
   };
 
   const handleEditTask = async (updatedTask: StudyTask) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)),
@@ -785,6 +862,7 @@ export default function HomePage() {
   };
 
   const handleDeleteTask = async (taskId: string) => {
+    if (showDemoReadOnly()) return;
     const itemToDelete = state.tasks.find((t) => t.id === taskId);
     if (!itemToDelete) return;
 
@@ -833,6 +911,7 @@ export default function HomePage() {
   };
 
   const handleReorderTask = async (taskId: string, direction: 'up' | 'down') => {
+    if (showDemoReadOnly()) return;
     const targetTask = state.tasks.find((t) => t.id === taskId);
     if (!targetTask) return;
 
@@ -875,6 +954,7 @@ export default function HomePage() {
   };
 
   const handleToggleSubtask = async (taskId: string, subtaskId: string) => {
+    if (showDemoReadOnly()) return;
     const target = state.tasks.find((t) => t.id === taskId);
     if (!target) return;
 
@@ -896,6 +976,7 @@ export default function HomePage() {
   };
 
   const handleEditMonth = async (updatedMonth: MonthModule) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({
       ...prev,
       months: prev.months.map((m) => (m.month === updatedMonth.month ? updatedMonth : m)),
@@ -912,6 +993,7 @@ export default function HomePage() {
   };
 
   const handleAddMonth = async (newMonth: MonthModule) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({
       ...prev,
       months: [...prev.months, newMonth],
@@ -928,6 +1010,7 @@ export default function HomePage() {
   };
 
   const handleDeleteMonth = async (monthNumber: number, moveToMonth?: number) => {
+    if (showDemoReadOnly()) return;
     const monthToDelete = state.months.find((m) => m.month === monthNumber);
     if (!monthToDelete) return;
 
@@ -1016,6 +1099,7 @@ export default function HomePage() {
     action: 'delete' | 'move' | 'complete' | 'incomplete',
     targetMonth?: number
   ) => {
+    if (showDemoReadOnly()) return;
     if (taskIds.length === 0) return;
 
     // Atualização otimista
@@ -1071,6 +1155,7 @@ export default function HomePage() {
   };
 
   const handleResetCurriculum = async () => {
+    if (showDemoReadOnly()) return;
     try {
       const res = await fetch('/api/study/reset-curriculum', {
         method: 'POST',
@@ -1105,6 +1190,7 @@ export default function HomePage() {
     taskId?: string,
     taskTitle?: string
   ) => {
+    if (showDemoReadOnly()) return;
     const hours = Number((Math.floor((minutesStudied / 60) * 100) / 100).toFixed(2));
     const todayStr = getTodayDateString();
 
@@ -1164,6 +1250,7 @@ export default function HomePage() {
     priority: PlanItemPriority;
     plannedMinutes: number;
   }) => {
+    if (showDemoReadOnly()) return;
     try {
       const res = await fetch('/api/study/plan', {
         method: 'POST',
@@ -1191,6 +1278,7 @@ export default function HomePage() {
   };
 
   const handleTogglePlanItemStatus = (item: PlanItem) => {
+    if (showDemoReadOnly()) return;
     const newStatus: PlanItemStatus = item.status === 'concluido' ? 'pendente' : 'concluido';
     setPlanItems((prev) =>
       prev.map((p) => (p.id === item.id ? { ...p, status: newStatus } : p))
@@ -1204,6 +1292,7 @@ export default function HomePage() {
   };
 
   const handleUpdatePlanItem = (id: string, updates: Partial<PlanItem>) => {
+    if (showDemoReadOnly()) return;
     setPlanItems((prev) =>
       prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
     );
@@ -1216,6 +1305,7 @@ export default function HomePage() {
   };
 
   const handleDeletePlanItem = (id: string, showToast = true) => {
+    if (showDemoReadOnly()) return;
     const itemToDelete = planItems.find((p) => p.id === id);
     if (!itemToDelete) return;
 
@@ -1274,6 +1364,7 @@ export default function HomePage() {
   };
 
   const handleReschedulePlanItem = (id: string, newDate: string) => {
+    if (showDemoReadOnly()) return;
     setPlanItems((prev) =>
       prev.map((p) => (p.id === id ? { ...p, date: newDate } : p))
     );
@@ -1291,6 +1382,7 @@ export default function HomePage() {
   };
 
   const handleRescheduleOverdue = async () => {
+    if (showDemoReadOnly()) return;
     const todayStr = getTodayDateString();
     try {
       const res = await fetch('/api/study/plan/reschedule-overdue', {
@@ -1327,6 +1419,7 @@ export default function HomePage() {
   };
 
   const handleUpdatePomodoroConfig = (newConfig: PomodoroConfig) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({
       ...prev,
       settings: {
@@ -1341,35 +1434,41 @@ export default function HomePage() {
   // RESUMO & AJUSTES
   // =========================================================================
   const handleUpdateQuickSummary = (summary: string) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({ ...prev, quickSummary: summary }));
     syncQueue.execute('/api/user/preferences', 'PUT', { focusNotes: summary }, 'Notas de Foco');
   };
 
   const handleUpdateSettings = (newSettings: StudySettings) => {
+    if (showDemoReadOnly()) return;
     setState((prev) => ({ ...prev, settings: newSettings }));
     syncQueue.execute('/api/user/preferences', 'PUT', { settings: newSettings }, 'Parâmetros de Estudo');
   };
 
   const handleImportState = (importedState: AppState) => {
+    if (showDemoReadOnly() || !canUseLocalStorage) return;
     setState(importedState);
     saveAppState(importedState);
   };
 
   const handleResetData = () => {
+    if (showDemoReadOnly() || !canUseLocalStorage) return;
     setState(INITIAL_STATE);
     saveAppState(INITIAL_STATE);
   };
 
   const handleExportBackup = () => {
-    const updatedState: AppState = {
+    const updatedState: AppState = user.isDemo ? state : {
       ...state,
       settings: {
         ...state.settings,
         lastBackupDate: new Date().toISOString(),
       },
     };
-    setState(updatedState);
-    saveAppState(updatedState);
+    if (canUseLocalStorage) {
+      setState(updatedState);
+      saveAppState(updatedState);
+    }
 
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
       JSON.stringify(updatedState, null, 2)
@@ -1408,8 +1507,29 @@ export default function HomePage() {
         onToggleSidebar={handleToggleSidebar}
       />
 
+      {user.isDemo && (
+        <div className="border-b border-terracotta/20 bg-[#FAF0E5] px-3 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-3">
+            <div className="flex items-start gap-2.5 text-sm">
+              <Sparkles size={18} className="mt-0.5 shrink-0 text-terracotta" aria-hidden="true" />
+              <p className="text-coffee">
+                <strong>Modo Demonstração (Somente Leitura)</strong> — Explore o painel livremente.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={demoLogoutPending} onClick={() => handleDemoLogout('/cadastro')} className="btn-tactile px-3 py-2 text-xs font-bold disabled:opacity-50">
+                Criar conta grátis
+              </button>
+              <button type="button" disabled={demoLogoutPending} onClick={() => handleDemoLogout('/login')} className="btn-secondary-tactile px-3 py-2 text-xs font-bold disabled:opacity-50">
+                Sair da demo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Banner de Migração de Dados Locais (Compacto em 1 linha) */}
-      {showMigrationBanner && (
+      {canUseLocalStorage && showMigrationBanner && (
         <div className="bg-[#FAF6F0] border-b border-surface-border py-2 px-3 sm:px-6 transition-all shadow-xs">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 min-w-0">
@@ -1525,6 +1645,7 @@ export default function HomePage() {
               onSessionCompleted={handlePomodoroSessionCompleted}
               onUpdateConfig={handleUpdatePomodoroConfig}
               initialTaskId={selectedTaskIdForPomodoro}
+              isDemo={user.isDemo}
             />
           )}
 
@@ -1538,6 +1659,7 @@ export default function HomePage() {
               baseDays={state.settings.baseDays || 0}
               totalCompletedDays={stats.totalCompletedDays}
               onStartPomodoro={() => setCurrentTab('timer')}
+              isDemo={user.isDemo}
             />
           )}
 

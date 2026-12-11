@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { Trophy, Flame, Shield, ArrowRight, Award, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { calculateUserRankingMetrics } from "@/lib/fairRanking";
+import { getAuthToken, verifySessionToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60; // Cache de 60 segundos conforme solicitado
@@ -17,6 +18,9 @@ export const metadata: Metadata = {
 };
 
 async function getPublicRanking() {
+  const token = await getAuthToken();
+  if (token && (await verifySessionToken(token))?.isDemo) return [];
+
   try {
     const users = await prisma.user.findMany({
       where: {

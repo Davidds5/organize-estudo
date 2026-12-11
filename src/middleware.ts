@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { jwtVerify } from "jose";
+import { jwtVerify, type JWTVerifyResult } from "jose";
+import { DEMO_READ_ONLY_MESSAGE } from "./lib/demo-session";
 
 const AUTH_COOKIE_NAME = "auth-token";
 
@@ -47,6 +48,7 @@ export async function middleware(request: NextRequest) {
   // 2. Proteção CSRF Robusta (Origin vs Host / x-forwarded-host / canonical APP_URL)
   const method = request.method.toUpperCase();
   const isMutation = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
+  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
   if (isMutation && pathname.startsWith("/api/")) {
     const origin = request.headers.get("origin");
@@ -100,8 +102,13 @@ export async function middleware(request: NextRequest) {
     return res;
   };
 
+  const isDemoLogin = pathname === "/api/auth/demo";
+  const isLogout = pathname === "/api/auth/logout";
+  const isAdminRoute = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
+
   // 4. Rotas públicas estáticas e essenciais
-  if (
+  const isAuthPage = pathname === "/login" || pathname === "/cadastro";
+  const isPublicRoute =
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
     pathname === "/icon.svg" ||
@@ -112,27 +119,42 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/privacidade") ||
     pathname.startsWith("/termos") ||
-    pathname === "/login" ||
-    pathname === "/cadastro" ||
+    isAuthPage ||
     pathname === "/ranking" ||
     pathname.startsWith("/api/ranking/public") ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/cadastro") ||
+    pathname.startsWith("/api/auth/demo") ||
     pathname.startsWith("/api/auth/logout") ||
     pathname.startsWith("/api/auth/forgot-password") ||
-    pathname.startsWith("/api/auth/reset-password")
-  ) {
+    pathname.startsWith("/api/auth/reset-password");
+
+  const isReadOnlyMutation = isMutation && pathname.startsWith("/api/") && !isLogout && !isDemoLogin;
+  let session: JWTVerifyResult | null = null;
+  if (token && (!isPublicRoute || isAuthPage || isReadOnlyMutation)) {
+    try {
+      session = await jwtVerify(token, getSecretKey());
+    } catch {
+      // O tratamento de token inválido depende de a rota ser pública ou protegida.
+    }
+  }
+
+  if (session?.payload.isDemo === true) {
+    if (isAdminRoute) {
+      return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
+    }
+    if (isReadOnlyMutation) {
+      return createResponse(NextResponse.json(
+        { error: DEMO_READ_ONLY_MESSAGE, isDemo: true },
+        { status: 403 }
+      ));
+    }
+  }
+
+  if (isPublicRoute) {
     // Se o usuário já estiver logado e tentar acessar /login ou /cadastro, manda pro dashboard
-    if (pathname === "/login" || pathname === "/cadastro") {
-      const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-      if (token) {
-        try {
-          await jwtVerify(token, getSecretKey());
-          return createResponse(NextResponse.redirect(new URL("/", request.url)));
-        } catch {
-          // Token inválido, deixa ir pro login/cadastro
-        }
-      }
+    if (isAuthPage && session) {
+      return createResponse(NextResponse.redirect(new URL("/", request.url)));
     }
     return createResponse(
       NextResponse.next({
@@ -142,8 +164,6 @@ export async function middleware(request: NextRequest) {
   }
 
   // 5. Rotas protegidas (Dashboard e APIs privadas)
-  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-
   if (!token) {
     if (pathname.startsWith("/api/admin")) {
       return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
@@ -161,9 +181,8 @@ export async function middleware(request: NextRequest) {
     return createResponse(NextResponse.redirect(loginUrl));
   }
 
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey());
-    const role = (payload as { role?: string }).role;
+  if (session) {
+    const role = session.payload.role;
 
     // Proteção rigorosa para rotas de Administração: Não-admin recebe 404
     if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
@@ -180,7 +199,7 @@ export async function middleware(request: NextRequest) {
         request: { headers: requestHeaders },
       })
     );
-  } catch {
+  } else {
     if (pathname.startsWith("/api/admin")) {
       return createResponse(NextResponse.json({ error: "Página não encontrada" }, { status: 404 }));
     }

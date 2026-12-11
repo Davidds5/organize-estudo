@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoMonths } from "@/lib/demo-fixtures";
 import { getSession, getSessionStatus } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { studyMonthSchema, deleteMonthSchema } from "@/lib/validations";
@@ -20,6 +21,10 @@ export async function GET() {
   }
 
   const session = authStatus.session;
+
+  if (session.isDemo) {
+    return NextResponse.json({ months: getDemoMonths(), isDemo: true }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
     const months = await prisma.studyMonth.findMany({

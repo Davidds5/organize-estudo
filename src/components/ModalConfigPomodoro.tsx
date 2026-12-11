@@ -33,6 +33,7 @@ interface ModalConfigPomodoroProps {
   onSavePrefs: (newPrefs: PomodoroPreferences) => void;
   customWallpaperUrl: string | null;
   onCustomWallpaperChange: (url: string | null) => void;
+  isDemo?: boolean;
 }
 
 type TabKey = 'times' | 'sounds' | 'wallpaper';
@@ -46,6 +47,7 @@ export function ModalConfigPomodoro({
   onSavePrefs,
   customWallpaperUrl,
   onCustomWallpaperChange,
+  isDemo = false,
 }: ModalConfigPomodoroProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('times');
 
@@ -88,7 +90,7 @@ export function ModalConfigPomodoro({
 
     try {
       const optimizedDataUrl = await processAndOptimizeImage(file);
-      await saveCustomWallpaper(optimizedDataUrl);
+      if (!isDemo) await saveCustomWallpaper(optimizedDataUrl);
       onCustomWallpaperChange(optimizedDataUrl);
       setLocalPrefs((prev) => ({ ...prev, wallpaperId: 'custom' }));
     } catch (err: any) {
@@ -100,7 +102,7 @@ export function ModalConfigPomodoro({
   };
 
   const handleRemoveCustomWallpaper = async () => {
-    await deleteCustomWallpaper();
+    if (!isDemo) await deleteCustomWallpaper();
     onCustomWallpaperChange(null);
     setLocalPrefs((prev) => ({
       ...prev,

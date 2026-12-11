@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { DEMO_SESSION } from "@/lib/demo-session";
 
 export const AUTH_COOKIE_NAME = "auth-token";
 
@@ -35,6 +36,7 @@ export function getSecretKey() {
 }
 
 export interface SessionPayload {
+  isDemo?: boolean;
   userId: string;
   email: string;
   displayName: string;
@@ -59,6 +61,14 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
+export async function signDemoSessionToken(): Promise<string> {
+  return new SignJWT(DEMO_SESSION)
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("2h")
+    .sign(getSecretKey());
+}
+
 export async function hashPassword(password: string): Promise<string> {
   return await bcrypt.hash(password, 12);
 }
@@ -75,6 +85,17 @@ export async function setAuthCookie(token: string) {
     sameSite: "lax",
     path: "/",
     maxAge: 30 * 24 * 60 * 60, // 30 dias
+  });
+}
+
+export async function setDemoAuthCookie(token: string) {
+  const cookieStore = await cookies();
+  cookieStore.set(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 2 * 60 * 60,
   });
 }
 
@@ -116,6 +137,10 @@ export async function getSessionStatus(): Promise<AuthSessionResult> {
 
   const payload = await verifySessionToken(token);
   if (!payload || !payload.userId) return { status: "unauthenticated", reason: "invalid_token" };
+
+  if (payload.isDemo === true) {
+    return { status: "authenticated", session: DEMO_SESSION };
+  }
 
   try {
     const user = await prisma.user.findUnique({

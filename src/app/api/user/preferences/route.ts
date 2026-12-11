@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoPreference } from "@/lib/demo-fixtures";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -10,6 +11,10 @@ export async function GET() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  if (session.isDemo) {
+    return NextResponse.json({ preference: getDemoPreference(), isDemo: true }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const preference = await prisma.userPreference.findUnique({

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DEMO_SESSION } from "@/lib/demo-session";
 import { prisma } from "@/lib/prisma";
 import { forgotPasswordSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -21,6 +22,9 @@ export async function POST(request: Request) {
     }
 
     const { email } = parsed.data;
+    if (email === DEMO_SESSION.email) {
+      return NextResponse.json({ error: "Este e-mail é reservado ao modo demonstração." }, { status: 400 });
+    }
 
     // Rate limit por IP (5/min) e por e-mail (3 por 15 min)
     const ipRate = await checkRateLimit(`forgot:ip:${ip}`, 5, 60 * 1000);

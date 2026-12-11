@@ -20,6 +20,7 @@ export type SyncStatus = 'idle' | 'saving' | 'saved' | 'error';
 type SyncListener = (status: SyncStatus, pendingCount: number, errorMsg?: string) => void;
 
 const QUEUE_STORAGE_KEY = 'organize_estudo_sync_queue_v1';
+const DEMO_ERROR = 'Modo demonstração (somente leitura). Crie uma conta gratuita para salvar!';
 
 class SyncQueueManager {
   private queue: QueueMutation[] = [];
@@ -28,15 +29,27 @@ class SyncQueueManager {
   private currentStatus: SyncStatus = 'idle';
   private lastErrorMsg?: string;
   private retryTimer: NodeJS.Timeout | null = null;
+  private demoMode = false;
+  private queueLoaded = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      this.loadQueue();
       this.setupBeforeUnload();
-      // Tenta processar itens que tenham sobrado na inicialização
-      if (this.queue.length > 0) {
-        setTimeout(() => this.processQueue(), 1000);
-      }
+    }
+  }
+
+  public setDemoMode(value: boolean) {
+    this.demoMode = value;
+    if (value) {
+      if (this.retryTimer) clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.setStatus('idle');
+      return;
+    }
+    if (!this.queueLoaded && typeof window !== 'undefined') {
+      this.loadQueue();
+      this.queueLoaded = true;
+      if (this.queue.length > 0) this.scheduleRetry(1000);
     }
   }
 
@@ -52,6 +65,7 @@ class SyncQueueManager {
   }
 
   private saveQueue() {
+    if (this.demoMode) return;
     try {
       localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(this.queue));
     } catch {
@@ -62,21 +76,21 @@ class SyncQueueManager {
   private setStatus(status: SyncStatus, errorMsg?: string) {
     this.currentStatus = status;
     this.lastErrorMsg = errorMsg;
-    this.listeners.forEach((fn) => fn(status, this.queue.length, errorMsg));
+    this.listeners.forEach((fn) => fn(status, this.getPendingCount(), errorMsg));
   }
 
   public subscribe(listener: SyncListener): () => void {
     this.listeners.add(listener);
-    listener(this.currentStatus, this.queue.length, this.lastErrorMsg);
+    listener(this.currentStatus, this.getPendingCount(), this.lastErrorMsg);
     return () => this.listeners.delete(listener);
   }
 
   public hasPending(): boolean {
-    return this.queue.length > 0;
+    return this.getPendingCount() > 0;
   }
 
   public getPendingCount(): number {
-    return this.queue.length;
+    return this.demoMode ? 0 : this.queue.length;
   }
 
   /**
@@ -88,6 +102,8 @@ class SyncQueueManager {
     body?: any,
     label?: string
   ): Promise<{ ok: boolean; data?: T; error?: string }> {
+    if (this.demoMode) return { ok: false, error: DEMO_ERROR };
+    if (!this.queueLoaded) return { ok: false, error: 'Aguarde a confirmação da sessão.' };
     this.setStatus('saving');
 
     try {
@@ -99,6 +115,8 @@ class SyncQueueManager {
       });
 
       const data = await res.json().catch(() => ({}));
+      if (data.isDemo === true) this.setDemoMode(true);
+      if (this.demoMode) return { ok: false, error: DEMO_ERROR };
 
       if (res.ok) {
         this.setStatus('saved');
@@ -115,6 +133,7 @@ class SyncQueueManager {
       this.setStatus('error', errorMsg);
       return { ok: false, error: errorMsg };
     } catch {
+      if (this.demoMode) return { ok: false, error: DEMO_ERROR };
       // Falha de rede pura (offline, timeout, conexão caiu): enfileira para retry
       const id = `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const mutation: QueueMutation = {
@@ -151,7 +170,7 @@ class SyncQueueManager {
   }
 
   public async processQueue(): Promise<boolean> {
-    if (this.isProcessing || this.queue.length === 0) return true;
+    if (this.demoMode || this.isProcessing || this.queue.length === 0) return true;
     this.isProcessing = true;
     this.setStatus('saving');
 
@@ -159,6 +178,7 @@ class SyncQueueManager {
     let hasFailures = false;
 
     for (const item of [...this.queue]) {
+      if (this.demoMode) break;
       try {
         const res = await fetch(item.url, {
           method: item.method,
@@ -172,25 +192,31 @@ class SyncQueueManager {
           continue;
         }
 
+        if (res.status === 403 && (await res.json().catch(() => null))?.isDemo === true) {
+          this.setDemoMode(true);
+          break;
+        }
+
         // Erro retornado pelo servidor
-        item.retries++;
-        if (item.retries < item.maxRetries) {
-          remainingQueue.push(item);
+        const retries = item.retries + 1;
+        if (retries < item.maxRetries) {
+          remainingQueue.push({ ...item, retries });
           hasFailures = true;
         }
       } catch {
         // Continua offline
-        item.retries++;
-        if (item.retries < item.maxRetries) {
-          remainingQueue.push(item);
+        const retries = item.retries + 1;
+        if (retries < item.maxRetries) {
+          remainingQueue.push({ ...item, retries });
         }
         hasFailures = true;
       }
     }
 
+    this.isProcessing = false;
+    if (this.demoMode) return true;
     this.queue = remainingQueue;
     this.saveQueue();
-    this.isProcessing = false;
 
     if (this.queue.length === 0) {
       this.setStatus('saved');
@@ -211,7 +237,7 @@ class SyncQueueManager {
    * Descarrega toda a fila antes do logout ou fechamento de sessão
    */
   public async flush(): Promise<boolean> {
-    if (this.queue.length === 0) return true;
+    if (this.demoMode || this.queue.length === 0) return true;
     return await this.processQueue();
   }
 
@@ -220,7 +246,7 @@ class SyncQueueManager {
    */
   private setupBeforeUnload() {
     window.addEventListener('beforeunload', (e) => {
-      if (this.queue.length > 0) {
+      if (this.hasPending()) {
         // Tenta disparar com fetch keepalive
         for (const item of this.queue) {
           try {

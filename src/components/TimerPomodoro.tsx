@@ -17,6 +17,7 @@ import {
 import { triggerHaptic } from '@/utils/haptics';
 import {
   PomodoroPreferences,
+  DEFAULT_POMODORO_PREFERENCES,
   WALLPAPER_PRESETS,
   loadPomodoroPreferences,
   savePomodoroPreferences,
@@ -33,6 +34,7 @@ interface TimerPomodoroProps {
   onSessionCompleted: (minutes: number, label: string, taskId?: string, taskTitle?: string) => void;
   onUpdateConfig: (newConfig: PomodoroConfig) => void;
   initialTaskId?: string;
+  isDemo?: boolean;
 }
 
 export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
@@ -48,8 +50,8 @@ interface PersistedTimerData {
   cyclesCompleted?: number;
 }
 
-function getPersistedTimerData(fallbackFocusSec: number): PersistedTimerData {
-  if (typeof window === 'undefined') {
+function getPersistedTimerData(fallbackFocusSec: number, isDemo: boolean): PersistedTimerData {
+  if (isDemo || typeof window === 'undefined') {
     return {
       status: 'idle',
       mode: 'focus',
@@ -106,6 +108,7 @@ export function TimerPomodoro({
   onSessionCompleted,
   onUpdateConfig,
   initialTaskId,
+  isDemo = false,
 }: TimerPomodoroProps) {
   // Configuração local de tempos
   const [focusMin, setFocusMin] = useState(config.focusMinutes || 30);
@@ -122,7 +125,7 @@ export function TimerPomodoro({
   );
 
   // Inicialização preguiçosa síncrona: restaura estado instantaneamente sem piscar 30:00 no F5
-  const [initialData] = useState(() => getPersistedTimerData((config.focusMinutes || 30) * 60));
+  const [initialData] = useState(() => getPersistedTimerData((config.focusMinutes || 30) * 60, isDemo));
   const [mode, setMode] = useState<PomodoroMode>(initialData.mode);
   const [status, setStatus] = useState<PomodoroTimerStatus>(initialData.status);
   const isRunning = status === 'running';
@@ -136,15 +139,18 @@ export function TimerPomodoro({
   const [isDistractionModalOpen, setIsDistractionModalOpen] = useState(false);
 
   // Preferências salvas localmente
-  const [prefs, setPrefs] = useState<PomodoroPreferences>(loadPomodoroPreferences);
+  const [prefs, setPrefs] = useState<PomodoroPreferences>(() =>
+    isDemo ? DEFAULT_POMODORO_PREFERENCES : loadPomodoroPreferences()
+  );
   const [customWallpaperUrl, setCustomWallpaperUrl] = useState<string | null>(null);
 
   // Carrega papel de parede customizado do IndexedDB
   useEffect(() => {
+    if (isDemo) return;
     getCustomWallpaper().then((url) => {
       if (url) setCustomWallpaperUrl(url);
     });
-  }, []);
+  }, [isDemo]);
 
   // Seleção de Aula vinculada
   const defaultTask =
@@ -181,7 +187,7 @@ export function TimerPomodoro({
 
   // Persiste estado do timer no localStorage para sobreviver a recarregamentos
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (isDemo || typeof window === 'undefined') return;
     try {
       if (status === 'idle') {
         localStorage.removeItem('organize_estudo_pomodoro_timer_v2');
@@ -201,7 +207,7 @@ export function TimerPomodoro({
     } catch {
       // Ignora quota excedida
     }
-  }, [status, mode, secondsRemaining, selectedTaskId, cyclesCompleted, getInitialSeconds]);
+  }, [status, mode, secondsRemaining, selectedTaskId, cyclesCompleted, getInitialSeconds, isDemo]);
 
   // Atualiza tempo APENAS quando o timer está ocioso (idle)
   // Nunca sobrescreve o tempo quando pausado ou rodando!
@@ -413,7 +419,7 @@ export function TimerPomodoro({
     setStatus('idle');
     pomodoroAudio.stopBrownNoise();
     setSecondsRemaining(getInitialSeconds(mode));
-    if (typeof window !== 'undefined') {
+    if (!isDemo && typeof window !== 'undefined') {
       try {
         localStorage.removeItem('organize_estudo_pomodoro_timer_v2');
       } catch {
@@ -506,33 +512,33 @@ export function TimerPomodoro({
     if (dontShowAgain) {
       const updated = { ...prefs, hideDistractionTip: true };
       setPrefs(updated);
-      savePomodoroPreferences(updated);
+      if (!isDemo) savePomodoroPreferences(updated);
     }
     setIsDistractionModalOpen(false);
   };
 
   const handleSavePreferences = (newPrefs: PomodoroPreferences) => {
     setPrefs(newPrefs);
-    savePomodoroPreferences(newPrefs);
+    if (!isDemo) savePomodoroPreferences(newPrefs);
   };
 
   const handleToggleOled = () => {
     const updated = { ...prefs, darkModeOled: !prefs.darkModeOled };
     setPrefs(updated);
-    savePomodoroPreferences(updated);
+    if (!isDemo) savePomodoroPreferences(updated);
   };
 
   const handleToggleSound = () => {
     const updated = { ...prefs, soundEnabled: !prefs.soundEnabled };
     setPrefs(updated);
-    savePomodoroPreferences(updated);
+    if (!isDemo) savePomodoroPreferences(updated);
   };
 
   const handleToggleFlipTheme = () => {
     const nextTheme: 'default' | 'terracotta' = prefs.flipTheme === 'terracotta' ? 'default' : 'terracotta';
     const updated = { ...prefs, flipTheme: nextTheme };
     setPrefs(updated);
-    savePomodoroPreferences(updated);
+    if (!isDemo) savePomodoroPreferences(updated);
   };
 
   // Formatação
@@ -830,6 +836,7 @@ export function TimerPomodoro({
         onSavePrefs={handleSavePreferences}
         customWallpaperUrl={customWallpaperUrl}
         onCustomWallpaperChange={setCustomWallpaperUrl}
+        isDemo={isDemo}
       />
 
       {/* Overlay Modo Foco em Tela Cheia */}

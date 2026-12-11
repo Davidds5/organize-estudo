@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { LogIn, BookOpen, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
+import { LogIn, BookOpen, Lock, Mail, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -17,10 +17,12 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || demoLoading) return;
     setError(null);
     setLoading(true);
 
@@ -47,6 +49,23 @@ function LoginForm() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemo = async () => {
+    if (loading || demoLoading) return;
+    setError(null);
+    setDemoLoading(true);
+    try {
+      const res = await fetch("/api/auth/demo", { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Erro ao abrir a demonstração.");
+      }
+      window.location.href = "/";
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao abrir a demonstração.");
+      setDemoLoading(false);
     }
   };
 
@@ -128,7 +147,7 @@ function LoginForm() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || demoLoading}
               className="btn-tactile w-full py-3 text-sm font-bold flex items-center justify-center gap-2 mt-6 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
@@ -141,6 +160,16 @@ function LoginForm() {
               )}
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={handleDemo}
+            disabled={loading || demoLoading}
+            className="mt-4 w-full rounded-xl border border-accent/35 bg-accent/10 hover:bg-accent/20 px-3 py-3 text-sm font-bold text-accent flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles size={17} className="shrink-0" aria-hidden="true" />
+            <span>{demoLoading ? "Abrindo demonstração..." : "Explorar Conta Demo (1 clique · sem cadastro)"}</span>
+          </button>
 
           <div className="mt-6 pt-5 border-t border-stone/10 text-center">
             <p className="text-xs sm:text-sm text-stone/70">

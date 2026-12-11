@@ -6,7 +6,7 @@ export async function POST() {
   const token = await getAuthToken();
   if (token) {
     const payload = await verifySessionToken(token);
-    if (payload && payload.userId) {
+    if (payload?.userId && !payload.isDemo) {
       try {
         // Invalidação server-side do token: incrementa tokenVersion
         await prisma.user.update({

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDemoMonths, getDemoRecords, getDemoTasks, getDemoUser } from "@/lib/demo-fixtures";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -6,6 +7,25 @@ export async function GET() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
+  if (session.isDemo) {
+    const now = new Date();
+    const records = getDemoRecords(now);
+    const date = records[0].date;
+    return NextResponse.json({
+      version: "saas-v1",
+      exportedAt: now.toISOString(),
+      user: getDemoUser(now),
+      records: records.reverse(),
+      tasks: getDemoTasks(now),
+      months: getDemoMonths(),
+    }, {
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Disposition": `attachment; filename="organize-estudo-demo-${date}.json"`,
+      },
+    });
   }
 
   try {
