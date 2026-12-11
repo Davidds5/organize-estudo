@@ -4,7 +4,7 @@
 >
 > **Solução:** aplicação web Full Stack multi-usuário (PWA) em produção para planejamento de metas, controle de horas estudadas, cronograma semanal, Pomodoro em tela cheia e histórico de evolução.
 
-- **Aplicação em produção:** https://organize-estudo.vercel.app
+- **Aplicação em produção (inclui botão "Explorar Conta Demo" em 1 clique sem cadastro):** https://organize-estudo.vercel.app
 
 ---
 
